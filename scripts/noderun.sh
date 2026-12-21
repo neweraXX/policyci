@@ -6,7 +6,7 @@ IMAGE=${POLICYCI_NODE_IMAGE:-node:22-bookworm-slim}
 NETFLAG=(--network none)
 if [[ ${NET:-0} == 1 ]]; then NETFLAG=(); fi
 
-exec docker run --rm "${NETFLAG[@]}" \
+exec docker run --rm ${NETFLAG[@]+"${NETFLAG[@]}"} \
   --user "$(id -u):$(id -g)" \
   --cap-drop ALL --security-opt no-new-privileges \
   --tmpfs /tmp:rw,exec,size=256m \

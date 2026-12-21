@@ -465,7 +465,7 @@
                 },
                 {
                   "key": "amount",
-                  "val": "[object Object]"
+                  "val": "10000000"
                 },
                 {
                   "key": "request_type",
@@ -523,7 +523,7 @@
       },
       "provenance": "stored_snapshot_only",
       "integrity": {
-        "claims_sha256": "56143ef8b2762471e80e3bca5d3e7215ac4d31d739245fe7e89c4d3bf4e81b5f",
+        "claims_sha256": "aeb822d1950ee650dc0b675e6054ae2bd213dec646b0b605823871034023681b",
         "method": "sha256-canonical-cell-without-integrity"
       }
     },
@@ -613,7 +613,7 @@
                 },
                 {
                   "key": "amount",
-                  "val": "[object Object]"
+                  "val": "10000000"
                 },
                 {
                   "key": "request_type",
@@ -671,7 +671,7 @@
       },
       "provenance": "stored_snapshot_only",
       "integrity": {
-        "claims_sha256": "24336083ee65cf352fdafe44256670ea148fc281681f36d0f2066be8a3ddceba",
+        "claims_sha256": "97096bbf50cca4cd287581718ddc088957158b4d6b7d598622c8eb65c13cb117",
         "method": "sha256-canonical-cell-without-integrity"
       }
     },
@@ -895,7 +895,7 @@
                 },
                 {
                   "key": "amount",
-                  "val": "[object Object]"
+                  "val": "10000000"
                 },
                 {
                   "key": "request_type",
@@ -953,7 +953,7 @@
       },
       "provenance": "stored_snapshot_only",
       "integrity": {
-        "claims_sha256": "e65723a82945ed619dc2431b7cbbebedb79bb7fbc9d58be9778246020f3e44f6",
+        "claims_sha256": "5a271b4200a3cd63ca157b262069638cbe7f8928b12a3c023aacfb6d4d0ab27a",
         "method": "sha256-canonical-cell-without-integrity"
       }
     },
@@ -1048,7 +1048,7 @@
                 },
                 {
                   "key": "amount",
-                  "val": "[object Object]"
+                  "val": "10000000"
                 },
                 {
                   "key": "request_type",
@@ -1095,7 +1095,7 @@
       },
       "provenance": "stored_snapshot_only",
       "integrity": {
-        "claims_sha256": "b3c7ed7822f45f918d74edf6e7824b4798237a67726a58f7e519dea2b98e22d9",
+        "claims_sha256": "071b3d5e69d5ae1997cd2a453e6e3821f994cc8145810c23fc69ea2c171e8583",
         "method": "sha256-canonical-cell-without-integrity"
       }
     },
@@ -1428,7 +1428,7 @@
                 },
                 {
                   "key": "amount",
-                  "val": "[object Object]"
+                  "val": "10000000"
                 },
                 {
                   "key": "request_type",
@@ -1481,7 +1481,7 @@
       },
       "provenance": "stored_snapshot_only",
       "integrity": {
-        "claims_sha256": "ff4ed33c1312166bd581dd3742b5b3f501e4cb85be9c9e39dbfa3dea68f1cb92",
+        "claims_sha256": "5fed068f7e067dca684ba382b48b7a104d9be9d1b7796f4cebb8d5e48736c262",
         "method": "sha256-canonical-cell-without-integrity"
       }
     },
@@ -1574,7 +1574,7 @@
                 },
                 {
                   "key": "amount",
-                  "val": "[object Object]"
+                  "val": "100000"
                 },
                 {
                   "key": "request_type",
@@ -1627,7 +1627,7 @@
       },
       "provenance": "stored_snapshot_only",
       "integrity": {
-        "claims_sha256": "a12a7893e72d6c539e834747616febe72a9ad4cf22bc6fc992bc3f68e376d0e1",
+        "claims_sha256": "15d7e773db5072d97a709a31c24d90f50815c7f14092f2e05ac614ad60d6cf06",
         "method": "sha256-canonical-cell-without-integrity"
       }
     },
@@ -1724,7 +1724,7 @@
                 },
                 {
                   "key": "amount",
-                  "val": "[object Object]"
+                  "val": "10000000"
                 },
                 {
                   "key": "request_type",
@@ -1738,7 +1738,7 @@
                 },
                 {
                   "key": "amount",
-                  "val": "[object Object]"
+                  "val": "100000"
                 },
                 {
                   "key": "request_type",
@@ -1791,7 +1791,7 @@
       },
       "provenance": "stored_snapshot_only",
       "integrity": {
-        "claims_sha256": "e00a0bae504b8e996fad963f3b7ee95dcb757d982743deb89b637f2cc4b6d1dd",
+        "claims_sha256": "2aaf6216506b48c12002640ea4915a531ada3f6d18d3f7c0c9e1697d7c27dd92",
         "method": "sha256-canonical-cell-without-integrity"
       }
     },
@@ -1885,7 +1885,7 @@
                 },
                 {
                   "key": "amount",
-                  "val": "[object Object]"
+                  "val": "10000000"
                 },
                 {
                   "key": "request_type",
@@ -1899,7 +1899,7 @@
                 },
                 {
                   "key": "amount",
-                  "val": "[object Object]"
+                  "val": "10000000"
                 },
                 {
                   "key": "request_type",
@@ -1952,7 +1952,7 @@
       },
       "provenance": "stored_snapshot_only",
       "integrity": {
-        "claims_sha256": "06bb8f3d580105b881069bb7525e570b5da6549f0ec1de105ba9d117759cf1bd",
+        "claims_sha256": "f3c6cb6da5669a3b8656e8e9e491258974fa997e319c6042034f1d07929d99aa",
         "method": "sha256-canonical-cell-without-integrity"
       }
     },
@@ -2042,7 +2042,7 @@
                 },
                 {
                   "key": "amount",
-                  "val": "[object Object]"
+                  "val": "100000"
                 },
                 {
                   "key": "request_type",
@@ -2100,7 +2100,7 @@
       },
       "provenance": "stored_snapshot_only",
       "integrity": {
-        "claims_sha256": "c3c4d35c11b9ff6b3540b9ef597d4201ddf74d7cb2b9ae66d4f33fe3de24b612",
+        "claims_sha256": "3575a98151c983daa6bddaf4bcb6c1fab7aa4a0ee0c1e908776df1fe0febdf85",
         "method": "sha256-canonical-cell-without-integrity"
       }
     },
@@ -2190,7 +2190,7 @@
                 },
                 {
                   "key": "amount",
-                  "val": "[object Object]"
+                  "val": "10000000"
                 },
                 {
                   "key": "request_type",
@@ -2204,7 +2204,7 @@
                 },
                 {
                   "key": "amount",
-                  "val": "[object Object]"
+                  "val": "100000"
                 },
                 {
                   "key": "request_type",
@@ -2262,7 +2262,7 @@
       },
       "provenance": "stored_snapshot_only",
       "integrity": {
-        "claims_sha256": "880cf7159af63e74021856077bf10a9b237228c050fce0d794e2ca0df33658bc",
+        "claims_sha256": "717c8700cd53c4cdd54262ec7e3c4b06c42c156f80f998759b3a83e4bf291b58",
         "method": "sha256-canonical-cell-without-integrity"
       }
     },
@@ -2352,7 +2352,7 @@
                 },
                 {
                   "key": "amount",
-                  "val": "[object Object]"
+                  "val": "10000000"
                 },
                 {
                   "key": "request_type",
@@ -2366,7 +2366,7 @@
                 },
                 {
                   "key": "amount",
-                  "val": "[object Object]"
+                  "val": "10000000"
                 },
                 {
                   "key": "request_type",
@@ -2424,7 +2424,7 @@
       },
       "provenance": "stored_snapshot_only",
       "integrity": {
-        "claims_sha256": "7ca7fec737285e6ff8f604dca40503920b81b46b5201026a33f3d50f851e299c",
+        "claims_sha256": "9e7edc272dfda73b2a1449bb08bf8430e920faf894ea1164d67912993b4defed",
         "method": "sha256-canonical-cell-without-integrity"
       }
     },
@@ -2514,7 +2514,7 @@
                 },
                 {
                   "key": "amount",
-                  "val": "[object Object]"
+                  "val": "100000"
                 },
                 {
                   "key": "request_type",
@@ -2572,7 +2572,7 @@
       },
       "provenance": "stored_snapshot_only",
       "integrity": {
-        "claims_sha256": "fcbf28bf08c404c63ae20af486c81c5962faef5a505623d70acaf0e861a99966",
+        "claims_sha256": "263e5ae621e2205f3759ab233a5a61b06096da0008a4ae3715657a9e0c7f6003",
         "method": "sha256-canonical-cell-without-integrity"
       }
     },
@@ -2662,7 +2662,7 @@
                 },
                 {
                   "key": "amount",
-                  "val": "[object Object]"
+                  "val": "10000000"
                 },
                 {
                   "key": "request_type",
@@ -2676,7 +2676,7 @@
                 },
                 {
                   "key": "amount",
-                  "val": "[object Object]"
+                  "val": "100000"
                 },
                 {
                   "key": "request_type",
@@ -2734,7 +2734,7 @@
       },
       "provenance": "stored_snapshot_only",
       "integrity": {
-        "claims_sha256": "f8177024b98ff6843a46670d5411382bce37af8f9206135d4ab6cf6fe0cde0d7",
+        "claims_sha256": "1d22ae7dea7e695f81c30890614cf654a8e62f2a3bf3232f24b28a0c7a79eb0b",
         "method": "sha256-canonical-cell-without-integrity"
       }
     },
@@ -2824,7 +2824,7 @@
                 },
                 {
                   "key": "amount",
-                  "val": "[object Object]"
+                  "val": "10000000"
                 },
                 {
                   "key": "request_type",
@@ -2838,7 +2838,7 @@
                 },
                 {
                   "key": "amount",
-                  "val": "[object Object]"
+                  "val": "10000000"
                 },
                 {
                   "key": "request_type",
@@ -2896,7 +2896,7 @@
       },
       "provenance": "stored_snapshot_only",
       "integrity": {
-        "claims_sha256": "d50e1ce45cdc446f2fda75b6261d49df8e3b18eec414eed4fa452dd467ba48db",
+        "claims_sha256": "eb7148973cda8fd86181945736bf9739c63176aa599969963d238c9fa4e93127",
         "method": "sha256-canonical-cell-without-integrity"
       }
     },
@@ -2986,7 +2986,7 @@
                 },
                 {
                   "key": "amount",
-                  "val": "[object Object]"
+                  "val": "10000000"
                 },
                 {
                   "key": "request_type",
@@ -3044,7 +3044,7 @@
       },
       "provenance": "stored_snapshot_only",
       "integrity": {
-        "claims_sha256": "c471b6fa6f3b566b48709350c6a4cf25ab372c6ff44af50848f55b47083f2acd",
+        "claims_sha256": "e17f2fcf60e24e6d1fa9c150d0de156f0f74c48c2b5c3adec1d25114fd1c944d",
         "method": "sha256-canonical-cell-without-integrity"
       }
     },
@@ -3134,7 +3134,7 @@
                 },
                 {
                   "key": "amount",
-                  "val": "[object Object]"
+                  "val": "10000000"
                 },
                 {
                   "key": "request_type",
@@ -3192,7 +3192,7 @@
       },
       "provenance": "stored_snapshot_only",
       "integrity": {
-        "claims_sha256": "fd5740eaf9b6460c43d089011420be535890790826a48dbfc8cd09d815979f8c",
+        "claims_sha256": "69a81335d18e59e62068e57459af19794db8aa7b0ae19d2da9bd210b42985060",
         "method": "sha256-canonical-cell-without-integrity"
       }
     },
@@ -3282,7 +3282,7 @@
                 },
                 {
                   "key": "amount",
-                  "val": "[object Object]"
+                  "val": "10000000"
                 },
                 {
                   "key": "request_type",
@@ -3340,7 +3340,7 @@
       },
       "provenance": "stored_snapshot_only",
       "integrity": {
-        "claims_sha256": "f181de8bdb9ca30baf2d584236c65660ed62c47fd8a6d263528c0d2a8fd41bd7",
+        "claims_sha256": "0e92425824f0937ea51a3e2b4760bf093505013d2fb564a276d71aecb03dcceb",
         "method": "sha256-canonical-cell-without-integrity"
       }
     },
@@ -4900,7 +4900,7 @@
                 },
                 {
                   "key": "amount",
-                  "val": "[object Object]"
+                  "val": "10000000"
                 },
                 {
                   "key": "request_type",
@@ -4953,7 +4953,7 @@
       },
       "provenance": "stored_snapshot_only",
       "integrity": {
-        "claims_sha256": "eb2d763767aa361feb6bbd17714bea7575fe2dd875057de8af118dade1877b27",
+        "claims_sha256": "e5d8f91ec4e78310d1f024ffd36be235e2e3c1b06378eedb2fb2b06f4ea956f4",
         "method": "sha256-canonical-cell-without-integrity"
       }
     },
@@ -5046,7 +5046,7 @@
                 },
                 {
                   "key": "amount",
-                  "val": "[object Object]"
+                  "val": "10000000"
                 },
                 {
                   "key": "request_type",
@@ -5099,7 +5099,7 @@
       },
       "provenance": "stored_snapshot_only",
       "integrity": {
-        "claims_sha256": "7e3811c57d78256225d46c1db665abe5b11ff062ca99c4c874bea64412c268e7",
+        "claims_sha256": "dbe3c25a2558a342d1ab39c8a1e729998b44dbe3818dc042cf8dcc939eb5bd39",
         "method": "sha256-canonical-cell-without-integrity"
       }
     },
@@ -5192,7 +5192,7 @@
                 },
                 {
                   "key": "amount",
-                  "val": "[object Object]"
+                  "val": "10000000"
                 },
                 {
                   "key": "request_type",
@@ -5245,7 +5245,7 @@
       },
       "provenance": "stored_snapshot_only",
       "integrity": {
-        "claims_sha256": "3849ee7795a6dc142092f5e95ea2e6e5b0d37c61769c99bac23d5b6987aa761e",
+        "claims_sha256": "fd944037cf01df2e4f84ba28acf3b360f7cffb20d725aecb798840ee9e932650",
         "method": "sha256-canonical-cell-without-integrity"
       }
     },
@@ -5340,7 +5340,7 @@
                 },
                 {
                   "key": "amount",
-                  "val": "[object Object]"
+                  "val": "10000000"
                 },
                 {
                   "key": "request_type",
@@ -5387,7 +5387,7 @@
       },
       "provenance": "stored_snapshot_only",
       "integrity": {
-        "claims_sha256": "e72b930c42bab795a4b0b524610f0368081fd83872b66bdb879c6597f4f32dc5",
+        "claims_sha256": "a0b7450408b17d8e490ddabe777df0bd9d97a67089d0d884b2e13787fe77534d",
         "method": "sha256-canonical-cell-without-integrity"
       }
     },
@@ -5482,7 +5482,7 @@
                 },
                 {
                   "key": "amount",
-                  "val": "[object Object]"
+                  "val": "10000000"
                 },
                 {
                   "key": "request_type",
@@ -5529,7 +5529,7 @@
       },
       "provenance": "stored_snapshot_only",
       "integrity": {
-        "claims_sha256": "38cfc5b41927f7c89c2989a20a19159cb66ddb1a83a0bb5c5b6d986bab8542ab",
+        "claims_sha256": "d8d004a3f63b16cbb5e98371968780a2bb717102a5282fbe90be6ac365d12c54",
         "method": "sha256-canonical-cell-without-integrity"
       }
     },
@@ -5624,7 +5624,7 @@
                 },
                 {
                   "key": "amount",
-                  "val": "[object Object]"
+                  "val": "10000000"
                 },
                 {
                   "key": "request_type",
@@ -5671,7 +5671,7 @@
       },
       "provenance": "stored_snapshot_only",
       "integrity": {
-        "claims_sha256": "2726b6dda166fee31e60fa3e194eebbf8895516b77e8ae5bb00a595553a934f3",
+        "claims_sha256": "a74648c568ea0bf55286452da0c143b52201d66249851668e1b243bf48bc321d",
         "method": "sha256-canonical-cell-without-integrity"
       }
     }

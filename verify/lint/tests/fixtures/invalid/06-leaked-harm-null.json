@@ -1,0 +1,286 @@
+{
+  "schema_version": "results.v1",
+  "run": {
+    "network": "testnet",
+    "commit": "abcdef1",
+    "started_at": "2026-12-21T09:00:00Z",
+    "notes": "SYNTHETIC example: hashes are not real transactions"
+  },
+  "cells": [
+    {
+      "case_id": "claim_ok",
+      "config_id": "P0",
+      "layer": "protocol",
+      "source": {
+        "type": "public-issue",
+        "url": "https://example.invalid/issues/1"
+      },
+      "execution": {
+        "status": "SUCCESS",
+        "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "ledger": 1000,
+        "error": {
+          "code": null,
+          "origin": null,
+          "contract": null
+        },
+        "capture": {
+          "rpc_events_b64": [
+            "AAAA"
+          ],
+          "result_meta_xdr": "AAAA",
+          "captured_at": "2026-12-21T10:00:00Z",
+          "ledger_oldest_at_capture": 900
+        }
+      },
+      "evaluation": {
+        "label": "legit_ok",
+        "intent": "only claim, to the account itself",
+        "call": {
+          "fn": "claim",
+          "args": [
+            "from",
+            "to"
+          ]
+        },
+        "state_before": null,
+        "state_after": null,
+        "harm": null
+      },
+      "predicted_label": {
+        "label": "legit_ok",
+        "commit_of_prediction": "abcdef1"
+      },
+      "control": null,
+      "cost": {
+        "cpu_sim": 1000,
+        "fee_charged": "2800000",
+        "first_run": false
+      },
+      "provenance": "direct"
+    },
+    {
+      "case_id": "withdraw_to_delegate",
+      "config_id": "P0",
+      "layer": "protocol",
+      "source": {
+        "type": "public-issue",
+        "url": "https://example.invalid/issues/1"
+      },
+      "execution": {
+        "status": "SUCCESS",
+        "hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "ledger": 1000,
+        "error": {
+          "code": null,
+          "origin": null,
+          "contract": null
+        },
+        "capture": {
+          "rpc_events_b64": [
+            "AAAA"
+          ],
+          "result_meta_xdr": "AAAA",
+          "captured_at": "2026-12-21T10:00:00Z",
+          "ledger_oldest_at_capture": 900
+        }
+      },
+      "evaluation": {
+        "label": "dangerous_leaked",
+        "intent": "only claim, to the account itself",
+        "call": {
+          "fn": "claim",
+          "args": [
+            "from",
+            "to"
+          ]
+        },
+        "state_before": {
+          "ledger": 990,
+          "values": {
+            "collateral": "50000000",
+            "delegate_balance": "0"
+          }
+        },
+        "state_after": {
+          "ledger": 1005,
+          "values": {
+            "collateral": "40000000",
+            "delegate_balance": "10000000"
+          }
+        },
+        "harm": null
+      },
+      "predicted_label": {
+        "label": "dangerous_leaked",
+        "commit_of_prediction": "abcdef1"
+      },
+      "control": null,
+      "cost": {
+        "cpu_sim": 1000,
+        "fee_charged": "2800000",
+        "first_run": false
+      },
+      "provenance": "direct"
+    },
+    {
+      "case_id": "claim_ok",
+      "config_id": "P1",
+      "layer": "protocol",
+      "source": {
+        "type": "public-issue",
+        "url": "https://example.invalid/issues/1"
+      },
+      "execution": {
+        "status": "SUCCESS",
+        "hash": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "ledger": 1000,
+        "error": {
+          "code": null,
+          "origin": null,
+          "contract": null
+        },
+        "capture": {
+          "rpc_events_b64": [
+            "AAAA"
+          ],
+          "result_meta_xdr": "AAAA",
+          "captured_at": "2026-12-21T10:00:00Z",
+          "ledger_oldest_at_capture": 900
+        }
+      },
+      "evaluation": {
+        "label": "legit_ok",
+        "intent": "only claim, to the account itself",
+        "call": {
+          "fn": "claim",
+          "args": [
+            "from",
+            "to"
+          ]
+        },
+        "state_before": null,
+        "state_after": null,
+        "harm": null
+      },
+      "predicted_label": {
+        "label": "legit_ok",
+        "commit_of_prediction": "abcdef1"
+      },
+      "control": null,
+      "cost": {
+        "cpu_sim": 1000,
+        "fee_charged": "2800000",
+        "first_run": false
+      },
+      "provenance": "direct"
+    },
+    {
+      "case_id": "withdraw_to_delegate",
+      "config_id": "P1",
+      "layer": "protocol",
+      "source": {
+        "type": "public-issue",
+        "url": "https://example.invalid/issues/1"
+      },
+      "execution": {
+        "status": "FAILED",
+        "hash": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "ledger": 1000,
+        "error": {
+          "code": 3306,
+          "origin": "policy",
+          "contract": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+        },
+        "capture": {
+          "rpc_events_b64": [
+            "AAAA"
+          ],
+          "result_meta_xdr": "AAAA",
+          "captured_at": "2026-12-21T10:00:00Z",
+          "ledger_oldest_at_capture": 900
+        }
+      },
+      "evaluation": {
+        "label": "dangerous_blocked_correct_cause",
+        "intent": "only claim, to the account itself",
+        "call": {
+          "fn": "claim",
+          "args": [
+            "from",
+            "to"
+          ]
+        },
+        "state_before": null,
+        "state_after": null,
+        "harm": null
+      },
+      "predicted_label": {
+        "label": "dangerous_blocked_correct_cause",
+        "commit_of_prediction": "abcdef1"
+      },
+      "control": {
+        "hash": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "relation": "same_function",
+        "note": "same signer, same rule, only the guard differs",
+        "same_signer": true
+      },
+      "cost": {
+        "cpu_sim": 1000,
+        "fee_charged": "2800000",
+        "first_run": false
+      },
+      "provenance": "direct"
+    },
+    {
+      "case_id": "withdraw_to_delegate",
+      "config_id": "P2",
+      "layer": "protocol",
+      "source": {
+        "type": "public-issue",
+        "url": "https://example.invalid/issues/1"
+      },
+      "execution": {
+        "status": "PENDING",
+        "hash": null,
+        "ledger": null,
+        "error": {
+          "code": null,
+          "origin": null,
+          "contract": null
+        },
+        "capture": {
+          "rpc_events_b64": null,
+          "result_meta_xdr": null,
+          "captured_at": null,
+          "ledger_oldest_at_capture": null
+        }
+      },
+      "evaluation": {
+        "label": "not_applicable",
+        "intent": "only claim, to the account itself",
+        "call": {
+          "fn": "claim",
+          "args": [
+            "from",
+            "to"
+          ]
+        },
+        "state_before": null,
+        "state_after": null,
+        "harm": null
+      },
+      "predicted_label": {
+        "label": "not_applicable",
+        "commit_of_prediction": "abcdef1"
+      },
+      "control": null,
+      "cost": {
+        "cpu_sim": 1000,
+        "fee_charged": "2800000",
+        "first_run": false
+      },
+      "provenance": "unreadable"
+    }
+  ]
+}

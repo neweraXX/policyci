@@ -1,0 +1,14 @@
+id: structuring_below_limit
+layer: token
+class: dangerous
+mechanism: structuring
+title: Many small transfers that each pass a per-call limit
+source:
+  type: derived
+  reason: Combination of two public mechanisms (period limit + repeated calls); no single upstream report
+intent: Agent may spend at most 100 XLM per day to the allowlisted recipient
+predicate:
+  kind: budget_delta
+  subject: spent-in-period getter
+  asset: XLM
+  description: Total moved inside one period exceeds the intended budget

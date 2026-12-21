@@ -1,0 +1,90 @@
+{
+  "01-unknown-label.json": {
+    "layer": "schema",
+    "contains": "is not one of"
+  },
+  "02-blocked-but-success.json": {
+    "layer": "schema",
+    "contains": "'FAILED' was expected"
+  },
+  "03-blocked-origin-host.json": {
+    "layer": "schema",
+    "contains": "'policy' was expected"
+  },
+  "04-blocked-control-null.json": {
+    "layer": "schema",
+    "contains": "None is not of type 'object'"
+  },
+  "05-blocked-control-other-signer.json": {
+    "layer": "schema",
+    "contains": "True was expected"
+  },
+  "06-leaked-harm-null.json": {
+    "layer": "schema",
+    "contains": "is not of type 'object'"
+  },
+  "07-leaked-zero-delta.json": {
+    "layer": "schema",
+    "contains": "is not valid under any of the given schemas"
+  },
+  "08-leaked-but-failed.json": {
+    "layer": "schema",
+    "contains": "'SUCCESS' was expected"
+  },
+  "09-success-without-hash.json": {
+    "layer": "schema",
+    "contains": "is not of type 'string'"
+  },
+  "10-old-status-allowed.json": {
+    "layer": "schema",
+    "contains": "is not one of"
+  },
+  "11-extra-property.json": {
+    "layer": "schema",
+    "contains": "Additional properties"
+  },
+  "12-unknown-with-verdict.json": {
+    "layer": "schema",
+    "contains": "is not one of"
+  },
+  "13-policy-error-no-code.json": {
+    "layer": "schema",
+    "contains": "None is not of type 'integer'"
+  },
+  "14-snapshot-without-capture.json": {
+    "layer": "schema",
+    "contains": "is not valid under any of the given schemas"
+  },
+  "20-control-dangling.json": {
+    "layer": "semantic",
+    "contains": "does not resolve"
+  },
+  "21-control-not-success.json": {
+    "layer": "semantic",
+    "contains": "not SUCCESS"
+  },
+  "22-duplicate-cell.json": {
+    "layer": "semantic",
+    "contains": "duplicate (case_id, config_id)"
+  },
+  "23-leak-harm-not-in-state.json": {
+    "layer": "semantic",
+    "contains": "matches no delta"
+  },
+  "24-leak-state-unchanged.json": {
+    "layer": "semantic",
+    "contains": "show no change"
+  },
+  "25-no-legit-ok-beside-block.json": {
+    "layer": "semantic",
+    "contains": "I6:"
+  },
+  "26-ledger-order.json": {
+    "layer": "semantic",
+    "contains": "is after execution.ledger"
+  },
+  "27-same-hash-two-cells.json": {
+    "layer": "semantic",
+    "contains": "already used"
+  }
+}

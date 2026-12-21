@@ -1,0 +1,10 @@
+state.json
+*.key
+.env
+.env.*
+node_modules/
+target/
+__pycache__/
+*.pyc
+report/out/
+.DS_Store

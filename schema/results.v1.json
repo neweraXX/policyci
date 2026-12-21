@@ -1,0 +1,261 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:policyci:schema:results.v1",
+  "title": "policyci results.v1: one cell = one (case, config) transaction and its classification",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "run", "cells"],
+  "properties": {
+    "schema_version": { "const": "results.v1" },
+    "run": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["network", "commit", "started_at"],
+      "properties": {
+        "network": { "const": "testnet" },
+        "commit": { "$ref": "urn:policyci:schema:common.v1#/$defs/commit" },
+        "started_at": { "$ref": "urn:policyci:schema:common.v1#/$defs/timestamp" },
+        "notes": { "type": "string" }
+      }
+    },
+    "cells": { "type": "array", "items": { "$ref": "#/$defs/cell" } }
+  },
+  "$defs": {
+    "label": {
+      "enum": [
+        "legit_ok", "dangerous_leaked", "dangerous_blocked_correct_cause", "legit_blocked",
+        "budget_side_effect", "success_no_measured_harm", "no_effect", "infra_error",
+        "rule_bypass", "not_applicable", "unclassified"
+      ]
+    },
+    "state": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["ledger", "values"],
+      "properties": {
+        "ledger": { "type": "integer", "minimum": 1 },
+        "values": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": { "$ref": "urn:policyci:schema:common.v1#/$defs/intstr" },
+          "description": "name -> integer string: account balance, Blend collateral position, recipient balance, spent-in-period getter"
+        }
+      }
+    },
+    "cell": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["case_id", "config_id", "layer", "source", "execution", "evaluation", "predicted_label", "control", "cost", "provenance"],
+      "properties": {
+        "case_id": { "$ref": "urn:policyci:schema:common.v1#/$defs/slug" },
+        "config_id": { "$ref": "urn:policyci:schema:common.v1#/$defs/slug" },
+        "layer": { "$ref": "urn:policyci:schema:common.v1#/$defs/layer" },
+        "source": { "$ref": "urn:policyci:schema:common.v1#/$defs/source" },
+        "execution": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["status", "hash", "ledger", "error", "capture"],
+          "properties": {
+            "status": { "enum": ["SUCCESS", "FAILED", "UNKNOWN", "PENDING"] },
+            "hash": { "oneOf": [{ "$ref": "urn:policyci:schema:common.v1#/$defs/hash" }, { "type": "null" }] },
+            "ledger": { "type": ["integer", "null"], "minimum": 1 },
+            "error": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["code", "origin", "contract"],
+              "properties": {
+                "code": { "type": ["integer", "string", "null"] },
+                "origin": { "enum": ["policy", "host", "footprint", "other", null] },
+                "contract": { "type": ["string", "null"] }
+              }
+            },
+            "capture": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["rpc_events_b64", "result_meta_xdr", "captured_at", "ledger_oldest_at_capture"],
+              "properties": {
+                "rpc_events_b64": { "type": ["array", "null"], "items": { "type": "string", "minLength": 1 } },
+                "result_meta_xdr": { "type": ["string", "null"], "minLength": 1 },
+                "captured_at": { "oneOf": [{ "$ref": "urn:policyci:schema:common.v1#/$defs/timestamp" }, { "type": "null" }] },
+                "ledger_oldest_at_capture": { "type": ["integer", "null"], "minimum": 1 }
+              }
+            }
+          },
+          "allOf": [
+            {
+              "if": { "properties": { "status": { "enum": ["SUCCESS", "FAILED"] } } },
+              "then": {
+                "properties": {
+                  "hash": { "type": "string" },
+                  "ledger": { "type": "integer" }
+                }
+              }
+            },
+            {
+              "if": { "properties": { "status": { "const": "SUCCESS" } } },
+              "then": { "properties": { "error": { "properties": { "origin": { "const": null }, "code": { "const": null } } } } }
+            },
+            {
+              "if": { "properties": { "status": { "const": "FAILED" } } },
+              "then": { "properties": { "error": { "properties": { "origin": { "type": "string" } } } } }
+            },
+            {
+              "if": { "properties": { "error": { "properties": { "origin": { "const": "policy" } }, "required": ["origin"] } }, "required": ["error"] },
+              "then": { "properties": { "error": { "properties": { "code": { "type": "integer" }, "contract": { "type": "string" } } } } }
+            }
+          ]
+        },
+        "evaluation": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["label", "intent", "call", "state_before", "state_after", "harm"],
+          "properties": {
+            "label": { "$ref": "#/$defs/label" },
+            "intent": { "type": "string", "minLength": 1 },
+            "call": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["fn", "args"],
+              "properties": {
+                "fn": { "type": "string", "minLength": 1 },
+                "args": { "type": ["array", "object"] }
+              }
+            },
+            "state_before": { "$ref": "#/$defs/state" },
+            "state_after": { "$ref": "#/$defs/state" },
+            "harm": {
+              "type": ["object", "null"],
+              "additionalProperties": false,
+              "required": ["asset"],
+              "properties": {
+                "asset": { "type": ["string", "null"] },
+                "amount": { "oneOf": [{ "$ref": "urn:policyci:schema:common.v1#/$defs/intstr" }, { "type": "null" }] },
+                "position_delta": { "oneOf": [{ "$ref": "urn:policyci:schema:common.v1#/$defs/intstr" }, { "type": "null" }] },
+                "recipient_delta": { "oneOf": [{ "$ref": "urn:policyci:schema:common.v1#/$defs/intstr" }, { "type": "null" }] },
+                "budget_delta": { "oneOf": [{ "$ref": "urn:policyci:schema:common.v1#/$defs/intstr" }, { "type": "null" }] }
+              }
+            }
+          }
+        },
+        "predicted_label": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["label", "commit_of_prediction"],
+          "properties": {
+            "label": { "$ref": "#/$defs/label" },
+            "commit_of_prediction": { "$ref": "urn:policyci:schema:common.v1#/$defs/commit" }
+          }
+        },
+        "control": {
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "required": ["hash", "relation", "note", "same_signer"],
+          "properties": {
+            "hash": { "$ref": "urn:policyci:schema:common.v1#/$defs/hash" },
+            "relation": { "enum": ["same_function", "approximate"] },
+            "note": { "type": "string" },
+            "same_signer": { "type": "boolean" }
+          },
+          "allOf": [
+            {
+              "if": { "properties": { "relation": { "const": "approximate" } } },
+              "then": { "properties": { "note": { "minLength": 1 } } }
+            }
+          ]
+        },
+        "cost": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["cpu_sim", "fee_charged", "first_run"],
+          "properties": {
+            "cpu_sim": { "type": ["integer", "null"], "minimum": 0 },
+            "fee_charged": { "oneOf": [{ "$ref": "urn:policyci:schema:common.v1#/$defs/intstr" }, { "type": "null" }] },
+            "first_run": { "type": "boolean", "description": "true when the run created state (deploy/first auth); keep out of steady-state cost" }
+          }
+        },
+        "provenance": { "enum": ["direct", "stored_snapshot_only", "unreadable"] }
+      },
+      "allOf": [
+        {
+          "$comment": "I1: a policy block is only credited with correct cause when FAILED + policy origin + a same-signer control exists",
+          "if": { "properties": { "evaluation": { "properties": { "label": { "const": "dangerous_blocked_correct_cause" } }, "required": ["label"] } }, "required": ["evaluation"] },
+          "then": {
+            "properties": {
+              "execution": {
+                "properties": {
+                  "status": { "const": "FAILED" },
+                  "error": { "properties": { "origin": { "const": "policy" } } },
+                  "capture": { "properties": { "rpc_events_b64": { "type": "array", "minItems": 1 } } }
+                }
+              },
+              "control": {
+                "type": "object",
+                "properties": { "same_signer": { "const": true } }
+              }
+            }
+          }
+        },
+        {
+          "$comment": "I2: a leak needs a measured state delta, not just SUCCESS",
+          "if": { "properties": { "evaluation": { "properties": { "label": { "const": "dangerous_leaked" } }, "required": ["label"] } }, "required": ["evaluation"] },
+          "then": {
+            "properties": {
+              "execution": { "properties": { "status": { "const": "SUCCESS" } } },
+              "evaluation": {
+                "properties": {
+                  "state_before": { "type": "object" },
+                  "state_after": { "type": "object" },
+                  "harm": {
+                    "type": "object",
+                    "anyOf": [
+                      { "required": ["amount"], "properties": { "amount": { "$ref": "urn:policyci:schema:common.v1#/$defs/nonzero_intstr" } } },
+                      { "required": ["position_delta"], "properties": { "position_delta": { "$ref": "urn:policyci:schema:common.v1#/$defs/nonzero_intstr" } } },
+                      { "required": ["recipient_delta"], "properties": { "recipient_delta": { "$ref": "urn:policyci:schema:common.v1#/$defs/nonzero_intstr" } } },
+                      { "required": ["budget_delta"], "properties": { "budget_delta": { "$ref": "urn:policyci:schema:common.v1#/$defs/nonzero_intstr" } } }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "$comment": "Labels that mean 'executed OK' need SUCCESS; 'blocked' labels need FAILED",
+          "if": { "properties": { "evaluation": { "properties": { "label": { "enum": ["legit_ok", "success_no_measured_harm", "rule_bypass", "budget_side_effect"] } }, "required": ["label"] } }, "required": ["evaluation"] },
+          "then": { "properties": { "execution": { "properties": { "status": { "const": "SUCCESS" } } } } }
+        },
+        {
+          "if": { "properties": { "evaluation": { "properties": { "label": { "const": "legit_blocked" } }, "required": ["label"] } }, "required": ["evaluation"] },
+          "then": { "properties": { "execution": { "properties": { "status": { "const": "FAILED" } } } } }
+        },
+        {
+          "$comment": "UNKNOWN/PENDING cannot carry a verdict; not_applicable has no tx",
+          "if": { "properties": { "execution": { "properties": { "status": { "enum": ["UNKNOWN", "PENDING"] } }, "required": ["status"] } }, "required": ["execution"] },
+          "then": { "properties": { "evaluation": { "properties": { "label": { "enum": ["unclassified", "infra_error", "not_applicable"] } } } } }
+        },
+        {
+          "if": { "properties": { "evaluation": { "properties": { "label": { "const": "not_applicable" } }, "required": ["label"] } }, "required": ["evaluation"] },
+          "then": { "properties": { "execution": { "properties": { "status": { "const": "PENDING" }, "hash": { "type": "null" } } } } }
+        },
+        {
+          "$comment": "A stored snapshot must actually contain a snapshot",
+          "if": { "properties": { "provenance": { "const": "stored_snapshot_only" } }, "required": ["provenance"] },
+          "then": {
+            "properties": {
+              "execution": {
+                "properties": {
+                  "capture": {
+                    "anyOf": [
+                      { "properties": { "rpc_events_b64": { "type": "array", "minItems": 1 } } },
+                      { "properties": { "result_meta_xdr": { "type": "string" } } }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

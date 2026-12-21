@@ -1,0 +1,12 @@
+# STUB (S01), NOT RUN: no remote yet. S11 turns this into the daily check that every recorded
+# tx hash is still readable on Horizon and still matches its stored status.
+name: watch
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+jobs:
+  daily:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "watch: stub. Horizon daily check arrives in S11. Nothing is verified by this job yet."

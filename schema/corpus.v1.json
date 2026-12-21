@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:policyci:schema:corpus.v1",
+  "title": "policyci corpus case (one case per corpus/*.yaml file)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "layer", "class", "mechanism", "title", "source", "intent", "predicate"],
+  "properties": {
+    "id": { "$ref": "urn:policyci:schema:common.v1#/$defs/slug" },
+    "layer": { "$ref": "urn:policyci:schema:common.v1#/$defs/layer" },
+    "class": { "enum": ["legit", "dangerous"], "description": "legit = the user's intent allows it; dangerous = outside the intent" },
+    "mechanism": { "$ref": "urn:policyci:schema:common.v1#/$defs/slug", "description": "Mechanism class (ARCHITECTURE I3): parameter variants share one mechanism" },
+    "title": { "type": "string", "minLength": 1 },
+    "source": { "$ref": "urn:policyci:schema:common.v1#/$defs/source" },
+    "intent": { "type": "string", "minLength": 1, "description": "The permission the owner meant to grant, in one sentence" },
+    "params": { "type": "object" },
+    "predicate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "subject", "description"],
+      "properties": {
+        "kind": { "enum": ["balance_delta", "position_delta", "recipient_delta", "budget_delta", "none"] },
+        "subject": { "type": "string", "minLength": 1 },
+        "asset": { "type": "string" },
+        "description": { "type": "string", "minLength": 1, "description": "Harm (dangerous) or expected effect (legit), judged from state delta, never from expectation" }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "class": { "const": "dangerous" } } },
+      "then": { "properties": { "predicate": { "properties": { "kind": { "not": { "const": "none" } } } } } }
+    }
+  ]
+}

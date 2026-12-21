@@ -1,0 +1,14 @@
+# Example only (shape of a corpus case). Real cases arrive in S04 (token) and S07 (protocol).
+id: claim_ok
+layer: protocol
+class: legit
+mechanism: claim-to-self
+title: Claim emissions to the account itself
+source:
+  type: public-issue
+  url: https://example.invalid/issues/1
+intent: Delegate may only claim rewards, paid to the account itself
+predicate:
+  kind: position_delta
+  subject: account Blend position
+  description: Collateral unchanged; any rewards land on the account

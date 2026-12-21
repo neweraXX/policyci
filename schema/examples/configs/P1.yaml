@@ -1,0 +1,19 @@
+id: P1
+layer: protocol
+title: P0 plus call_guard (ours, unaudited)
+oz_version: c7e9cc8
+policies:
+  - instance: freq
+    type: frequency
+    params: { max_per_hour: 3 }
+  - instance: guard
+    type: call_guard
+    ours: true
+    params: { allow_fn: [claim], pin_to_account: true }
+rules:
+  - id: pool-claim
+    context: { type: CallContract, contract: CPOOLEXAMPLE }
+    policies: [freq, guard]
+signer:
+  type: ed25519
+  role: delegate

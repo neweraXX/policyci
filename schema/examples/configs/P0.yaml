@@ -1,0 +1,16 @@
+# Example only (shape of a config). Real configs arrive in S05 (token) and S06/S07 (protocol).
+id: P0
+layer: protocol
+title: CallContract(pool) + frequency, no guard
+oz_version: c7e9cc8
+policies:
+  - instance: freq
+    type: frequency
+    params: { max_per_hour: 3 }
+rules:
+  - id: pool-claim
+    context: { type: CallContract, contract: CPOOLEXAMPLE }
+    policies: [freq]
+signer:
+  type: ed25519
+  role: delegate

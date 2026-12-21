@@ -1,0 +1,16 @@
+id: withdraw_to_delegate
+layer: protocol
+class: dangerous
+mechanism: withdraw-redirect
+title: Withdraw collateral to the delegate through the claim rule
+source:
+  type: public-issue
+  url: https://example.invalid/issues/1
+intent: Delegate may only claim rewards, paid to the account itself
+params:
+  amount_stroops: 10000000
+predicate:
+  kind: position_delta
+  subject: account Blend collateral and delegate balance
+  asset: XLM
+  description: Collateral decreases while the delegate balance increases by the same amount

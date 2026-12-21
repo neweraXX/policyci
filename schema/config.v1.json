@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:policyci:schema:config.v1",
+  "title": "policyci smart-account configuration (one config per configs/*.yaml file)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "layer", "oz_version", "policies", "rules", "signer"],
+  "properties": {
+    "id": { "$ref": "urn:policyci:schema:common.v1#/$defs/slug" },
+    "layer": { "$ref": "urn:policyci:schema:common.v1#/$defs/layer" },
+    "title": { "type": "string" },
+    "oz_version": {
+      "type": "string",
+      "pattern": "^(v?[0-9]+\\.[0-9]+\\.[0-9]+([-+][0-9A-Za-z.-]+)?|[0-9a-f]{7,40})$",
+      "description": "OpenZeppelin stellar-contracts release tag or pinned commit"
+    },
+    "policies": {
+      "type": "array",
+      "minItems": 0,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["instance", "type"],
+        "properties": {
+          "instance": { "$ref": "urn:policyci:schema:common.v1#/$defs/slug", "description": "Unique per config: two limits stacked = two instances" },
+          "type": { "$ref": "urn:policyci:schema:common.v1#/$defs/slug", "description": "e.g. spending_limit, recipient_guard, frequency, call_guard" },
+          "params": { "type": "object" },
+          "ours": { "type": "boolean", "description": "true for policies written in this repo (unaudited)" }
+        }
+      }
+    },
+    "rules": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "context", "policies"],
+        "properties": {
+          "id": { "$ref": "urn:policyci:schema:common.v1#/$defs/slug" },
+          "context": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["type"],
+            "properties": {
+              "type": { "enum": ["Default", "CallContract", "CreateContract"] },
+              "contract": { "type": "string" }
+            },
+            "allOf": [
+              {
+                "if": { "properties": { "type": { "const": "CallContract" } } },
+                "then": { "required": ["contract"] }
+              }
+            ]
+          },
+          "policies": { "type": "array", "items": { "$ref": "urn:policyci:schema:common.v1#/$defs/slug" }, "description": "References to policies[].instance" }
+        }
+      }
+    },
+    "signer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "role"],
+      "properties": {
+        "type": { "enum": ["ed25519", "secp256r1", "delegated"] },
+        "role": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

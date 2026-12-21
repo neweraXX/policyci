@@ -1,0 +1,17 @@
+# NOTE: written in S01 but NOT RUN YET: the repo has no remote, so GitHub never executed this file.
+# Pin actions by commit SHA once the repo is published (tags below are placeholders).
+name: ci
+on:
+  push:
+  pull_request:
+jobs:
+  build-test-lint-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # the history scan needs all commits
+      - run: make build
+      - run: make test
+      - run: make lint
+      - run: make verify   # S01: placeholder (schema + validator self-test); S02 makes it real

@@ -44,7 +44,7 @@ function cellFromRun({ item, configId, policy, commit, controlHash = null }) {
   const stateAfter = stateFor(run, 'after');
   stateBefore.ledger = Math.min(stateBefore.ledger, ledger);
   stateAfter.ledger = Math.max(stateAfter.ledger, ledger);
-  const amount = item.caseId === 'K1' ? '1000000000' : '15000000000';
+  const amount = item.caseId === 'K1' ? '100000000' : '1500000000';
   const control = controlHash ? {
     hash: controlHash,
     relation: 'same_function',
@@ -75,7 +75,7 @@ function cellFromRun({ item, configId, policy, commit, controlHash = null }) {
       label: 'unclassified',
       intent: PREDICTIONS[item.caseId].intent,
       call: { contract: run.nativeSac, fn: 'transfer', args: [run.account, run.recipient, amount] },
-      rule_id: 'spending_limit',
+      rule_id: '1',
       recipient: run.recipient,
       state_before: stateBefore,
       state_after: stateAfter,

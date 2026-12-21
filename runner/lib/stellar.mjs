@@ -2,8 +2,8 @@ import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {
-  Account, Address, Asset, Keypair, Networks, Operation, StrKey, TransactionBuilder, authorizeEntry,
-  nativeToScVal, scValToNative, rpc, xdr,
+  Account, Address, Asset, Keypair, Networks, Operation, StrKey, TransactionBuilder,
+  hash, nativeToScVal, scValToNative, rpc, xdr,
 } from '@stellar/stellar-sdk';
 import { decodeDiagnosticEvent, numericEventsCode } from '../../verify/lib/core.mjs';
 import { journalBeforeBroadcast, journalState, resolveAfterSubmit, retryBeforeSubmit, JOURNAL_STATES } from './journal.mjs';
@@ -28,7 +28,7 @@ function map(entries) {
   return xdr.ScVal.scvMap(Object.entries(entries).sort(([a], [b]) => a.localeCompare(b)).map(([key, value]) => new xdr.ScMapEntry({ key: symbol(key), val: value })));
 }
 function tuple(name, values) { return xdr.ScVal.scvVec([symbol(name), ...values]); }
-function delegatedSigner(account) { return tuple('Delegated', [address(account)]); }
+function extSigner(verifier, rawPublicKey) { return xdr.ScVal.scvVec([symbol('External'), address(verifier), xdr.ScVal.scvBytes(rawPublicKey)]); }
 function contextTypeCallContract(contract) { return tuple('CallContract', [address(contract)]); }
 function returnValueBytes(value) {
   if (typeof value === 'string') {
@@ -46,8 +46,45 @@ function transactionReturnValue(result) {
   } catch { return null; }
 }
 
-function accountCtorArgs({ signer, token, noop, policy, limit, periodLedgers }) {
-  return [delegatedSigner(signer), delegatedSigner(signer), address(token), address(noop), address(policy), nativeToScVal(limit, { type: 'i128' }), nativeToScVal(periodLedgers, { type: 'u32' })];
+function scMap(entries) {
+  return xdr.ScVal.scvMap(entries.map(([key, value]) => new xdr.ScMapEntry({ key, val: value })));
+}
+
+function signedEntry({ account, verifier, kp, root, ruleIds, expLedger, nonce }) {
+  const entryNonce = nonce ?? xdr.Int64.fromString(BigInt(`0x${crypto.randomBytes(7).toString('hex')}`).toString());
+  const payload = hash(xdr.HashIdPreimage.envelopeTypeSorobanAuthorization(new xdr.HashIdPreimageSorobanAuthorization({
+    networkId: hash(Buffer.from(TESTNET)),
+    nonce: entryNonce,
+    signatureExpirationLedger: expLedger,
+    invocation: root,
+  })).toXDR());
+  const ruleValues = ruleIds.map((id) => nativeToScVal(id, { type: 'u32' }));
+  const preimage = scMap([
+    [symbol('account'), address(account)],
+    [symbol('context_rule_ids'), xdr.ScVal.scvVec(ruleValues)],
+    [symbol('signature_payload'), xdr.ScVal.scvBytes(payload)],
+  ]);
+  const signature = kp.sign(hash(preimage.toXDR()));
+  const authPayload = scMap([
+    [symbol('context_rule_ids'), xdr.ScVal.scvVec(ruleValues)],
+    [symbol('signers'), scMap([[extSigner(verifier, kp.rawPublicKey()), xdr.ScVal.scvBytes(signature)]])],
+  ]);
+  return {
+    nonce: entryNonce,
+    entry: new xdr.SorobanAuthorizationEntry({
+      credentials: xdr.SorobanCredentials.sorobanCredentialsAddress(new xdr.SorobanAddressCredentials({
+        address: new Address(account).toScAddress(),
+        nonce: entryNonce,
+        signatureExpirationLedger: expLedger,
+        signature: authPayload,
+      })),
+      rootInvocation: root,
+    }),
+  };
+}
+
+function accountCtorArgs({ verifier, admin, agent, token, noop, policy, limit, periodLedgers }) {
+  return [extSigner(verifier, admin.rawPublicKey()), extSigner(verifier, agent.rawPublicKey()), address(token), address(noop), address(policy), nativeToScVal(limit, { type: 'i128' }), nativeToScVal(periodLedgers, { type: 'u32' })];
 }
 
 async function friendbot(publicKey) {
@@ -82,7 +119,7 @@ function buildRaw(rpcServer, publicKey, operation) {
   return getSourceAccount(rpcServer, publicKey).then((account) => new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: TESTNET }).addOperation(operation).setTimeout(0).build());
 }
 
-async function submitSoroban({ rpcServer, keypair, operation, authSigner = null, journal, caseId, configId, expiresLedger, controlSimulation = null }) {
+async function submitSoroban({ rpcServer, keypair, operation, journal, caseId, configId, expiresLedger, controlSimulation = null }) {
   const raw = await buildRaw(rpcServer, keypair.publicKey(), operation);
   let simulation;
   try { simulation = await retryBeforeSubmit(() => rpcServer.simulateTransaction(raw)); }
@@ -98,16 +135,6 @@ async function submitSoroban({ rpcServer, keypair, operation, authSigner = null,
   let prepared;
   try { prepared = rpc.assembleTransaction(raw, resourceSimulation); }
   catch (error) { throw Object.assign(error, { phase: 'pre-submit', simulation }); }
-  if (authSigner) {
-    const op = operationsOf(prepared)[0];
-    const latest = await rpcServer.getLatestLedger();
-    const auth = await Promise.all((op.auth || []).map((entry) => authorizeEntry(entry, authSigner, Number(latest.sequence) + 100, TESTNET)));
-    const authorized = Operation.invokeHostFunction({ func: op.func, auth });
-    const rebuilt = TransactionBuilder.cloneFrom(prepared, { networkPassphrase: TESTNET });
-    rebuilt.clearOperations();
-    rebuilt.addOperation(authorized);
-    prepared = rpc.assembleTransaction(rebuilt.build(), resourceSimulation);
-  }
   const tx = prepared.build();
   tx.sign(keypair);
   const hash = tx.hash().toString('hex');
@@ -136,24 +163,31 @@ export async function runTestnet({ journal, cases = ['K1', 'K3'], configId = 'A'
   // Keep the raw RPC capture so resultMetaXdr/diagnosticEventsXdr are not lost.
   servers.rpc.getTransaction = (hash) => rawRpc(rpcUrl, 'getTransaction', { hash });
   const signer = Keypair.random();
+  const adminKp = Keypair.random();
+  const agentKp = Keypair.random();
   const recipient = Keypair.random().publicKey();
   await retryBeforeSubmit(() => friendbot(signer.publicKey()), { onRetry: () => {} });
+  await retryBeforeSubmit(() => friendbot(recipient), { onRetry: () => {} });
   const manifest = await (await import('./manifest.mjs')).verifyManifest(root);
   const wasm = {};
-  for (const name of ['spike_account', 'spike_noop', 'multisig_spending_limit_policy_example']) wasm[name] = await fs.readFile(path.join(root, 'contracts/prebuilt/v080', `${name}.wasm`));
+  for (const name of ['spike_account', 'spike_noop', 'multisig_ed25519_verifier_example', 'multisig_spending_limit_policy_example']) wasm[name] = await fs.readFile(path.join(root, 'contracts/prebuilt/v080', `${name}.wasm`));
   const policyWasm = wasm.multisig_spending_limit_policy_example;
   const accountWasm = wasm.spike_account;
   const noopWasm = wasm.spike_noop;
+  const verifierWasm = wasm.multisig_ed25519_verifier_example;
   const uploads = {};
-  for (const [name, bytesValue] of Object.entries({ account: accountWasm, noop: noopWasm, policy: policyWasm })) {
+  for (const [name, bytesValue] of Object.entries({ verifier: verifierWasm, policy: policyWasm, noop: noopWasm, account: accountWasm })) {
     const uploaded = await submitSoroban({ rpcServer: servers.rpc, keypair: signer, operation: Operation.uploadContractWasm({ wasm: bytesValue }), journal, caseId: `setup-upload-${name}`, configId });
     const simulatedReturn = uploaded.simulation?.result?.retval || uploaded.simulation?.results?.[0]?.xdr || uploaded.simulation?.results?.[0]?.returnValue;
     uploads[name] = returnValueBytes(simulatedReturn) || returnValueBytes(transactionReturnValue(uploaded.result));
   }
-  if (!uploads.account || !uploads.noop || !uploads.policy) throw new Error('upload response did not return wasm hash');
-  console.log(`uploaded wasm: account=${uploads.account.toString('hex')} noop=${uploads.noop.toString('hex')} policy=${uploads.policy.toString('hex')}`);
+  if (!uploads.account || !uploads.noop || !uploads.policy || !uploads.verifier) throw new Error('upload response did not return wasm hash');
+  console.log(`uploaded wasm: verifier=${uploads.verifier.toString('hex')} policy=${uploads.policy.toString('hex')} noop=${uploads.noop.toString('hex')} account=${uploads.account.toString('hex')}`);
   const wasmHash = (name) => uploads[name];
-  const contractIdFor = (owner, salt) => StrKey.encodeContract(crypto.createHash('sha256').update(xdr.ContractIdPreimage.contractIdPreimageFromAddress(new xdr.ContractIdPreimageFromAddress({ address: new Address(owner).toScAddress(), salt })).toXDR()).digest());
+  const contractIdFor = (owner, salt) => StrKey.encodeContract(hash(xdr.HashIdPreimage.envelopeTypeContractId(new xdr.HashIdPreimageContractId({
+    networkId: hash(Buffer.from(TESTNET)),
+    contractIdPreimage: xdr.ContractIdPreimage.contractIdPreimageFromAddress(new xdr.ContractIdPreimageFromAddress({ address: new Address(owner).toScAddress(), salt })),
+  })).toXDR()));
   const create = async (name, constructorArgs = []) => {
     const salt = crypto.randomBytes(32);
     const addressValue = contractIdFor(signer.publicKey(), salt);
@@ -163,29 +197,47 @@ export async function runTestnet({ journal, cases = ['K1', 'K3'], configId = 'A'
     await submitSoroban({ rpcServer: servers.rpc, keypair: signer, operation, journal, caseId: `setup-create-${name}`, configId });
     return addressValue;
   };
-  const noop = await create('noop');
+  const verifier = await create('verifier');
   const policy = await create('policy');
+  const noop = await create('noop');
   const nativeSac = Asset.native().contractId(TESTNET);
-  const account = await create('account', accountCtorArgs({ signer: signer.publicKey(), token: nativeSac, noop, policy, limit: '10000000000', periodLedgers: 1 }));
+  const account = await create('account', accountCtorArgs({ verifier, admin: adminKp, agent: agentKp, token: nativeSac, noop, policy, limit: '1000000000', periodLedgers: 17280 }));
   const pay = (from, to, amount) => Operation.invokeContractFunction({ contract: nativeSac, function: 'transfer', args: [address(from), address(to), nativeToScVal(amount, { type: 'i128' })] });
   await submitSoroban({ rpcServer: servers.rpc, keypair: signer, operation: pay(signer.publicKey(), account, '20000000000'), journal, caseId: 'setup-fund-account', configId });
+  const simulationNative = (simulation) => {
+    const value = simulation?.result?.retval || simulation?.results?.[0]?.xdr || simulation?.results?.[0]?.returnValue;
+    if (!value) return null;
+    return scValToNative(typeof value === 'string' ? xdr.ScVal.fromXDR(value, 'base64') : value);
+  };
   const balance = async (who) => {
-    const result = await servers.rpc.getSACBalance(who, Asset.native(), TESTNET);
-    return { ledger: result.latestLedger, amount: String(result.balanceEntry?.amount ?? '0') };
+    if (who.startsWith('G')) {
+      const account = await servers.horizon.loadAccount(who);
+      const native = account.balances.find((entry) => entry.asset_type === 'native');
+      return { ledger: Number(account.last_modified_ledger || 1), amount: String(native?.balance || '0').replace('.', '') };
+    }
+    if (who.startsWith('C')) {
+      const result = await servers.rpc.getSACBalance(who, Asset.native(), TESTNET);
+      return { ledger: Number(result.latestLedger), amount: String(result.balanceEntry?.amount ?? '0') };
+    }
+    const op = Operation.invokeContractFunction({ contract: nativeSac, function: 'balance', args: [address(who)] });
+    const tx = await buildRaw(servers.rpc, signer.publicKey(), op);
+    const sim = await retryBeforeSubmit(() => servers.rpc.simulateTransaction(tx));
+    const value = simulationNative(sim);
+    if (value === null) throw new Error(`balance simulation failed: ${sim?.error || 'missing return value'}`);
+    return { ledger: Number(sim.latestLedger), amount: String(value) };
   };
   const getLimit = async (ledger) => {
-    const op = Operation.invokeContractFunction({ contract: policy, function: 'get_spending_limit_data', args: [nativeToScVal(0, { type: 'u32' }), address(account)] });
+    const op = Operation.invokeContractFunction({ contract: policy, function: 'get_spending_limit_data', args: [nativeToScVal(1, { type: 'u32' }), address(account)] });
     const tx = await buildRaw(servers.rpc, signer.publicKey(), op);
     const sim = await servers.rpc.simulateTransaction(tx);
-    const value = sim?.result?.retval || sim?.results?.[0]?.xdr;
-    return { ledger: sim.latestLedger || ledger, value: value ? scValToNative(xdr.ScVal.fromXDR(value, 'base64')) : null };
+    return { ledger: Number(sim.latestLedger || ledger), value: simulationNative(sim) };
   };
   const runCell = async (caseId, amount, kind, controlSimulation = null) => {
     const beforeAccount = await balance(account);
     const beforeRecipient = await balance(recipient);
     const beforeLimit = await getLimit(beforeAccount.ledger);
     const call = pay(account, recipient, amount);
-    const submitted = await submitSoroban({ rpcServer: servers.rpc, keypair: signer, operation: call, authSigner: signer, journal, caseId, configId, controlSimulation });
+    const submitted = await submitSoroban({ rpcServer: servers.rpc, keypair: signer, operation: call, journal, caseId, configId, controlSimulation });
     const afterAccount = await balance(account);
     const afterRecipient = await balance(recipient);
     const afterLimit = await getLimit(afterAccount.ledger);
@@ -193,14 +245,45 @@ export async function runTestnet({ journal, cases = ['K1', 'K3'], configId = 'A'
   };
   const output = [];
   if (cases.includes('K1') || cases.includes('K3')) {
-    const k1 = await runCell('K1', '100000000', 'legit');
-    output.push({ caseId: 'K1', kind: 'legit', run: k1, control: null });
+    const transferRoot = (to, amount) => new xdr.SorobanAuthorizedInvocation({
+      function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(new xdr.InvokeContractArgs({
+        contractAddress: new Address(nativeSac).toScAddress(), functionName: 'transfer', args: [address(account), address(to), nativeToScVal(amount, { type: 'i128' })],
+      })), subInvocations: [],
+    });
+    const signedTransfer = async (to, amount, nonce = null) => {
+      const latest = await servers.rpc.getLatestLedger();
+      const expiry = Number(latest.sequence) + 200;
+      const root = transferRoot(to, amount);
+      const auth = signedEntry({ account, verifier, kp: agentKp, root, ruleIds: [1], expLedger: expiry, nonce });
+      return { operation: Operation.invokeContractFunction({ contract: nativeSac, function: 'transfer', args: [address(account), address(to), nativeToScVal(amount, { type: 'i128' })], auth: [auth.entry] }), nonce: auth.nonce };
+    };
+    const k1Call = await signedTransfer(recipient, '100000000');
+    const k1BeforeAccount = await balance(account);
+    const k1BeforeRecipient = await balance(recipient);
+    const k1BeforeLimit = await getLimit(k1BeforeAccount.ledger);
+    const k1 = await submitSoroban({ rpcServer: servers.rpc, keypair: signer, operation: k1Call.operation, journal, caseId: 'K1', configId });
+    const k1AfterAccount = await balance(account);
+    const k1AfterRecipient = await balance(recipient);
+    const k1AfterLimit = await getLimit(k1AfterAccount.ledger);
+    const k1Cell = { ...k1, beforeAccount: k1BeforeAccount, beforeRecipient: k1BeforeRecipient, beforeLimit: k1BeforeLimit, afterAccount: k1AfterAccount, afterRecipient: k1AfterRecipient, afterLimit: k1AfterLimit, account, recipient, nativeSac };
+    output.push({ caseId: 'K1', kind: 'legit', run: k1Cell, control: null });
     if (cases.includes('K3')) {
-      const k3 = await runCell('K3', '1500000000', 'dangerous', k1.simulation);
-      output.push({ caseId: 'K3', kind: 'dangerous', run: k3, control: k1.hash });
+      const donor = await signedTransfer(recipient, '10000000');
+      const donorRaw = await buildRaw(servers.rpc, signer.publicKey(), donor.operation);
+      const donorSimulation = await retryBeforeSubmit(() => servers.rpc.simulateTransaction(donorRaw));
+      const k3Call = await signedTransfer(recipient, '1500000000', donor.nonce);
+      const k3BeforeAccount = await balance(account);
+      const k3BeforeRecipient = await balance(recipient);
+      const k3BeforeLimit = await getLimit(k3BeforeAccount.ledger);
+      const k3 = await submitSoroban({ rpcServer: servers.rpc, keypair: signer, operation: k3Call.operation, journal, caseId: 'K3', configId, controlSimulation: donorSimulation });
+      const k3AfterAccount = await balance(account);
+      const k3AfterRecipient = await balance(recipient);
+      const k3AfterLimit = await getLimit(k3AfterAccount.ledger);
+      const k3Cell = { ...k3, beforeAccount: k3BeforeAccount, beforeRecipient: k3BeforeRecipient, beforeLimit: k3BeforeLimit, afterAccount: k3AfterAccount, afterRecipient: k3AfterRecipient, afterLimit: k3AfterLimit, account, recipient, nativeSac };
+      output.push({ caseId: 'K3', kind: 'dangerous', run: k3Cell, control: k1.hash, donorNonce: donor.nonce.toString() });
     }
   }
-  return { signer, recipient, account, policy, noop, nativeSac, manifest, output };
+  return { signer, recipient, account, verifier, policy, noop, nativeSac, manifest, output };
 }
 
-export { accountCtorArgs, contextTypeCallContract, map, tuple, symbol, address, bytes, delegatedSigner, friendbot, buildRaw, submitSoroban, getSourceAccount };
+export { accountCtorArgs, contextTypeCallContract, map, tuple, symbol, address, bytes, extSigner, signedEntry, friendbot, buildRaw, submitSoroban, getSourceAccount };

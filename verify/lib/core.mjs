@@ -73,7 +73,13 @@ export function scValValue(value) {
     return value[name.slice(3).toLowerCase()]().toString();
   }
   if (name === 'scvU128' || name === 'scvI128' || name === 'scvU256' || name === 'scvI256') {
-    return value[name.slice(3).toLowerCase()]().toString();
+    const wide = value[name.slice(3).toLowerCase()]();
+    if (wide && typeof wide.hi === 'function' && typeof wide.lo === 'function') {
+      const hi = BigInt(wide.hi().toString());
+      const lo = BigInt(wide.lo().toString());
+      return ((hi << 64n) + lo).toString();
+    }
+    return wide.toString();
   }
   if (name === 'scvBytes') return value.bytes().toString('hex');
   if (name === 'scvAddress') return scAddressValue(value);
@@ -102,8 +108,20 @@ function findRuleId(value) {
   if (Array.isArray(value)) {
     for (const item of value) { const found = findRuleId(item); if (found !== null) return found; }
   } else if (value && typeof value === 'object') {
-    if (typeof value.key === 'string' && ['rule_id', 'ruleId', 'context_rule_id'].includes(value.key)) return String(value.val);
+    if (typeof value.key === 'string' && ['rule_id', 'ruleId', 'context_rule_id'].includes(value.key)) {
+      return String(Array.isArray(value.val) ? value.val[0] : value.val);
+    }
     for (const item of Object.values(value)) { const found = findRuleId(item); if (found !== null) return found; }
+  }
+  return null;
+}
+
+function findContextRuleId(value) {
+  if (Array.isArray(value)) {
+    for (const item of value) { const found = findContextRuleId(item); if (found !== null) return found; }
+  } else if (value && typeof value === 'object') {
+    if (value.key === 'context_rule_ids') return String(Array.isArray(value.val) ? value.val[0] : value.val);
+    for (const item of Object.values(value)) { const found = findContextRuleId(item); if (found !== null) return found; }
   }
   return null;
 }
@@ -145,6 +163,10 @@ export function deriveEnvelope(envelopeXdr) {
     const ruleCall = auth.find((candidate) => candidate.fn === 'add_context_rule');
     if (typeof ruleCall?.args?.[1] === 'string') ruleId = ruleCall.args[1];
   }
+  if (ruleId === null) {
+    const signatures = op.body().invokeHostFunctionOp().auth().map((entry) => entry.credentials().address().signature());
+    ruleId = findContextRuleId(signatures.map(scValValue));
+  }
   return { call, auth, signer: tx.sourceAccount ? tx.sourceAccount().toXDR('base64') : null, ruleId };
 }
 
@@ -180,10 +202,21 @@ export function decodeCapture(capture) {
 }
 
 export function numericEventsCode(events) {
+  const findNumber = (value) => {
+    if (typeof value === 'number' && Number.isInteger(value) && value !== 0) return value;
+    if (typeof value === 'string' && /^-?\d+$/.test(value) && Number(value) !== 0) return Number(value);
+    if (Array.isArray(value)) {
+      for (const item of value) {
+        const found = findNumber(item);
+        if (found !== null) return found;
+      }
+    }
+    return null;
+  };
   for (const event of [...events].reverse()) {
     if (!event.topics.includes('host_fn_failed') && !event.topics.includes('error')) continue;
-    if (typeof event.data === 'number' && Number.isInteger(event.data) && event.data !== 0) return event.data;
-    if (typeof event.data === 'string' && /^-?\d+$/.test(event.data) && Number(event.data) !== 0) return Number(event.data);
+    const found = findNumber(event.data);
+    if (found !== null) return found;
   }
   return null;
 }

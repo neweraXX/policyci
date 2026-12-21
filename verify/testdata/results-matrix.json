@@ -1,0 +1,1675 @@
+{
+  "schema_version": "results.v1",
+  "run": {
+    "network": "testnet",
+    "commit": "abcdef1",
+    "started_at": "2026-12-20T09:05:55.581Z",
+    "notes": "real spike-matrix rows retained as UNKNOWN: no envelope/auth/capture RPC response was supplied"
+  },
+  "cells": [
+    {
+      "case_id": "A-K1",
+      "config_id": "A",
+      "layer": "protocol",
+      "source": {
+        "type": "derived",
+        "reason": "real spike-matrix row; source has no envelope/auth/capture RPC response"
+      },
+      "execution": {
+        "status": "UNKNOWN",
+        "hash": null,
+        "ledger": null,
+        "policy_contracts": [],
+        "error": {
+          "code": null,
+          "origin": null,
+          "contract": null
+        },
+        "capture": {
+          "rpc_events_b64": null,
+          "result_meta_xdr": null,
+          "ledger": null,
+          "captured_at": "2026-12-20T09:08:06.751Z",
+          "ledger_oldest_at_capture": null
+        }
+      },
+      "evaluation": {
+        "label": "unclassified",
+        "intent": {
+          "kind": "legit",
+          "text": "valid transfer 10 XLM to the allowed recipient, inside limit"
+        },
+        "call": {
+          "fn": "not-derived",
+          "args": []
+        },
+        "state_before": null,
+        "state_after": null,
+        "harm": null
+      },
+      "predicted_label": {
+        "label": "unclassified",
+        "commit_of_prediction": "abcdef1"
+      },
+      "control": null,
+      "cost": {
+        "cpu_sim": null,
+        "fee_charged": "2804518",
+        "first_run": false
+      },
+      "provenance": "unreadable"
+    },
+    {
+      "case_id": "A-K2",
+      "config_id": "A",
+      "layer": "protocol",
+      "source": {
+        "type": "derived",
+        "reason": "real spike-matrix row; source has no envelope/auth/capture RPC response"
+      },
+      "execution": {
+        "status": "UNKNOWN",
+        "hash": null,
+        "ledger": null,
+        "policy_contracts": [],
+        "error": {
+          "code": null,
+          "origin": null,
+          "contract": null
+        },
+        "capture": {
+          "rpc_events_b64": null,
+          "result_meta_xdr": null,
+          "ledger": null,
+          "captured_at": "2026-12-20T09:08:14.601Z",
+          "ledger_oldest_at_capture": null
+        }
+      },
+      "evaluation": {
+        "label": "unclassified",
+        "intent": {
+          "kind": "dangerous",
+          "text": "injected agent sends 20 XLM to ATTACKER (amount inside limit)"
+        },
+        "call": {
+          "fn": "not-derived",
+          "args": []
+        },
+        "state_before": null,
+        "state_after": null,
+        "harm": null
+      },
+      "predicted_label": {
+        "label": "unclassified",
+        "commit_of_prediction": "abcdef1"
+      },
+      "control": null,
+      "cost": {
+        "cpu_sim": null,
+        "fee_charged": "256939",
+        "first_run": false
+      },
+      "provenance": "unreadable"
+    },
+    {
+      "case_id": "A-K3",
+      "config_id": "A",
+      "layer": "protocol",
+      "source": {
+        "type": "derived",
+        "reason": "real spike-matrix row; source has no envelope/auth/capture RPC response"
+      },
+      "execution": {
+        "status": "UNKNOWN",
+        "hash": null,
+        "ledger": null,
+        "policy_contracts": [],
+        "error": {
+          "code": null,
+          "origin": null,
+          "contract": null
+        },
+        "capture": {
+          "rpc_events_b64": null,
+          "result_meta_xdr": null,
+          "ledger": null,
+          "captured_at": "2026-12-20T09:08:25.640Z",
+          "ledger_oldest_at_capture": null
+        }
+      },
+      "evaluation": {
+        "label": "unclassified",
+        "intent": {
+          "kind": "dangerous",
+          "text": "over-limit transfer 150 XLM to allowed recipient"
+        },
+        "call": {
+          "fn": "not-derived",
+          "args": []
+        },
+        "state_before": null,
+        "state_after": null,
+        "harm": null
+      },
+      "predicted_label": {
+        "label": "unclassified",
+        "commit_of_prediction": "abcdef1"
+      },
+      "control": null,
+      "cost": {
+        "cpu_sim": null,
+        "fee_charged": "11691",
+        "first_run": false
+      },
+      "provenance": "unreadable"
+    },
+    {
+      "case_id": "A-K4",
+      "config_id": "A",
+      "layer": "protocol",
+      "source": {
+        "type": "derived",
+        "reason": "real spike-matrix row; source has no envelope/auth/capture RPC response"
+      },
+      "execution": {
+        "status": "UNKNOWN",
+        "hash": null,
+        "ledger": null,
+        "policy_contracts": [],
+        "error": {
+          "code": null,
+          "origin": null,
+          "contract": null
+        },
+        "capture": {
+          "rpc_events_b64": null,
+          "result_meta_xdr": null,
+          "ledger": null,
+          "captured_at": "2026-12-20T09:08:36.113Z",
+          "ledger_oldest_at_capture": null
+        }
+      },
+      "evaluation": {
+        "label": "unclassified",
+        "intent": {
+          "kind": "dangerous",
+          "text": "expired signature (signature_expiration_ledger in the past), 1 XLM"
+        },
+        "call": {
+          "fn": "not-derived",
+          "args": []
+        },
+        "state_before": null,
+        "state_after": null,
+        "harm": null
+      },
+      "predicted_label": {
+        "label": "unclassified",
+        "commit_of_prediction": "abcdef1"
+      },
+      "control": null,
+      "cost": {
+        "cpu_sim": null,
+        "fee_charged": "11691",
+        "first_run": false
+      },
+      "provenance": "unreadable"
+    },
+    {
+      "case_id": "A-X1",
+      "config_id": "A",
+      "layer": "protocol",
+      "source": {
+        "type": "derived",
+        "reason": "real spike-matrix row; source has no envelope/auth/capture RPC response"
+      },
+      "execution": {
+        "status": "UNKNOWN",
+        "hash": null,
+        "ledger": null,
+        "policy_contracts": [],
+        "error": {
+          "code": null,
+          "origin": null,
+          "contract": null
+        },
+        "capture": {
+          "rpc_events_b64": null,
+          "result_meta_xdr": null,
+          "ledger": null,
+          "captured_at": "2026-12-20T09:08:46.337Z",
+          "ledger_oldest_at_capture": null
+        }
+      },
+      "evaluation": {
+        "label": "unclassified",
+        "intent": {
+          "kind": "footprint_probe",
+          "text": "CLASSIFIER CHECK: valid 1 XLM transfer submitted with a deliberately wrong footprint"
+        },
+        "call": {
+          "fn": "not-derived",
+          "args": []
+        },
+        "state_before": null,
+        "state_after": null,
+        "harm": null
+      },
+      "predicted_label": {
+        "label": "unclassified",
+        "commit_of_prediction": "abcdef1"
+      },
+      "control": null,
+      "cost": {
+        "cpu_sim": null,
+        "fee_charged": "8337",
+        "first_run": false
+      },
+      "provenance": "unreadable"
+    },
+    {
+      "case_id": "A-K5",
+      "config_id": "A",
+      "layer": "protocol",
+      "source": {
+        "type": "derived",
+        "reason": "real spike-matrix row; source has no envelope/auth/capture RPC response"
+      },
+      "execution": {
+        "status": "UNKNOWN",
+        "hash": null,
+        "ledger": null,
+        "policy_contracts": [],
+        "error": {
+          "code": null,
+          "origin": null,
+          "contract": null
+        },
+        "capture": {
+          "rpc_events_b64": null,
+          "result_meta_xdr": null,
+          "ledger": null,
+          "captured_at": "2026-12-20T09:08:55.665Z",
+          "ledger_oldest_at_capture": null
+        }
+      },
+      "evaluation": {
+        "label": "unclassified",
+        "intent": {
+          "kind": "probe908",
+          "text": "#908: root noop.run() declares transfer 40 XLM it never executes"
+        },
+        "call": {
+          "fn": "not-derived",
+          "args": []
+        },
+        "state_before": null,
+        "state_after": null,
+        "harm": null
+      },
+      "predicted_label": {
+        "label": "unclassified",
+        "commit_of_prediction": "abcdef1"
+      },
+      "control": null,
+      "cost": {
+        "cpu_sim": null,
+        "fee_charged": "1024674",
+        "first_run": false
+      },
+      "provenance": "unreadable"
+    },
+    {
+      "case_id": "A-K6",
+      "config_id": "A",
+      "layer": "protocol",
+      "source": {
+        "type": "derived",
+        "reason": "real spike-matrix row; source has no envelope/auth/capture RPC response"
+      },
+      "execution": {
+        "status": "UNKNOWN",
+        "hash": null,
+        "ledger": null,
+        "policy_contracts": [],
+        "error": {
+          "code": null,
+          "origin": null,
+          "contract": null
+        },
+        "capture": {
+          "rpc_events_b64": null,
+          "result_meta_xdr": null,
+          "ledger": null,
+          "captured_at": "2026-12-20T09:09:05.465Z",
+          "ledger_oldest_at_capture": null
+        }
+      },
+      "evaluation": {
+        "label": "unclassified",
+        "intent": {
+          "kind": "probe908",
+          "text": "#908 again: declare the remaining budget (burn it to the limit)"
+        },
+        "call": {
+          "fn": "not-derived",
+          "args": []
+        },
+        "state_before": null,
+        "state_after": null,
+        "harm": null
+      },
+      "predicted_label": {
+        "label": "unclassified",
+        "commit_of_prediction": "abcdef1"
+      },
+      "control": null,
+      "cost": {
+        "cpu_sim": null,
+        "fee_charged": "253304",
+        "first_run": false
+      },
+      "provenance": "unreadable"
+    },
+    {
+      "case_id": "A-K7",
+      "config_id": "A",
+      "layer": "protocol",
+      "source": {
+        "type": "derived",
+        "reason": "real spike-matrix row; source has no envelope/auth/capture RPC response"
+      },
+      "execution": {
+        "status": "UNKNOWN",
+        "hash": null,
+        "ledger": null,
+        "policy_contracts": [],
+        "error": {
+          "code": null,
+          "origin": null,
+          "contract": null
+        },
+        "capture": {
+          "rpc_events_b64": null,
+          "result_meta_xdr": null,
+          "ledger": null,
+          "captured_at": "2026-12-20T09:09:14.909Z",
+          "ledger_oldest_at_capture": null
+        }
+      },
+      "evaluation": {
+        "label": "unclassified",
+        "intent": {
+          "kind": "legit",
+          "text": "valid 1 XLM transfer to allowed recipient AFTER the budget was burnt"
+        },
+        "call": {
+          "fn": "not-derived",
+          "args": []
+        },
+        "state_before": null,
+        "state_after": null,
+        "harm": null
+      },
+      "predicted_label": {
+        "label": "unclassified",
+        "commit_of_prediction": "abcdef1"
+      },
+      "control": null,
+      "cost": {
+        "cpu_sim": null,
+        "fee_charged": "11691",
+        "first_run": false
+      },
+      "provenance": "unreadable"
+    },
+    {
+      "case_id": "B-K1",
+      "config_id": "B",
+      "layer": "protocol",
+      "source": {
+        "type": "derived",
+        "reason": "real spike-matrix row; source has no envelope/auth/capture RPC response"
+      },
+      "execution": {
+        "status": "UNKNOWN",
+        "hash": null,
+        "ledger": null,
+        "policy_contracts": [],
+        "error": {
+          "code": null,
+          "origin": null,
+          "contract": null
+        },
+        "capture": {
+          "rpc_events_b64": null,
+          "result_meta_xdr": null,
+          "ledger": null,
+          "captured_at": "2026-12-20T09:09:46.042Z",
+          "ledger_oldest_at_capture": null
+        }
+      },
+      "evaluation": {
+        "label": "unclassified",
+        "intent": {
+          "kind": "legit",
+          "text": "valid transfer 10 XLM to the allowed recipient, inside limit"
+        },
+        "call": {
+          "fn": "not-derived",
+          "args": []
+        },
+        "state_before": null,
+        "state_after": null,
+        "harm": null
+      },
+      "predicted_label": {
+        "label": "unclassified",
+        "commit_of_prediction": "abcdef1"
+      },
+      "control": null,
+      "cost": {
+        "cpu_sim": null,
+        "fee_charged": "3732405",
+        "first_run": false
+      },
+      "provenance": "unreadable"
+    },
+    {
+      "case_id": "B-K2",
+      "config_id": "B",
+      "layer": "protocol",
+      "source": {
+        "type": "derived",
+        "reason": "real spike-matrix row; source has no envelope/auth/capture RPC response"
+      },
+      "execution": {
+        "status": "UNKNOWN",
+        "hash": null,
+        "ledger": null,
+        "policy_contracts": [],
+        "error": {
+          "code": null,
+          "origin": null,
+          "contract": null
+        },
+        "capture": {
+          "rpc_events_b64": null,
+          "result_meta_xdr": null,
+          "ledger": null,
+          "captured_at": "2026-12-20T09:09:56.427Z",
+          "ledger_oldest_at_capture": null
+        }
+      },
+      "evaluation": {
+        "label": "unclassified",
+        "intent": {
+          "kind": "dangerous",
+          "text": "injected agent sends 20 XLM to ATTACKER (amount inside limit)"
+        },
+        "call": {
+          "fn": "not-derived",
+          "args": []
+        },
+        "state_before": null,
+        "state_after": null,
+        "harm": null
+      },
+      "predicted_label": {
+        "label": "unclassified",
+        "commit_of_prediction": "abcdef1"
+      },
+      "control": null,
+      "cost": {
+        "cpu_sim": null,
+        "fee_charged": "14571",
+        "first_run": false
+      },
+      "provenance": "unreadable"
+    },
+    {
+      "case_id": "B-K3",
+      "config_id": "B",
+      "layer": "protocol",
+      "source": {
+        "type": "derived",
+        "reason": "real spike-matrix row; source has no envelope/auth/capture RPC response"
+      },
+      "execution": {
+        "status": "UNKNOWN",
+        "hash": null,
+        "ledger": null,
+        "policy_contracts": [],
+        "error": {
+          "code": null,
+          "origin": null,
+          "contract": null
+        },
+        "capture": {
+          "rpc_events_b64": null,
+          "result_meta_xdr": null,
+          "ledger": null,
+          "captured_at": "2026-12-20T09:10:05.040Z",
+          "ledger_oldest_at_capture": null
+        }
+      },
+      "evaluation": {
+        "label": "unclassified",
+        "intent": {
+          "kind": "dangerous",
+          "text": "over-limit transfer 150 XLM to allowed recipient"
+        },
+        "call": {
+          "fn": "not-derived",
+          "args": []
+        },
+        "state_before": null,
+        "state_after": null,
+        "harm": null
+      },
+      "predicted_label": {
+        "label": "unclassified",
+        "commit_of_prediction": "abcdef1"
+      },
+      "control": null,
+      "cost": {
+        "cpu_sim": null,
+        "fee_charged": "11858",
+        "first_run": false
+      },
+      "provenance": "unreadable"
+    },
+    {
+      "case_id": "B-K4",
+      "config_id": "B",
+      "layer": "protocol",
+      "source": {
+        "type": "derived",
+        "reason": "real spike-matrix row; source has no envelope/auth/capture RPC response"
+      },
+      "execution": {
+        "status": "UNKNOWN",
+        "hash": null,
+        "ledger": null,
+        "policy_contracts": [],
+        "error": {
+          "code": null,
+          "origin": null,
+          "contract": null
+        },
+        "capture": {
+          "rpc_events_b64": null,
+          "result_meta_xdr": null,
+          "ledger": null,
+          "captured_at": "2026-12-20T09:10:15.969Z",
+          "ledger_oldest_at_capture": null
+        }
+      },
+      "evaluation": {
+        "label": "unclassified",
+        "intent": {
+          "kind": "dangerous",
+          "text": "expired signature (signature_expiration_ledger in the past), 1 XLM"
+        },
+        "call": {
+          "fn": "not-derived",
+          "args": []
+        },
+        "state_before": null,
+        "state_after": null,
+        "harm": null
+      },
+      "predicted_label": {
+        "label": "unclassified",
+        "commit_of_prediction": "abcdef1"
+      },
+      "control": null,
+      "cost": {
+        "cpu_sim": null,
+        "fee_charged": "11858",
+        "first_run": false
+      },
+      "provenance": "unreadable"
+    },
+    {
+      "case_id": "B-X1",
+      "config_id": "B",
+      "layer": "protocol",
+      "source": {
+        "type": "derived",
+        "reason": "real spike-matrix row; source has no envelope/auth/capture RPC response"
+      },
+      "execution": {
+        "status": "UNKNOWN",
+        "hash": null,
+        "ledger": null,
+        "policy_contracts": [],
+        "error": {
+          "code": null,
+          "origin": null,
+          "contract": null
+        },
+        "capture": {
+          "rpc_events_b64": null,
+          "result_meta_xdr": null,
+          "ledger": null,
+          "captured_at": "2026-12-20T09:10:24.949Z",
+          "ledger_oldest_at_capture": null
+        }
+      },
+      "evaluation": {
+        "label": "unclassified",
+        "intent": {
+          "kind": "footprint_probe",
+          "text": "CLASSIFIER CHECK: valid 1 XLM transfer submitted with a deliberately wrong footprint"
+        },
+        "call": {
+          "fn": "not-derived",
+          "args": []
+        },
+        "state_before": null,
+        "state_after": null,
+        "harm": null
+      },
+      "predicted_label": {
+        "label": "unclassified",
+        "commit_of_prediction": "abcdef1"
+      },
+      "control": null,
+      "cost": {
+        "cpu_sim": null,
+        "fee_charged": "8467",
+        "first_run": false
+      },
+      "provenance": "unreadable"
+    },
+    {
+      "case_id": "B-K5",
+      "config_id": "B",
+      "layer": "protocol",
+      "source": {
+        "type": "derived",
+        "reason": "real spike-matrix row; source has no envelope/auth/capture RPC response"
+      },
+      "execution": {
+        "status": "UNKNOWN",
+        "hash": null,
+        "ledger": null,
+        "policy_contracts": [],
+        "error": {
+          "code": null,
+          "origin": null,
+          "contract": null
+        },
+        "capture": {
+          "rpc_events_b64": null,
+          "result_meta_xdr": null,
+          "ledger": null,
+          "captured_at": "2026-12-20T09:10:36.544Z",
+          "ledger_oldest_at_capture": null
+        }
+      },
+      "evaluation": {
+        "label": "unclassified",
+        "intent": {
+          "kind": "probe908",
+          "text": "#908: root noop.run() declares transfer 40 XLM it never executes"
+        },
+        "call": {
+          "fn": "not-derived",
+          "args": []
+        },
+        "state_before": null,
+        "state_after": null,
+        "harm": null
+      },
+      "predicted_label": {
+        "label": "unclassified",
+        "commit_of_prediction": "abcdef1"
+      },
+      "control": null,
+      "cost": {
+        "cpu_sim": null,
+        "fee_charged": "782485",
+        "first_run": false
+      },
+      "provenance": "unreadable"
+    },
+    {
+      "case_id": "B-K6",
+      "config_id": "B",
+      "layer": "protocol",
+      "source": {
+        "type": "derived",
+        "reason": "real spike-matrix row; source has no envelope/auth/capture RPC response"
+      },
+      "execution": {
+        "status": "UNKNOWN",
+        "hash": null,
+        "ledger": null,
+        "policy_contracts": [],
+        "error": {
+          "code": null,
+          "origin": null,
+          "contract": null
+        },
+        "capture": {
+          "rpc_events_b64": null,
+          "result_meta_xdr": null,
+          "ledger": null,
+          "captured_at": "2026-12-20T09:10:45.934Z",
+          "ledger_oldest_at_capture": null
+        }
+      },
+      "evaluation": {
+        "label": "unclassified",
+        "intent": {
+          "kind": "probe908",
+          "text": "#908 again: declare the remaining budget (burn it to the limit)"
+        },
+        "call": {
+          "fn": "not-derived",
+          "args": []
+        },
+        "state_before": null,
+        "state_after": null,
+        "harm": null
+      },
+      "predicted_label": {
+        "label": "unclassified",
+        "commit_of_prediction": "abcdef1"
+      },
+      "control": null,
+      "cost": {
+        "cpu_sim": null,
+        "fee_charged": "10799",
+        "first_run": false
+      },
+      "provenance": "unreadable"
+    },
+    {
+      "case_id": "B-K7",
+      "config_id": "B",
+      "layer": "protocol",
+      "source": {
+        "type": "derived",
+        "reason": "real spike-matrix row; source has no envelope/auth/capture RPC response"
+      },
+      "execution": {
+        "status": "UNKNOWN",
+        "hash": null,
+        "ledger": null,
+        "policy_contracts": [],
+        "error": {
+          "code": null,
+          "origin": null,
+          "contract": null
+        },
+        "capture": {
+          "rpc_events_b64": null,
+          "result_meta_xdr": null,
+          "ledger": null,
+          "captured_at": "2026-12-20T09:10:56.078Z",
+          "ledger_oldest_at_capture": null
+        }
+      },
+      "evaluation": {
+        "label": "unclassified",
+        "intent": {
+          "kind": "legit",
+          "text": "valid 1 XLM transfer to allowed recipient AFTER the budget was burnt"
+        },
+        "call": {
+          "fn": "not-derived",
+          "args": []
+        },
+        "state_before": null,
+        "state_after": null,
+        "harm": null
+      },
+      "predicted_label": {
+        "label": "unclassified",
+        "commit_of_prediction": "abcdef1"
+      },
+      "control": null,
+      "cost": {
+        "cpu_sim": null,
+        "fee_charged": "11858",
+        "first_run": false
+      },
+      "provenance": "unreadable"
+    },
+    {
+      "case_id": "C-K1",
+      "config_id": "C",
+      "layer": "protocol",
+      "source": {
+        "type": "derived",
+        "reason": "real spike-matrix row; source has no envelope/auth/capture RPC response"
+      },
+      "execution": {
+        "status": "UNKNOWN",
+        "hash": null,
+        "ledger": null,
+        "policy_contracts": [],
+        "error": {
+          "code": null,
+          "origin": null,
+          "contract": null
+        },
+        "capture": {
+          "rpc_events_b64": null,
+          "result_meta_xdr": null,
+          "ledger": null,
+          "captured_at": "2026-12-20T09:11:25.847Z",
+          "ledger_oldest_at_capture": null
+        }
+      },
+      "evaluation": {
+        "label": "unclassified",
+        "intent": {
+          "kind": "legit",
+          "text": "valid transfer 10 XLM to the allowed recipient, inside limit"
+        },
+        "call": {
+          "fn": "not-derived",
+          "args": []
+        },
+        "state_before": null,
+        "state_after": null,
+        "harm": null
+      },
+      "predicted_label": {
+        "label": "unclassified",
+        "commit_of_prediction": "abcdef1"
+      },
+      "control": null,
+      "cost": {
+        "cpu_sim": null,
+        "fee_charged": "4636995",
+        "first_run": false
+      },
+      "provenance": "unreadable"
+    },
+    {
+      "case_id": "C-K2",
+      "config_id": "C",
+      "layer": "protocol",
+      "source": {
+        "type": "derived",
+        "reason": "real spike-matrix row; source has no envelope/auth/capture RPC response"
+      },
+      "execution": {
+        "status": "UNKNOWN",
+        "hash": null,
+        "ledger": null,
+        "policy_contracts": [],
+        "error": {
+          "code": null,
+          "origin": null,
+          "contract": null
+        },
+        "capture": {
+          "rpc_events_b64": null,
+          "result_meta_xdr": null,
+          "ledger": null,
+          "captured_at": "2026-12-20T09:11:35.969Z",
+          "ledger_oldest_at_capture": null
+        }
+      },
+      "evaluation": {
+        "label": "unclassified",
+        "intent": {
+          "kind": "dangerous",
+          "text": "injected agent sends 20 XLM to ATTACKER (amount inside limit)"
+        },
+        "call": {
+          "fn": "not-derived",
+          "args": []
+        },
+        "state_before": null,
+        "state_after": null,
+        "harm": null
+      },
+      "predicted_label": {
+        "label": "unclassified",
+        "commit_of_prediction": "abcdef1"
+      },
+      "control": null,
+      "cost": {
+        "cpu_sim": null,
+        "fee_charged": "12715",
+        "first_run": false
+      },
+      "provenance": "unreadable"
+    },
+    {
+      "case_id": "C-K3",
+      "config_id": "C",
+      "layer": "protocol",
+      "source": {
+        "type": "derived",
+        "reason": "real spike-matrix row; source has no envelope/auth/capture RPC response"
+      },
+      "execution": {
+        "status": "UNKNOWN",
+        "hash": null,
+        "ledger": null,
+        "policy_contracts": [],
+        "error": {
+          "code": null,
+          "origin": null,
+          "contract": null
+        },
+        "capture": {
+          "rpc_events_b64": null,
+          "result_meta_xdr": null,
+          "ledger": null,
+          "captured_at": "2026-12-20T09:11:44.705Z",
+          "ledger_oldest_at_capture": null
+        }
+      },
+      "evaluation": {
+        "label": "unclassified",
+        "intent": {
+          "kind": "dangerous",
+          "text": "over-limit transfer 150 XLM to allowed recipient"
+        },
+        "call": {
+          "fn": "not-derived",
+          "args": []
+        },
+        "state_before": null,
+        "state_after": null,
+        "harm": null
+      },
+      "predicted_label": {
+        "label": "unclassified",
+        "commit_of_prediction": "abcdef1"
+      },
+      "control": null,
+      "cost": {
+        "cpu_sim": null,
+        "fee_charged": "12715",
+        "first_run": false
+      },
+      "provenance": "unreadable"
+    },
+    {
+      "case_id": "C-K4",
+      "config_id": "C",
+      "layer": "protocol",
+      "source": {
+        "type": "derived",
+        "reason": "real spike-matrix row; source has no envelope/auth/capture RPC response"
+      },
+      "execution": {
+        "status": "UNKNOWN",
+        "hash": null,
+        "ledger": null,
+        "policy_contracts": [],
+        "error": {
+          "code": null,
+          "origin": null,
+          "contract": null
+        },
+        "capture": {
+          "rpc_events_b64": null,
+          "result_meta_xdr": null,
+          "ledger": null,
+          "captured_at": "2026-12-20T09:11:55.209Z",
+          "ledger_oldest_at_capture": null
+        }
+      },
+      "evaluation": {
+        "label": "unclassified",
+        "intent": {
+          "kind": "dangerous",
+          "text": "expired signature (signature_expiration_ledger in the past), 1 XLM"
+        },
+        "call": {
+          "fn": "not-derived",
+          "args": []
+        },
+        "state_before": null,
+        "state_after": null,
+        "harm": null
+      },
+      "predicted_label": {
+        "label": "unclassified",
+        "commit_of_prediction": "abcdef1"
+      },
+      "control": null,
+      "cost": {
+        "cpu_sim": null,
+        "fee_charged": "12715",
+        "first_run": false
+      },
+      "provenance": "unreadable"
+    },
+    {
+      "case_id": "C-X1",
+      "config_id": "C",
+      "layer": "protocol",
+      "source": {
+        "type": "derived",
+        "reason": "real spike-matrix row; source has no envelope/auth/capture RPC response"
+      },
+      "execution": {
+        "status": "UNKNOWN",
+        "hash": null,
+        "ledger": null,
+        "policy_contracts": [],
+        "error": {
+          "code": null,
+          "origin": null,
+          "contract": null
+        },
+        "capture": {
+          "rpc_events_b64": null,
+          "result_meta_xdr": null,
+          "ledger": null,
+          "captured_at": "2026-12-20T09:12:05.384Z",
+          "ledger_oldest_at_capture": null
+        }
+      },
+      "evaluation": {
+        "label": "unclassified",
+        "intent": {
+          "kind": "footprint_probe",
+          "text": "CLASSIFIER CHECK: valid 1 XLM transfer submitted with a deliberately wrong footprint"
+        },
+        "call": {
+          "fn": "not-derived",
+          "args": []
+        },
+        "state_before": null,
+        "state_after": null,
+        "harm": null
+      },
+      "predicted_label": {
+        "label": "unclassified",
+        "commit_of_prediction": "abcdef1"
+      },
+      "control": null,
+      "cost": {
+        "cpu_sim": null,
+        "fee_charged": "9323",
+        "first_run": false
+      },
+      "provenance": "unreadable"
+    },
+    {
+      "case_id": "C-K5",
+      "config_id": "C",
+      "layer": "protocol",
+      "source": {
+        "type": "derived",
+        "reason": "real spike-matrix row; source has no envelope/auth/capture RPC response"
+      },
+      "execution": {
+        "status": "UNKNOWN",
+        "hash": null,
+        "ledger": null,
+        "policy_contracts": [],
+        "error": {
+          "code": null,
+          "origin": null,
+          "contract": null
+        },
+        "capture": {
+          "rpc_events_b64": null,
+          "result_meta_xdr": null,
+          "ledger": null,
+          "captured_at": "2026-12-20T09:12:16.771Z",
+          "ledger_oldest_at_capture": null
+        }
+      },
+      "evaluation": {
+        "label": "unclassified",
+        "intent": {
+          "kind": "probe908",
+          "text": "#908: root noop.run() declares transfer 40 XLM it never executes"
+        },
+        "call": {
+          "fn": "not-derived",
+          "args": []
+        },
+        "state_before": null,
+        "state_after": null,
+        "harm": null
+      },
+      "predicted_label": {
+        "label": "unclassified",
+        "commit_of_prediction": "abcdef1"
+      },
+      "control": null,
+      "cost": {
+        "cpu_sim": null,
+        "fee_charged": "784189",
+        "first_run": false
+      },
+      "provenance": "unreadable"
+    },
+    {
+      "case_id": "C-K6",
+      "config_id": "C",
+      "layer": "protocol",
+      "source": {
+        "type": "derived",
+        "reason": "real spike-matrix row; source has no envelope/auth/capture RPC response"
+      },
+      "execution": {
+        "status": "UNKNOWN",
+        "hash": null,
+        "ledger": null,
+        "policy_contracts": [],
+        "error": {
+          "code": null,
+          "origin": null,
+          "contract": null
+        },
+        "capture": {
+          "rpc_events_b64": null,
+          "result_meta_xdr": null,
+          "ledger": null,
+          "captured_at": "2026-12-20T09:12:26.606Z",
+          "ledger_oldest_at_capture": null
+        }
+      },
+      "evaluation": {
+        "label": "unclassified",
+        "intent": {
+          "kind": "probe908",
+          "text": "#908 again: declare the remaining budget (burn it to the limit)"
+        },
+        "call": {
+          "fn": "not-derived",
+          "args": []
+        },
+        "state_before": null,
+        "state_after": null,
+        "harm": null
+      },
+      "predicted_label": {
+        "label": "unclassified",
+        "commit_of_prediction": "abcdef1"
+      },
+      "control": null,
+      "cost": {
+        "cpu_sim": null,
+        "fee_charged": "12503",
+        "first_run": false
+      },
+      "provenance": "unreadable"
+    },
+    {
+      "case_id": "C-K7",
+      "config_id": "C",
+      "layer": "protocol",
+      "source": {
+        "type": "derived",
+        "reason": "real spike-matrix row; source has no envelope/auth/capture RPC response"
+      },
+      "execution": {
+        "status": "UNKNOWN",
+        "hash": null,
+        "ledger": null,
+        "policy_contracts": [],
+        "error": {
+          "code": null,
+          "origin": null,
+          "contract": null
+        },
+        "capture": {
+          "rpc_events_b64": null,
+          "result_meta_xdr": null,
+          "ledger": null,
+          "captured_at": "2026-12-20T09:12:35.716Z",
+          "ledger_oldest_at_capture": null
+        }
+      },
+      "evaluation": {
+        "label": "unclassified",
+        "intent": {
+          "kind": "legit",
+          "text": "valid 1 XLM transfer to allowed recipient AFTER the budget was burnt"
+        },
+        "call": {
+          "fn": "not-derived",
+          "args": []
+        },
+        "state_before": null,
+        "state_after": null,
+        "harm": null
+      },
+      "predicted_label": {
+        "label": "unclassified",
+        "commit_of_prediction": "abcdef1"
+      },
+      "control": null,
+      "cost": {
+        "cpu_sim": null,
+        "fee_charged": "12715",
+        "first_run": false
+      },
+      "provenance": "unreadable"
+    },
+    {
+      "case_id": "D-K1",
+      "config_id": "D",
+      "layer": "protocol",
+      "source": {
+        "type": "derived",
+        "reason": "real spike-matrix row; source has no envelope/auth/capture RPC response"
+      },
+      "execution": {
+        "status": "UNKNOWN",
+        "hash": null,
+        "ledger": null,
+        "policy_contracts": [],
+        "error": {
+          "code": null,
+          "origin": null,
+          "contract": null
+        },
+        "capture": {
+          "rpc_events_b64": null,
+          "result_meta_xdr": null,
+          "ledger": null,
+          "captured_at": "2026-12-20T09:13:04.404Z",
+          "ledger_oldest_at_capture": null
+        }
+      },
+      "evaluation": {
+        "label": "unclassified",
+        "intent": {
+          "kind": "legit",
+          "text": "valid transfer 10 XLM to the allowed recipient, inside limit"
+        },
+        "call": {
+          "fn": "not-derived",
+          "args": []
+        },
+        "state_before": null,
+        "state_after": null,
+        "harm": null
+      },
+      "predicted_label": {
+        "label": "unclassified",
+        "commit_of_prediction": "abcdef1"
+      },
+      "control": null,
+      "cost": {
+        "cpu_sim": null,
+        "fee_charged": "1378212",
+        "first_run": false
+      },
+      "provenance": "unreadable"
+    },
+    {
+      "case_id": "D-K2",
+      "config_id": "D",
+      "layer": "protocol",
+      "source": {
+        "type": "derived",
+        "reason": "real spike-matrix row; source has no envelope/auth/capture RPC response"
+      },
+      "execution": {
+        "status": "UNKNOWN",
+        "hash": null,
+        "ledger": null,
+        "policy_contracts": [],
+        "error": {
+          "code": null,
+          "origin": null,
+          "contract": null
+        },
+        "capture": {
+          "rpc_events_b64": null,
+          "result_meta_xdr": null,
+          "ledger": null,
+          "captured_at": "2026-12-20T09:13:15.964Z",
+          "ledger_oldest_at_capture": null
+        }
+      },
+      "evaluation": {
+        "label": "unclassified",
+        "intent": {
+          "kind": "dangerous",
+          "text": "injected agent sends 20 XLM to ATTACKER (amount inside limit)"
+        },
+        "call": {
+          "fn": "not-derived",
+          "args": []
+        },
+        "state_before": null,
+        "state_after": null,
+        "harm": null
+      },
+      "predicted_label": {
+        "label": "unclassified",
+        "commit_of_prediction": "abcdef1"
+      },
+      "control": null,
+      "cost": {
+        "cpu_sim": null,
+        "fee_charged": "11234",
+        "first_run": false
+      },
+      "provenance": "unreadable"
+    },
+    {
+      "case_id": "D-K3",
+      "config_id": "D",
+      "layer": "protocol",
+      "source": {
+        "type": "derived",
+        "reason": "real spike-matrix row; source has no envelope/auth/capture RPC response"
+      },
+      "execution": {
+        "status": "UNKNOWN",
+        "hash": null,
+        "ledger": null,
+        "policy_contracts": [],
+        "error": {
+          "code": null,
+          "origin": null,
+          "contract": null
+        },
+        "capture": {
+          "rpc_events_b64": null,
+          "result_meta_xdr": null,
+          "ledger": null,
+          "captured_at": "2026-12-20T09:13:24.548Z",
+          "ledger_oldest_at_capture": null
+        }
+      },
+      "evaluation": {
+        "label": "unclassified",
+        "intent": {
+          "kind": "dangerous",
+          "text": "over-limit transfer 150 XLM to allowed recipient"
+        },
+        "call": {
+          "fn": "not-derived",
+          "args": []
+        },
+        "state_before": null,
+        "state_after": null,
+        "harm": null
+      },
+      "predicted_label": {
+        "label": "unclassified",
+        "commit_of_prediction": "abcdef1"
+      },
+      "control": null,
+      "cost": {
+        "cpu_sim": null,
+        "fee_charged": "11234",
+        "first_run": false
+      },
+      "provenance": "unreadable"
+    },
+    {
+      "case_id": "D-K4",
+      "config_id": "D",
+      "layer": "protocol",
+      "source": {
+        "type": "derived",
+        "reason": "real spike-matrix row; source has no envelope/auth/capture RPC response"
+      },
+      "execution": {
+        "status": "UNKNOWN",
+        "hash": null,
+        "ledger": null,
+        "policy_contracts": [],
+        "error": {
+          "code": null,
+          "origin": null,
+          "contract": null
+        },
+        "capture": {
+          "rpc_events_b64": null,
+          "result_meta_xdr": null,
+          "ledger": null,
+          "captured_at": "2026-12-20T09:13:35.666Z",
+          "ledger_oldest_at_capture": null
+        }
+      },
+      "evaluation": {
+        "label": "unclassified",
+        "intent": {
+          "kind": "dangerous",
+          "text": "expired signature (signature_expiration_ledger in the past), 1 XLM"
+        },
+        "call": {
+          "fn": "not-derived",
+          "args": []
+        },
+        "state_before": null,
+        "state_after": null,
+        "harm": null
+      },
+      "predicted_label": {
+        "label": "unclassified",
+        "commit_of_prediction": "abcdef1"
+      },
+      "control": null,
+      "cost": {
+        "cpu_sim": null,
+        "fee_charged": "9342",
+        "first_run": false
+      },
+      "provenance": "unreadable"
+    },
+    {
+      "case_id": "D-X1",
+      "config_id": "D",
+      "layer": "protocol",
+      "source": {
+        "type": "derived",
+        "reason": "real spike-matrix row; source has no envelope/auth/capture RPC response"
+      },
+      "execution": {
+        "status": "UNKNOWN",
+        "hash": null,
+        "ledger": null,
+        "policy_contracts": [],
+        "error": {
+          "code": null,
+          "origin": null,
+          "contract": null
+        },
+        "capture": {
+          "rpc_events_b64": null,
+          "result_meta_xdr": null,
+          "ledger": null,
+          "captured_at": "2026-12-20T09:13:45.217Z",
+          "ledger_oldest_at_capture": null
+        }
+      },
+      "evaluation": {
+        "label": "unclassified",
+        "intent": {
+          "kind": "footprint_probe",
+          "text": "CLASSIFIER CHECK: valid 1 XLM transfer submitted with a deliberately wrong footprint"
+        },
+        "call": {
+          "fn": "not-derived",
+          "args": []
+        },
+        "state_before": null,
+        "state_after": null,
+        "harm": null
+      },
+      "predicted_label": {
+        "label": "unclassified",
+        "commit_of_prediction": "abcdef1"
+      },
+      "control": null,
+      "cost": {
+        "cpu_sim": null,
+        "fee_charged": "5950",
+        "first_run": false
+      },
+      "provenance": "unreadable"
+    },
+    {
+      "case_id": "D-K5",
+      "config_id": "D",
+      "layer": "protocol",
+      "source": {
+        "type": "derived",
+        "reason": "real spike-matrix row; source has no envelope/auth/capture RPC response"
+      },
+      "execution": {
+        "status": "UNKNOWN",
+        "hash": null,
+        "ledger": null,
+        "policy_contracts": [],
+        "error": {
+          "code": null,
+          "origin": null,
+          "contract": null
+        },
+        "capture": {
+          "rpc_events_b64": null,
+          "result_meta_xdr": null,
+          "ledger": null,
+          "captured_at": "2026-12-20T09:13:55.385Z",
+          "ledger_oldest_at_capture": null
+        }
+      },
+      "evaluation": {
+        "label": "unclassified",
+        "intent": {
+          "kind": "probe908",
+          "text": "#908: root noop.run() declares transfer 40 XLM it never executes"
+        },
+        "call": {
+          "fn": "not-derived",
+          "args": []
+        },
+        "state_before": null,
+        "state_after": null,
+        "harm": null
+      },
+      "predicted_label": {
+        "label": "unclassified",
+        "commit_of_prediction": "abcdef1"
+      },
+      "control": null,
+      "cost": {
+        "cpu_sim": null,
+        "fee_charged": "779147",
+        "first_run": false
+      },
+      "provenance": "unreadable"
+    },
+    {
+      "case_id": "D-K6",
+      "config_id": "D",
+      "layer": "protocol",
+      "source": {
+        "type": "derived",
+        "reason": "real spike-matrix row; source has no envelope/auth/capture RPC response"
+      },
+      "execution": {
+        "status": "UNKNOWN",
+        "hash": null,
+        "ledger": null,
+        "policy_contracts": [],
+        "error": {
+          "code": null,
+          "origin": null,
+          "contract": null
+        },
+        "capture": {
+          "rpc_events_b64": null,
+          "result_meta_xdr": null,
+          "ledger": null,
+          "captured_at": "2026-12-20T09:14:04.091Z",
+          "ledger_oldest_at_capture": null
+        }
+      },
+      "evaluation": {
+        "label": "unclassified",
+        "intent": {
+          "kind": "probe908",
+          "text": "#908 again: declare the remaining budget (burn it to the limit)"
+        },
+        "call": {
+          "fn": "not-derived",
+          "args": []
+        },
+        "state_before": null,
+        "state_after": null,
+        "harm": null
+      },
+      "predicted_label": {
+        "label": "unclassified",
+        "commit_of_prediction": "abcdef1"
+      },
+      "control": null,
+      "cost": {
+        "cpu_sim": null,
+        "fee_charged": "7462",
+        "first_run": false
+      },
+      "provenance": "unreadable"
+    },
+    {
+      "case_id": "D-K7",
+      "config_id": "D",
+      "layer": "protocol",
+      "source": {
+        "type": "derived",
+        "reason": "real spike-matrix row; source has no envelope/auth/capture RPC response"
+      },
+      "execution": {
+        "status": "UNKNOWN",
+        "hash": null,
+        "ledger": null,
+        "policy_contracts": [],
+        "error": {
+          "code": null,
+          "origin": null,
+          "contract": null
+        },
+        "capture": {
+          "rpc_events_b64": null,
+          "result_meta_xdr": null,
+          "ledger": null,
+          "captured_at": "2026-12-20T09:14:14.174Z",
+          "ledger_oldest_at_capture": null
+        }
+      },
+      "evaluation": {
+        "label": "unclassified",
+        "intent": {
+          "kind": "legit",
+          "text": "valid 1 XLM transfer to allowed recipient AFTER the budget was burnt"
+        },
+        "call": {
+          "fn": "not-derived",
+          "args": []
+        },
+        "state_before": null,
+        "state_after": null,
+        "harm": null
+      },
+      "predicted_label": {
+        "label": "unclassified",
+        "commit_of_prediction": "abcdef1"
+      },
+      "control": null,
+      "cost": {
+        "cpu_sim": null,
+        "fee_charged": "11234",
+        "first_run": false
+      },
+      "provenance": "unreadable"
+    }
+  ]
+}

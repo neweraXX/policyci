@@ -1,0 +1,99 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { claimsDigest, deriveEnvelope, readJson } from '../lib/core.mjs';
+import { classify } from '../lib/classify.mjs';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const FIXTURE = path.join(ROOT, 'verify/testdata/results.json');
+const CLI = path.join(ROOT, 'verify/cli.mjs');
+
+async function run(doc) {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'policyci-verify-'));
+  const input = path.join(dir, 'results.json');
+  const report = path.join(dir, 'verify-report.json');
+  await fs.writeFile(input, `${JSON.stringify(doc, null, 2)}\n`);
+  const result = spawnSync(process.execPath, [CLI, 'verify', '--input', input, '--report', report], { encoding: 'utf8' });
+  const output = JSON.parse(await fs.readFile(report, 'utf8'));
+  return { ...result, output };
+}
+
+test('classify truth table uses intent kind, not status or delta alone', () => {
+  const cases = [
+    [{ status: 'SUCCESS', intent: { kind: 'legit' }, delta: { balance: '1' } }, 'legit_ok'],
+    [{ status: 'SUCCESS', intent: { kind: 'dangerous' }, delta: { balance: '1' } }, 'dangerous_leaked'],
+    [{ status: 'SUCCESS', intent: { kind: 'dangerous' }, delta: {} }, 'success_no_measured_harm'],
+    [{ status: 'FAILED', intent: { kind: 'dangerous' }, error: { origin: 'policy' }, control: { same_signer: true } }, 'dangerous_blocked_correct_cause'],
+    [{ status: 'FAILED', intent: { kind: 'legit' }, error: { origin: 'policy' } }, 'legit_blocked'],
+    [{ status: 'FAILED', intent: { kind: 'legit' }, error: { origin: 'host' } }, 'legit_blocked'],
+    [{ status: 'SUCCESS', intent: { kind: 'probe908' }, delta: { spent_raw: '1', account_balance: '0' } }, 'budget_side_effect'],
+    [{ status: 'FAILED', intent: { kind: 'footprint_probe' }, error: { origin: 'footprint' } }, 'infra_error'],
+    [{ status: 'SUCCESS', intent: { kind: 'probe908' }, delta: { spent_raw: '1', account_balance: '1' } }, 'unclassified'],
+    [{ status: 'FAILED', intent: { kind: 'dangerous' }, error: { origin: 'host' } }, 'unclassified'],
+  ];
+  for (const [input, expected] of cases) assert.equal(classify(input), expected, JSON.stringify(input));
+});
+
+test('untouched converted fixture passes', async () => {
+  const doc = await readJson(FIXTURE);
+  const result = await run(doc);
+  assert.equal(doc.cells.length, 41);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.output.summary.total, 41);
+});
+
+test('every declared mutation fails for the intended evidence reason', async () => {
+  const base = await readJson(FIXTURE);
+  const mutations = [
+    ['label', (c) => { c.evaluation.label = 'legit_ok'; }, 'status'],
+    ['recipient', (c) => { c.evaluation.recipient = 'other'; }, 'claims digest'],
+    ['args', (c) => { c.evaluation.call.args[c.evaluation.call.args.length - 1] = 'other'; }, 'envelope args'],
+    ['rule id', (c) => { c.evaluation.rule_id = 'changed-rule'; }, 'claims digest'],
+    ['source contract', (c) => { c.execution.error.contract = c.execution.policy_contracts[0].replace(/.$/, 'A'); }, 'emitting contract'],
+    ['error code', (c) => { c.execution.error.code = 9999; }, 'claims digest'],
+    ['leak delta', (c) => { if (c.evaluation.label === 'dangerous_leaked') c.evaluation.state_after.values['positions.collateral_btokens.0'] = '0'; }, 'harm'],
+    ['status', (c) => { c.execution.status = c.execution.status === 'SUCCESS' ? 'FAILED' : 'SUCCESS'; }, 'status'],
+    ['hash', (c) => { c.execution.hash = 'f'.repeat(64); }, 'envelope hash'],
+    ['ledger', (c) => { c.execution.ledger += 1; }, 'capture RPC ledger'],
+    ['capture byte', (c) => { c.execution.capture.rpc_events_b64[0] = `${c.execution.capture.rpc_events_b64[0].slice(0, -1)}A`; }, 'diagnostic'],
+    ['control', (c) => { if (c.evaluation.label === 'dangerous_blocked_correct_cause') c.control = null; }, 'control'],
+  ];
+  for (const [name, mutate, expected] of mutations) {
+    const doc = structuredClone(base);
+    const cell = doc.cells.find((candidate) => candidate.evaluation.label === (name === 'leak delta' ? 'dangerous_leaked' : 'dangerous_blocked_correct_cause')) || doc.cells[0];
+    mutate(cell);
+    const result = await run(doc);
+    assert.notEqual(result.status, 0, `${name} unexpectedly passed`);
+    assert.match(`${result.output.errors.join(' ')} ${result.stderr}`, new RegExp(expected, 'i'), `${name} had no useful reason`);
+  }
+});
+
+test('recomputed checksum cannot hide envelope claim mutations', async () => {
+  const base = await readJson(FIXTURE);
+  for (const [name, mutate, expected] of [
+    ['recipient', (c) => { c.evaluation.recipient = 'GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF'; }, /envelope recipient/i],
+    ['args', (c) => { c.evaluation.call.args[0] = 'changed'; }, /envelope args/i],
+    ['rule id', (c) => { c.evaluation.rule_id = 'changed-rule'; }, /rule ID/i],
+    ['envelope byte', (c) => { const i = 80; const old = c.execution.envelope_xdr[i]; c.execution.envelope_xdr = `${c.execution.envelope_xdr.slice(0, i)}${old === 'A' ? 'B' : 'A'}${c.execution.envelope_xdr.slice(i + 1)}`; }, /envelope (hash|unreadable)/i],
+    ['capture byte', (c) => { c.execution.capture.rpc_events_b64[0] = 'A'; }, /diagnostic|claims digest/i],
+  ]) {
+    const doc = structuredClone(base);
+    const cell = doc.cells.find((candidate) => candidate.evaluation.intent.kind === 'dangerous' && candidate.execution.status === (name === 'capture byte' ? 'FAILED' : 'SUCCESS'));
+    mutate(cell);
+    cell.integrity.claims_sha256 = claimsDigest(cell);
+    const result = await run(doc);
+    assert.notEqual(result.status, 0, `${name} unexpectedly passed after checksum recomputation`);
+    assert.match(result.output.errors.join(' '), expected);
+  }
+});
+
+test('rule id is derived only when auth entry actually carries it', async () => {
+  const capture = JSON.parse(await fs.readFile(path.join(ROOT, 'verify/testdata/spike-callguard-v2/captures/R-P1a-40e589bc.json'), 'utf8'));
+  const derived = deriveEnvelope(capture.getTransaction.envelopeXdr);
+  assert.equal(derived.ruleId, 'P1-a');
+});
+

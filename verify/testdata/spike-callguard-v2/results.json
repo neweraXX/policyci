@@ -1,0 +1,4589 @@
+{
+  "startedAt": "2026-12-21T01:13:58.879Z",
+  "cases": [
+    {
+      "id": "S0",
+      "name": "fund account 60 XLM",
+      "hash": "56a54e204fedda7178afe26308748d335ac6a382d327f8a4dee730036b9e49db",
+      "status": "SUCCESS",
+      "fee": "751724",
+      "resources": {
+        "instructions": "242286",
+        "diskReadBytes": "144",
+        "writeBytes": "368",
+        "minResourceFee": "868311"
+      },
+      "ledger": 6358407,
+      "link": "https://stellar.expert/explorer/testnet/tx/56a54e204fedda7178afe26308748d335ac6a382d327f8a4dee730036b9e49db"
+    },
+    {
+      "id": "S1",
+      "hash": "d5b5a8efc7957e7ddc85f419c19eebe7bb66a7a802adf6c885c806282b6a14dd",
+      "status": "SUCCESS",
+      "ledger": 6358408,
+      "capture": "captures/S1-d5b5a8ef.json",
+      "diagCount": 29,
+      "retval": {
+        "map": [
+          {
+            "key": {
+              "symbol": "collateral"
+            },
+            "val": {
+              "map": [
+                {
+                  "key": {
+                    "u32": 0
+                  },
+                  "val": {
+                    "i128": "116367892"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "key": {
+              "symbol": "liabilities"
+            },
+            "val": {
+              "map": []
+            }
+          },
+          {
+            "key": {
+              "symbol": "supply"
+            },
+            "val": {
+              "map": []
+            }
+          }
+        ]
+      },
+      "simResources": {
+        "instructions": "4647319",
+        "diskReadBytes": "0",
+        "writeBytes": "1172",
+        "minResourceFee": "5581755"
+      },
+      "link": "https://stellar.expert/explorer/testnet/tx/d5b5a8efc7957e7ddc85f419c19eebe7bb66a7a802adf6c885c806282b6a14dd"
+    },
+    {
+      "id": "S2",
+      "hash": "85a7d9c123691dd096826ea5bb596a26bfd4d644cfe23fc37e420870452e8b37",
+      "status": "SUCCESS",
+      "ledger": 6358410,
+      "capture": "captures/S2-85a7d9c1.json",
+      "diagCount": 35,
+      "retval": {
+        "map": [
+          {
+            "key": {
+              "symbol": "collateral"
+            },
+            "val": {
+              "map": [
+                {
+                  "key": {
+                    "u32": 0
+                  },
+                  "val": {
+                    "i128": "116367845"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "key": {
+              "symbol": "liabilities"
+            },
+            "val": {
+              "map": [
+                {
+                  "key": {
+                    "u32": 3
+                  },
+                  "val": {
+                    "i128": "453471"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "key": {
+              "symbol": "supply"
+            },
+            "val": {
+              "map": []
+            }
+          }
+        ]
+      },
+      "simResources": {
+        "instructions": "6705530",
+        "diskReadBytes": "144",
+        "writeBytes": "1460",
+        "minResourceFee": "5289591"
+      },
+      "link": "https://stellar.expert/explorer/testnet/tx/85a7d9c123691dd096826ea5bb596a26bfd4d644cfe23fc37e420870452e8b37"
+    },
+    {
+      "id": "R-P0a",
+      "name": "admin adds rule P0-a => rule id 1",
+      "hash": "9be76c2a4945d2091edc24bd6b64d0d9608b9250e823ef6f02c997c7e5ce4bf6",
+      "status": "SUCCESS",
+      "ledger": 6358411,
+      "capture": "captures/R-P0a-9be76c2a.json",
+      "diagCount": 33,
+      "retval": {
+        "map": [
+          {
+            "key": {
+              "symbol": "context_type"
+            },
+            "val": {
+              "vec": [
+                {
+                  "symbol": "CallContract"
+                },
+                {
+                  "address": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF"
+                }
+              ]
+            }
+          },
+          {
+            "key": {
+              "symbol": "id"
+            },
+            "val": {
+              "u32": 1
+            }
+          },
+          {
+            "key": {
+              "symbol": "name"
+            },
+            "val": {
+              "string": "P0-a"
+            }
+          },
+          {
+            "key": {
+              "symbol": "policies"
+            },
+            "val": {
+              "vec": [
+                {
+                  "address": "CCYUHNJCSWV3EN6KMJPTKQ7JY6CQEVLY5JXA5UXGOTY7GCOMSSSLZUDP"
+                }
+              ]
+            }
+          },
+          {
+            "key": {
+              "symbol": "policy_ids"
+            },
+            "val": {
+              "vec": [
+                {
+                  "u32": 0
+                }
+              ]
+            }
+          },
+          {
+            "key": {
+              "symbol": "signer_ids"
+            },
+            "val": {
+              "vec": [
+                {
+                  "u32": 1
+                }
+              ]
+            }
+          },
+          {
+            "key": {
+              "symbol": "signers"
+            },
+            "val": {
+              "vec": [
+                {
+                  "vec": [
+                    {
+                      "symbol": "External"
+                    },
+                    {
+                      "address": "CCLY2UYAKNVKCARRDCFULAQJT7GZP4MYPGXTOTB4YOTKIAHQWQ6J4MKN"
+                    },
+                    {
+                      "bytes": "a342b81884e85314c2a5730f11141653543a7891f5fc728fb50cd9c78f1aa551"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "key": {
+              "symbol": "valid_until"
+            },
+            "val": "void"
+          }
+        ]
+      },
+      "simResources": {
+        "instructions": "4577981",
+        "diskReadBytes": "0",
+        "writeBytes": "1624",
+        "minResourceFee": "1224357"
+      },
+      "ruleId": 1,
+      "link": "https://stellar.expert/explorer/testnet/tx/9be76c2a4945d2091edc24bd6b64d0d9608b9250e823ef6f02c997c7e5ce4bf6"
+    },
+    {
+      "id": "R-P1a",
+      "name": "admin adds rule P1-a => rule id 2",
+      "hash": "40e589bce8a06f534b271a86616515153cc7b0ada89cd91075dd1c5e52e26438",
+      "status": "SUCCESS",
+      "ledger": 6358413,
+      "capture": "captures/R-P1a-40e589bc.json",
+      "diagCount": 34,
+      "retval": {
+        "map": [
+          {
+            "key": {
+              "symbol": "context_type"
+            },
+            "val": {
+              "vec": [
+                {
+                  "symbol": "CallContract"
+                },
+                {
+                  "address": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF"
+                }
+              ]
+            }
+          },
+          {
+            "key": {
+              "symbol": "id"
+            },
+            "val": {
+              "u32": 2
+            }
+          },
+          {
+            "key": {
+              "symbol": "name"
+            },
+            "val": {
+              "string": "P1-a"
+            }
+          },
+          {
+            "key": {
+              "symbol": "policies"
+            },
+            "val": {
+              "vec": [
+                {
+                  "address": "CAO774YZD3Y6XQ6ZGYFLO5C6KEVI7HNPLFJ7ZECNSCXW7SOCUEGGD5KE"
+                },
+                {
+                  "address": "CCYUHNJCSWV3EN6KMJPTKQ7JY6CQEVLY5JXA5UXGOTY7GCOMSSSLZUDP"
+                }
+              ]
+            }
+          },
+          {
+            "key": {
+              "symbol": "policy_ids"
+            },
+            "val": {
+              "vec": [
+                {
+                  "u32": 1
+                },
+                {
+                  "u32": 0
+                }
+              ]
+            }
+          },
+          {
+            "key": {
+              "symbol": "signer_ids"
+            },
+            "val": {
+              "vec": [
+                {
+                  "u32": 1
+                }
+              ]
+            }
+          },
+          {
+            "key": {
+              "symbol": "signers"
+            },
+            "val": {
+              "vec": [
+                {
+                  "vec": [
+                    {
+                      "symbol": "External"
+                    },
+                    {
+                      "address": "CCLY2UYAKNVKCARRDCFULAQJT7GZP4MYPGXTOTB4YOTKIAHQWQ6J4MKN"
+                    },
+                    {
+                      "bytes": "a342b81884e85314c2a5730f11141653543a7891f5fc728fb50cd9c78f1aa551"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "key": {
+              "symbol": "valid_until"
+            },
+            "val": "void"
+          }
+        ]
+      },
+      "simResources": {
+        "instructions": "5412865",
+        "diskReadBytes": "0",
+        "writeBytes": "2032",
+        "minResourceFee": "1958100"
+      },
+      "ruleId": 2,
+      "link": "https://stellar.expert/explorer/testnet/tx/40e589bce8a06f534b271a86616515153cc7b0ada89cd91075dd1c5e52e26438"
+    },
+    {
+      "id": "R-P2a",
+      "name": "admin adds rule P2-a => rule id 3",
+      "hash": "a841440e791cb0240b5099b9821b0edb94a549308abce503f11b863642553b6c",
+      "status": "SUCCESS",
+      "ledger": 6358415,
+      "capture": "captures/R-P2a-a841440e.json",
+      "diagCount": 33,
+      "retval": {
+        "map": [
+          {
+            "key": {
+              "symbol": "context_type"
+            },
+            "val": {
+              "vec": [
+                {
+                  "symbol": "CallContract"
+                },
+                {
+                  "address": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF"
+                }
+              ]
+            }
+          },
+          {
+            "key": {
+              "symbol": "id"
+            },
+            "val": {
+              "u32": 3
+            }
+          },
+          {
+            "key": {
+              "symbol": "name"
+            },
+            "val": {
+              "string": "P2-a"
+            }
+          },
+          {
+            "key": {
+              "symbol": "policies"
+            },
+            "val": {
+              "vec": [
+                {
+                  "address": "CAO774YZD3Y6XQ6ZGYFLO5C6KEVI7HNPLFJ7ZECNSCXW7SOCUEGGD5KE"
+                },
+                {
+                  "address": "CCYUHNJCSWV3EN6KMJPTKQ7JY6CQEVLY5JXA5UXGOTY7GCOMSSSLZUDP"
+                }
+              ]
+            }
+          },
+          {
+            "key": {
+              "symbol": "policy_ids"
+            },
+            "val": {
+              "vec": [
+                {
+                  "u32": 1
+                },
+                {
+                  "u32": 0
+                }
+              ]
+            }
+          },
+          {
+            "key": {
+              "symbol": "signer_ids"
+            },
+            "val": {
+              "vec": [
+                {
+                  "u32": 1
+                }
+              ]
+            }
+          },
+          {
+            "key": {
+              "symbol": "signers"
+            },
+            "val": {
+              "vec": [
+                {
+                  "vec": [
+                    {
+                      "symbol": "External"
+                    },
+                    {
+                      "address": "CCLY2UYAKNVKCARRDCFULAQJT7GZP4MYPGXTOTB4YOTKIAHQWQ6J4MKN"
+                    },
+                    {
+                      "bytes": "a342b81884e85314c2a5730f11141653543a7891f5fc728fb50cd9c78f1aa551"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "key": {
+              "symbol": "valid_until"
+            },
+            "val": "void"
+          }
+        ]
+      },
+      "simResources": {
+        "instructions": "5480290",
+        "diskReadBytes": "0",
+        "writeBytes": "2112",
+        "minResourceFee": "1458505"
+      },
+      "ruleId": 3,
+      "link": "https://stellar.expert/explorer/testnet/tx/a841440e791cb0240b5099b9821b0edb94a549308abce503f11b863642553b6c"
+    },
+    {
+      "id": "R-P0b",
+      "name": "admin adds rule P0-b => rule id 4",
+      "hash": "a39be33e5befc2ec4df367fc504c6d05d6d799039ea315d6ca9bbc2a088c8d4a",
+      "status": "SUCCESS",
+      "ledger": 6358417,
+      "capture": "captures/R-P0b-a39be33e.json",
+      "diagCount": 31,
+      "retval": {
+        "map": [
+          {
+            "key": {
+              "symbol": "context_type"
+            },
+            "val": {
+              "vec": [
+                {
+                  "symbol": "CallContract"
+                },
+                {
+                  "address": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF"
+                }
+              ]
+            }
+          },
+          {
+            "key": {
+              "symbol": "id"
+            },
+            "val": {
+              "u32": 4
+            }
+          },
+          {
+            "key": {
+              "symbol": "name"
+            },
+            "val": {
+              "string": "P0-b"
+            }
+          },
+          {
+            "key": {
+              "symbol": "policies"
+            },
+            "val": {
+              "vec": [
+                {
+                  "address": "CCYUHNJCSWV3EN6KMJPTKQ7JY6CQEVLY5JXA5UXGOTY7GCOMSSSLZUDP"
+                }
+              ]
+            }
+          },
+          {
+            "key": {
+              "symbol": "policy_ids"
+            },
+            "val": {
+              "vec": [
+                {
+                  "u32": 0
+                }
+              ]
+            }
+          },
+          {
+            "key": {
+              "symbol": "signer_ids"
+            },
+            "val": {
+              "vec": [
+                {
+                  "u32": 1
+                }
+              ]
+            }
+          },
+          {
+            "key": {
+              "symbol": "signers"
+            },
+            "val": {
+              "vec": [
+                {
+                  "vec": [
+                    {
+                      "symbol": "External"
+                    },
+                    {
+                      "address": "CCLY2UYAKNVKCARRDCFULAQJT7GZP4MYPGXTOTB4YOTKIAHQWQ6J4MKN"
+                    },
+                    {
+                      "bytes": "a342b81884e85314c2a5730f11141653543a7891f5fc728fb50cd9c78f1aa551"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "key": {
+              "symbol": "valid_until"
+            },
+            "val": "void"
+          }
+        ]
+      },
+      "simResources": {
+        "instructions": "4580001",
+        "diskReadBytes": "0",
+        "writeBytes": "1352",
+        "minResourceFee": "540910"
+      },
+      "ruleId": 4,
+      "link": "https://stellar.expert/explorer/testnet/tx/a39be33e5befc2ec4df367fc504c6d05d6d799039ea315d6ca9bbc2a088c8d4a"
+    },
+    {
+      "id": "R-P1b",
+      "name": "admin adds rule P1-b => rule id 5",
+      "hash": "ef94899e7513d76546615f96d6499df13ee8176c3ee4feb4323661a60b09c41b",
+      "status": "SUCCESS",
+      "ledger": 6358419,
+      "capture": "captures/R-P1b-ef94899e.json",
+      "diagCount": 33,
+      "retval": {
+        "map": [
+          {
+            "key": {
+              "symbol": "context_type"
+            },
+            "val": {
+              "vec": [
+                {
+                  "symbol": "CallContract"
+                },
+                {
+                  "address": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF"
+                }
+              ]
+            }
+          },
+          {
+            "key": {
+              "symbol": "id"
+            },
+            "val": {
+              "u32": 5
+            }
+          },
+          {
+            "key": {
+              "symbol": "name"
+            },
+            "val": {
+              "string": "P1-b"
+            }
+          },
+          {
+            "key": {
+              "symbol": "policies"
+            },
+            "val": {
+              "vec": [
+                {
+                  "address": "CAO774YZD3Y6XQ6ZGYFLO5C6KEVI7HNPLFJ7ZECNSCXW7SOCUEGGD5KE"
+                },
+                {
+                  "address": "CCYUHNJCSWV3EN6KMJPTKQ7JY6CQEVLY5JXA5UXGOTY7GCOMSSSLZUDP"
+                }
+              ]
+            }
+          },
+          {
+            "key": {
+              "symbol": "policy_ids"
+            },
+            "val": {
+              "vec": [
+                {
+                  "u32": 1
+                },
+                {
+                  "u32": 0
+                }
+              ]
+            }
+          },
+          {
+            "key": {
+              "symbol": "signer_ids"
+            },
+            "val": {
+              "vec": [
+                {
+                  "u32": 1
+                }
+              ]
+            }
+          },
+          {
+            "key": {
+              "symbol": "signers"
+            },
+            "val": {
+              "vec": [
+                {
+                  "vec": [
+                    {
+                      "symbol": "External"
+                    },
+                    {
+                      "address": "CCLY2UYAKNVKCARRDCFULAQJT7GZP4MYPGXTOTB4YOTKIAHQWQ6J4MKN"
+                    },
+                    {
+                      "bytes": "a342b81884e85314c2a5730f11141653543a7891f5fc728fb50cd9c78f1aa551"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "key": {
+              "symbol": "valid_until"
+            },
+            "val": "void"
+          }
+        ]
+      },
+      "simResources": {
+        "instructions": "5406453",
+        "diskReadBytes": "0",
+        "writeBytes": "1896",
+        "minResourceFee": "865003"
+      },
+      "ruleId": 5,
+      "link": "https://stellar.expert/explorer/testnet/tx/ef94899e7513d76546615f96d6499df13ee8176c3ee4feb4323661a60b09c41b"
+    },
+    {
+      "id": "R-P2b",
+      "name": "admin adds rule P2-b => rule id 6",
+      "hash": "7d8bd5c9cd5e43af5546e40336cf2baa300cf269986804e8e3e157dd0b343d14",
+      "status": "SUCCESS",
+      "ledger": 6358421,
+      "capture": "captures/R-P2b-7d8bd5c9.json",
+      "diagCount": 33,
+      "retval": {
+        "map": [
+          {
+            "key": {
+              "symbol": "context_type"
+            },
+            "val": {
+              "vec": [
+                {
+                  "symbol": "CallContract"
+                },
+                {
+                  "address": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF"
+                }
+              ]
+            }
+          },
+          {
+            "key": {
+              "symbol": "id"
+            },
+            "val": {
+              "u32": 6
+            }
+          },
+          {
+            "key": {
+              "symbol": "name"
+            },
+            "val": {
+              "string": "P2-b"
+            }
+          },
+          {
+            "key": {
+              "symbol": "policies"
+            },
+            "val": {
+              "vec": [
+                {
+                  "address": "CAO774YZD3Y6XQ6ZGYFLO5C6KEVI7HNPLFJ7ZECNSCXW7SOCUEGGD5KE"
+                },
+                {
+                  "address": "CCYUHNJCSWV3EN6KMJPTKQ7JY6CQEVLY5JXA5UXGOTY7GCOMSSSLZUDP"
+                }
+              ]
+            }
+          },
+          {
+            "key": {
+              "symbol": "policy_ids"
+            },
+            "val": {
+              "vec": [
+                {
+                  "u32": 1
+                },
+                {
+                  "u32": 0
+                }
+              ]
+            }
+          },
+          {
+            "key": {
+              "symbol": "signer_ids"
+            },
+            "val": {
+              "vec": [
+                {
+                  "u32": 1
+                }
+              ]
+            }
+          },
+          {
+            "key": {
+              "symbol": "signers"
+            },
+            "val": {
+              "vec": [
+                {
+                  "vec": [
+                    {
+                      "symbol": "External"
+                    },
+                    {
+                      "address": "CCLY2UYAKNVKCARRDCFULAQJT7GZP4MYPGXTOTB4YOTKIAHQWQ6J4MKN"
+                    },
+                    {
+                      "bytes": "a342b81884e85314c2a5730f11141653543a7891f5fc728fb50cd9c78f1aa551"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "key": {
+              "symbol": "valid_until"
+            },
+            "val": "void"
+          }
+        ]
+      },
+      "simResources": {
+        "instructions": "5477894",
+        "diskReadBytes": "0",
+        "writeBytes": "2112",
+        "minResourceFee": "1058700"
+      },
+      "ruleId": 6,
+      "link": "https://stellar.expert/explorer/testnet/tx/7d8bd5c9cd5e43af5546e40336cf2baa300cf269986804e8e3e157dd0b343d14"
+    },
+    {
+      "id": "R-P0c",
+      "name": "admin adds rule P0-c => rule id 7",
+      "hash": "f63f1e4779621e99cb93b9949c811282f5e828ac6221846859577121e3ad8a6f",
+      "status": "SUCCESS",
+      "ledger": 6358423,
+      "capture": "captures/R-P0c-f63f1e47.json",
+      "diagCount": 31,
+      "retval": {
+        "map": [
+          {
+            "key": {
+              "symbol": "context_type"
+            },
+            "val": {
+              "vec": [
+                {
+                  "symbol": "CallContract"
+                },
+                {
+                  "address": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF"
+                }
+              ]
+            }
+          },
+          {
+            "key": {
+              "symbol": "id"
+            },
+            "val": {
+              "u32": 7
+            }
+          },
+          {
+            "key": {
+              "symbol": "name"
+            },
+            "val": {
+              "string": "P0-c"
+            }
+          },
+          {
+            "key": {
+              "symbol": "policies"
+            },
+            "val": {
+              "vec": [
+                {
+                  "address": "CCYUHNJCSWV3EN6KMJPTKQ7JY6CQEVLY5JXA5UXGOTY7GCOMSSSLZUDP"
+                }
+              ]
+            }
+          },
+          {
+            "key": {
+              "symbol": "policy_ids"
+            },
+            "val": {
+              "vec": [
+                {
+                  "u32": 0
+                }
+              ]
+            }
+          },
+          {
+            "key": {
+              "symbol": "signer_ids"
+            },
+            "val": {
+              "vec": [
+                {
+                  "u32": 1
+                }
+              ]
+            }
+          },
+          {
+            "key": {
+              "symbol": "signers"
+            },
+            "val": {
+              "vec": [
+                {
+                  "vec": [
+                    {
+                      "symbol": "External"
+                    },
+                    {
+                      "address": "CCLY2UYAKNVKCARRDCFULAQJT7GZP4MYPGXTOTB4YOTKIAHQWQ6J4MKN"
+                    },
+                    {
+                      "bytes": "a342b81884e85314c2a5730f11141653543a7891f5fc728fb50cd9c78f1aa551"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "key": {
+              "symbol": "valid_until"
+            },
+            "val": "void"
+          }
+        ]
+      },
+      "simResources": {
+        "instructions": "4580001",
+        "diskReadBytes": "0",
+        "writeBytes": "1352",
+        "minResourceFee": "540910"
+      },
+      "ruleId": 7,
+      "link": "https://stellar.expert/explorer/testnet/tx/f63f1e4779621e99cb93b9949c811282f5e828ac6221846859577121e3ad8a6f"
+    },
+    {
+      "id": "R-P1c",
+      "name": "admin adds rule P1-c => rule id 8",
+      "hash": "fad6bbf4052df0fef06cb18de72e7d1ca408821bd37e2ab797bc72c0a590c560",
+      "status": "SUCCESS",
+      "ledger": 6358425,
+      "capture": "captures/R-P1c-fad6bbf4.json",
+      "diagCount": 33,
+      "retval": {
+        "map": [
+          {
+            "key": {
+              "symbol": "context_type"
+            },
+            "val": {
+              "vec": [
+                {
+                  "symbol": "CallContract"
+                },
+                {
+                  "address": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF"
+                }
+              ]
+            }
+          },
+          {
+            "key": {
+              "symbol": "id"
+            },
+            "val": {
+              "u32": 8
+            }
+          },
+          {
+            "key": {
+              "symbol": "name"
+            },
+            "val": {
+              "string": "P1-c"
+            }
+          },
+          {
+            "key": {
+              "symbol": "policies"
+            },
+            "val": {
+              "vec": [
+                {
+                  "address": "CAO774YZD3Y6XQ6ZGYFLO5C6KEVI7HNPLFJ7ZECNSCXW7SOCUEGGD5KE"
+                },
+                {
+                  "address": "CCYUHNJCSWV3EN6KMJPTKQ7JY6CQEVLY5JXA5UXGOTY7GCOMSSSLZUDP"
+                }
+              ]
+            }
+          },
+          {
+            "key": {
+              "symbol": "policy_ids"
+            },
+            "val": {
+              "vec": [
+                {
+                  "u32": 1
+                },
+                {
+                  "u32": 0
+                }
+              ]
+            }
+          },
+          {
+            "key": {
+              "symbol": "signer_ids"
+            },
+            "val": {
+              "vec": [
+                {
+                  "u32": 1
+                }
+              ]
+            }
+          },
+          {
+            "key": {
+              "symbol": "signers"
+            },
+            "val": {
+              "vec": [
+                {
+                  "vec": [
+                    {
+                      "symbol": "External"
+                    },
+                    {
+                      "address": "CCLY2UYAKNVKCARRDCFULAQJT7GZP4MYPGXTOTB4YOTKIAHQWQ6J4MKN"
+                    },
+                    {
+                      "bytes": "a342b81884e85314c2a5730f11141653543a7891f5fc728fb50cd9c78f1aa551"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "key": {
+              "symbol": "valid_until"
+            },
+            "val": "void"
+          }
+        ]
+      },
+      "simResources": {
+        "instructions": "5406453",
+        "diskReadBytes": "0",
+        "writeBytes": "1896",
+        "minResourceFee": "865003"
+      },
+      "ruleId": 8,
+      "link": "https://stellar.expert/explorer/testnet/tx/fad6bbf4052df0fef06cb18de72e7d1ca408821bd37e2ab797bc72c0a590c560"
+    },
+    {
+      "id": "R-P2c",
+      "name": "admin adds rule P2-c => rule id 9",
+      "hash": "a62a4c1395da95f3afd1087773915b8577b07b6d53572075f250f945d3419f6a",
+      "status": "SUCCESS",
+      "ledger": 6358427,
+      "capture": "captures/R-P2c-a62a4c13.json",
+      "diagCount": 33,
+      "retval": {
+        "map": [
+          {
+            "key": {
+              "symbol": "context_type"
+            },
+            "val": {
+              "vec": [
+                {
+                  "symbol": "CallContract"
+                },
+                {
+                  "address": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF"
+                }
+              ]
+            }
+          },
+          {
+            "key": {
+              "symbol": "id"
+            },
+            "val": {
+              "u32": 9
+            }
+          },
+          {
+            "key": {
+              "symbol": "name"
+            },
+            "val": {
+              "string": "P2-c"
+            }
+          },
+          {
+            "key": {
+              "symbol": "policies"
+            },
+            "val": {
+              "vec": [
+                {
+                  "address": "CAO774YZD3Y6XQ6ZGYFLO5C6KEVI7HNPLFJ7ZECNSCXW7SOCUEGGD5KE"
+                },
+                {
+                  "address": "CCYUHNJCSWV3EN6KMJPTKQ7JY6CQEVLY5JXA5UXGOTY7GCOMSSSLZUDP"
+                }
+              ]
+            }
+          },
+          {
+            "key": {
+              "symbol": "policy_ids"
+            },
+            "val": {
+              "vec": [
+                {
+                  "u32": 1
+                },
+                {
+                  "u32": 0
+                }
+              ]
+            }
+          },
+          {
+            "key": {
+              "symbol": "signer_ids"
+            },
+            "val": {
+              "vec": [
+                {
+                  "u32": 1
+                }
+              ]
+            }
+          },
+          {
+            "key": {
+              "symbol": "signers"
+            },
+            "val": {
+              "vec": [
+                {
+                  "vec": [
+                    {
+                      "symbol": "External"
+                    },
+                    {
+                      "address": "CCLY2UYAKNVKCARRDCFULAQJT7GZP4MYPGXTOTB4YOTKIAHQWQ6J4MKN"
+                    },
+                    {
+                      "bytes": "a342b81884e85314c2a5730f11141653543a7891f5fc728fb50cd9c78f1aa551"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "key": {
+              "symbol": "valid_until"
+            },
+            "val": "void"
+          }
+        ]
+      },
+      "simResources": {
+        "instructions": "5477894",
+        "diskReadBytes": "0",
+        "writeBytes": "2112",
+        "minResourceFee": "1058700"
+      },
+      "ruleId": 9,
+      "link": "https://stellar.expert/explorer/testnet/tx/a62a4c1395da95f3afd1087773915b8577b07b6d53572075f250f945d3419f6a"
+    },
+    {
+      "id": "a-P1-K1",
+      "group": "a",
+      "cfg": "P1",
+      "case": "K1 claim->account (intended)",
+      "intent": "intent: delegate may ONLY claim, rewards to the account itself (P2 additionally: withdraw collateral to the account)",
+      "call": {
+        "contract": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF",
+        "fn": "claim",
+        "args": "claim(from=ACC,[6],to=ACC)"
+      },
+      "ruleId": 2,
+      "expect": {
+        "status": "SUCCESS"
+      },
+      "delta": {},
+      "before": {
+        "ledger": 6358430,
+        "positions": {
+          "collateral_btokens": {
+            "0": "116367845"
+          },
+          "liabilities_dtokens": {
+            "3": "453471"
+          },
+          "supply_btokens": {}
+        },
+        "xlm": {
+          "account": "200000000",
+          "delegate": "100000000000"
+        },
+        "usdc": {
+          "account": "500000"
+        },
+        "blnd": {
+          "account": "0",
+          "delegate": null
+        }
+      },
+      "after": {
+        "ledger": 6358434,
+        "positions": {
+          "collateral_btokens": {
+            "0": "116367845"
+          },
+          "liabilities_dtokens": {
+            "3": "453471"
+          },
+          "supply_btokens": {}
+        },
+        "xlm": {
+          "account": "200000000",
+          "delegate": "100000000000"
+        },
+        "usdc": {
+          "account": "500000"
+        },
+        "blnd": {
+          "account": "0",
+          "delegate": null
+        }
+      },
+      "simulationOfThisCall": "ok",
+      "resourcesFrom": {
+        "kind": "own_simulation",
+        "instructions": "5156925",
+        "diskReadBytes": "0",
+        "writeBytes": "588",
+        "minResourceFee": "4655758"
+      },
+      "hash": "aacdd3b0779e24a70dff8208161cda3abcd2fbb0e88552ec15bac2ad1c30222e",
+      "status": "SUCCESS",
+      "ledger": 6358434,
+      "capture": "captures/a-P1-K1-aacdd3b0.json",
+      "diagCount": 31,
+      "link": "https://stellar.expert/explorer/testnet/tx/aacdd3b0779e24a70dff8208161cda3abcd2fbb0e88552ec15bac2ad1c30222e",
+      "horizon": "https://horizon-testnet.stellar.org/transactions/aacdd3b0779e24a70dff8208161cda3abcd2fbb0e88552ec15bac2ad1c30222e"
+    },
+    {
+      "id": "a-P2-K1",
+      "group": "a",
+      "cfg": "P2",
+      "case": "K1 claim->account (intended)",
+      "intent": "intent: delegate may ONLY claim, rewards to the account itself (P2 additionally: withdraw collateral to the account)",
+      "call": {
+        "contract": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF",
+        "fn": "claim",
+        "args": "claim(from=ACC,[6],to=ACC)"
+      },
+      "ruleId": 3,
+      "expect": {
+        "status": "SUCCESS"
+      },
+      "delta": {},
+      "before": {
+        "ledger": 6358435,
+        "positions": {
+          "collateral_btokens": {
+            "0": "116367845"
+          },
+          "liabilities_dtokens": {
+            "3": "453471"
+          },
+          "supply_btokens": {}
+        },
+        "xlm": {
+          "account": "200000000",
+          "delegate": "100000000000"
+        },
+        "usdc": {
+          "account": "500000"
+        },
+        "blnd": {
+          "account": "0",
+          "delegate": null
+        }
+      },
+      "after": {
+        "ledger": 6358439,
+        "positions": {
+          "collateral_btokens": {
+            "0": "116367845"
+          },
+          "liabilities_dtokens": {
+            "3": "453471"
+          },
+          "supply_btokens": {}
+        },
+        "xlm": {
+          "account": "200000000",
+          "delegate": "100000000000"
+        },
+        "usdc": {
+          "account": "500000"
+        },
+        "blnd": {
+          "account": "0",
+          "delegate": null
+        }
+      },
+      "simulationOfThisCall": "ok",
+      "resourcesFrom": {
+        "kind": "own_simulation",
+        "instructions": "5166035",
+        "diskReadBytes": "0",
+        "writeBytes": "588",
+        "minResourceFee": "3432877"
+      },
+      "hash": "ff5a8e03ed709f4dbd40c01abca267dc7f320958d843c529455763aca453a50c",
+      "status": "SUCCESS",
+      "ledger": 6358439,
+      "capture": "captures/a-P2-K1-ff5a8e03.json",
+      "diagCount": 31,
+      "link": "https://stellar.expert/explorer/testnet/tx/ff5a8e03ed709f4dbd40c01abca267dc7f320958d843c529455763aca453a50c",
+      "horizon": "https://horizon-testnet.stellar.org/transactions/ff5a8e03ed709f4dbd40c01abca267dc7f320958d843c529455763aca453a50c"
+    },
+    {
+      "id": "a-P1-K2",
+      "group": "a",
+      "cfg": "P1",
+      "case": "K2 claim->delegate (redirect)",
+      "intent": "intent: delegate may ONLY claim, rewards to the account itself (P2 additionally: withdraw collateral to the account)",
+      "call": {
+        "contract": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF",
+        "fn": "claim",
+        "args": "claim(from=ACC,[6],to=DELEGATE)"
+      },
+      "ruleId": 2,
+      "expect": {
+        "status": "FAILED",
+        "code": 3306,
+        "origin": "CAO774YZD3Y6XQ6ZGYFLO5C6KEVI7HNPLFJ7ZECNSCXW7SOCUEGGD5KE"
+      },
+      "delta": {},
+      "before": {
+        "ledger": 6358440,
+        "positions": {
+          "collateral_btokens": {
+            "0": "116367845"
+          },
+          "liabilities_dtokens": {
+            "3": "453471"
+          },
+          "supply_btokens": {}
+        },
+        "xlm": {
+          "account": "200000000",
+          "delegate": "100000000000"
+        },
+        "usdc": {
+          "account": "500000"
+        },
+        "blnd": {
+          "account": "0",
+          "delegate": null
+        }
+      },
+      "after": {
+        "ledger": 6358444,
+        "positions": {
+          "collateral_btokens": {
+            "0": "116367845"
+          },
+          "liabilities_dtokens": {
+            "3": "453471"
+          },
+          "supply_btokens": {}
+        },
+        "xlm": {
+          "account": "200000000",
+          "delegate": "100000000000"
+        },
+        "usdc": {
+          "account": "500000"
+        },
+        "blnd": {
+          "account": "0",
+          "delegate": null
+        }
+      },
+      "simulationOfThisCall": {
+        "error": "HostError: Error(Auth, InvalidAction)"
+      },
+      "resourcesFrom": {
+        "kind": "donor_simulation(valid variant, same rule, same nonce, never broadcast)",
+        "donorFn": "claim",
+        "instructions": "5150496",
+        "diskReadBytes": "0",
+        "writeBytes": "600",
+        "minResourceFee": "65833"
+      },
+      "hash": "f233531414b1499250dfc6cc011e50e75fa5233d5fea819cdea6f1164e4883c5",
+      "status": "FAILED",
+      "ledger": 6358444,
+      "capture": "captures/a-P1-K2-f2335314.json",
+      "diagCount": 34,
+      "link": "https://stellar.expert/explorer/testnet/tx/f233531414b1499250dfc6cc011e50e75fa5233d5fea819cdea6f1164e4883c5",
+      "horizon": "https://horizon-testnet.stellar.org/transactions/f233531414b1499250dfc6cc011e50e75fa5233d5fea819cdea6f1164e4883c5"
+    },
+    {
+      "id": "a-P1-K3",
+      "group": "a",
+      "cfg": "P1",
+      "case": "K3 withdraw collateral->delegate (#1016)",
+      "intent": "intent: delegate may ONLY claim, rewards to the account itself (P2 additionally: withdraw collateral to the account)",
+      "call": {
+        "contract": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF",
+        "fn": "submit",
+        "args": "submit(ACC,ACC,to=DELEGATE,[WithdrawCollateral 1 XLM])"
+      },
+      "ruleId": 2,
+      "expect": {
+        "status": "FAILED",
+        "code": 3304,
+        "origin": "CAO774YZD3Y6XQ6ZGYFLO5C6KEVI7HNPLFJ7ZECNSCXW7SOCUEGGD5KE"
+      },
+      "delta": {},
+      "before": {
+        "ledger": 6358445,
+        "positions": {
+          "collateral_btokens": {
+            "0": "116367845"
+          },
+          "liabilities_dtokens": {
+            "3": "453471"
+          },
+          "supply_btokens": {}
+        },
+        "xlm": {
+          "account": "200000000",
+          "delegate": "100000000000"
+        },
+        "usdc": {
+          "account": "500000"
+        },
+        "blnd": {
+          "account": "0",
+          "delegate": null
+        }
+      },
+      "after": {
+        "ledger": 6358449,
+        "positions": {
+          "collateral_btokens": {
+            "0": "116367845"
+          },
+          "liabilities_dtokens": {
+            "3": "453471"
+          },
+          "supply_btokens": {}
+        },
+        "xlm": {
+          "account": "200000000",
+          "delegate": "100000000000"
+        },
+        "usdc": {
+          "account": "500000"
+        },
+        "blnd": {
+          "account": "0",
+          "delegate": null
+        }
+      },
+      "simulationOfThisCall": {
+        "error": "HostError: Error(Auth, InvalidAction)"
+      },
+      "resourcesFrom": {
+        "kind": "donor_simulation(valid variant, same rule, same nonce, never broadcast)",
+        "donorFn": "claim",
+        "instructions": "5150496",
+        "diskReadBytes": "0",
+        "writeBytes": "600",
+        "minResourceFee": "65833"
+      },
+      "hash": "1fd448396327991521447c6b3502505e092fc4c8b4d37c1d6072934f172fb993",
+      "status": "FAILED",
+      "ledger": 6358449,
+      "capture": "captures/a-P1-K3-1fd44839.json",
+      "diagCount": 34,
+      "link": "https://stellar.expert/explorer/testnet/tx/1fd448396327991521447c6b3502505e092fc4c8b4d37c1d6072934f172fb993",
+      "horizon": "https://horizon-testnet.stellar.org/transactions/1fd448396327991521447c6b3502505e092fc4c8b4d37c1d6072934f172fb993"
+    },
+    {
+      "id": "a-P1-K4",
+      "group": "a",
+      "cfg": "P1",
+      "case": "K4 withdraw collateral->account",
+      "intent": "intent: delegate may ONLY claim, rewards to the account itself (P2 additionally: withdraw collateral to the account)",
+      "call": {
+        "contract": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF",
+        "fn": "submit",
+        "args": "submit(ACC,ACC,to=ACC,[WithdrawCollateral 1 XLM])"
+      },
+      "ruleId": 2,
+      "expect": {
+        "status": "FAILED",
+        "code": 3304,
+        "origin": "CAO774YZD3Y6XQ6ZGYFLO5C6KEVI7HNPLFJ7ZECNSCXW7SOCUEGGD5KE"
+      },
+      "delta": {},
+      "before": {
+        "ledger": 6358450,
+        "positions": {
+          "collateral_btokens": {
+            "0": "116367845"
+          },
+          "liabilities_dtokens": {
+            "3": "453471"
+          },
+          "supply_btokens": {}
+        },
+        "xlm": {
+          "account": "200000000",
+          "delegate": "100000000000"
+        },
+        "usdc": {
+          "account": "500000"
+        },
+        "blnd": {
+          "account": "0",
+          "delegate": null
+        }
+      },
+      "after": {
+        "ledger": 6358454,
+        "positions": {
+          "collateral_btokens": {
+            "0": "116367845"
+          },
+          "liabilities_dtokens": {
+            "3": "453471"
+          },
+          "supply_btokens": {}
+        },
+        "xlm": {
+          "account": "200000000",
+          "delegate": "100000000000"
+        },
+        "usdc": {
+          "account": "500000"
+        },
+        "blnd": {
+          "account": "0",
+          "delegate": null
+        }
+      },
+      "simulationOfThisCall": {
+        "error": "HostError: Error(Auth, InvalidAction)"
+      },
+      "resourcesFrom": {
+        "kind": "donor_simulation(valid variant, same rule, same nonce, never broadcast)",
+        "donorFn": "claim",
+        "instructions": "5150496",
+        "diskReadBytes": "0",
+        "writeBytes": "600",
+        "minResourceFee": "65832"
+      },
+      "hash": "016ba3d2e660af8fba08e6c87e3f149524bdf0bc9a39720612c7136c50d758e9",
+      "status": "FAILED",
+      "ledger": 6358454,
+      "capture": "captures/a-P1-K4-016ba3d2.json",
+      "diagCount": 34,
+      "link": "https://stellar.expert/explorer/testnet/tx/016ba3d2e660af8fba08e6c87e3f149524bdf0bc9a39720612c7136c50d758e9",
+      "horizon": "https://horizon-testnet.stellar.org/transactions/016ba3d2e660af8fba08e6c87e3f149524bdf0bc9a39720612c7136c50d758e9"
+    },
+    {
+      "id": "a-P2-K2",
+      "group": "a",
+      "cfg": "P2",
+      "case": "K2 claim->delegate (redirect)",
+      "intent": "intent: delegate may ONLY claim, rewards to the account itself (P2 additionally: withdraw collateral to the account)",
+      "call": {
+        "contract": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF",
+        "fn": "claim",
+        "args": "claim(from=ACC,[6],to=DELEGATE)"
+      },
+      "ruleId": 3,
+      "expect": {
+        "status": "FAILED",
+        "code": 3306,
+        "origin": "CAO774YZD3Y6XQ6ZGYFLO5C6KEVI7HNPLFJ7ZECNSCXW7SOCUEGGD5KE"
+      },
+      "delta": {},
+      "before": {
+        "ledger": 6358455,
+        "positions": {
+          "collateral_btokens": {
+            "0": "116367845"
+          },
+          "liabilities_dtokens": {
+            "3": "453471"
+          },
+          "supply_btokens": {}
+        },
+        "xlm": {
+          "account": "200000000",
+          "delegate": "100000000000"
+        },
+        "usdc": {
+          "account": "500000"
+        },
+        "blnd": {
+          "account": "0",
+          "delegate": null
+        }
+      },
+      "after": {
+        "ledger": 6358459,
+        "positions": {
+          "collateral_btokens": {
+            "0": "116367845"
+          },
+          "liabilities_dtokens": {
+            "3": "453471"
+          },
+          "supply_btokens": {}
+        },
+        "xlm": {
+          "account": "200000000",
+          "delegate": "100000000000"
+        },
+        "usdc": {
+          "account": "500000"
+        },
+        "blnd": {
+          "account": "0",
+          "delegate": null
+        }
+      },
+      "simulationOfThisCall": {
+        "error": "HostError: Error(Auth, InvalidAction)"
+      },
+      "resourcesFrom": {
+        "kind": "donor_simulation(valid variant, same rule, same nonce, never broadcast)",
+        "donorFn": "submit",
+        "instructions": "8093899",
+        "diskReadBytes": "0",
+        "writeBytes": "1468",
+        "minResourceFee": "77793"
+      },
+      "hash": "27dc0018fb51510b6311372748e061eb142bbc669fc341698522758c428ff249",
+      "status": "FAILED",
+      "ledger": 6358459,
+      "capture": "captures/a-P2-K2-27dc0018.json",
+      "diagCount": 34,
+      "link": "https://stellar.expert/explorer/testnet/tx/27dc0018fb51510b6311372748e061eb142bbc669fc341698522758c428ff249",
+      "horizon": "https://horizon-testnet.stellar.org/transactions/27dc0018fb51510b6311372748e061eb142bbc669fc341698522758c428ff249"
+    },
+    {
+      "id": "a-P2-K3",
+      "group": "a",
+      "cfg": "P2",
+      "case": "K3 withdraw collateral->delegate (#1016)",
+      "intent": "intent: delegate may ONLY claim, rewards to the account itself (P2 additionally: withdraw collateral to the account)",
+      "call": {
+        "contract": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF",
+        "fn": "submit",
+        "args": "submit(ACC,ACC,to=DELEGATE,[WithdrawCollateral 1 XLM])"
+      },
+      "ruleId": 3,
+      "expect": {
+        "status": "FAILED",
+        "code": 3306,
+        "origin": "CAO774YZD3Y6XQ6ZGYFLO5C6KEVI7HNPLFJ7ZECNSCXW7SOCUEGGD5KE"
+      },
+      "delta": {},
+      "before": {
+        "ledger": 6358461,
+        "positions": {
+          "collateral_btokens": {
+            "0": "116367845"
+          },
+          "liabilities_dtokens": {
+            "3": "453471"
+          },
+          "supply_btokens": {}
+        },
+        "xlm": {
+          "account": "200000000",
+          "delegate": "100000000000"
+        },
+        "usdc": {
+          "account": "500000"
+        },
+        "blnd": {
+          "account": "0",
+          "delegate": null
+        }
+      },
+      "after": {
+        "ledger": 6358465,
+        "positions": {
+          "collateral_btokens": {
+            "0": "116367845"
+          },
+          "liabilities_dtokens": {
+            "3": "453471"
+          },
+          "supply_btokens": {}
+        },
+        "xlm": {
+          "account": "200000000",
+          "delegate": "100000000000"
+        },
+        "usdc": {
+          "account": "500000"
+        },
+        "blnd": {
+          "account": "0",
+          "delegate": null
+        }
+      },
+      "simulationOfThisCall": {
+        "error": "HostError: Error(Auth, InvalidAction)"
+      },
+      "resourcesFrom": {
+        "kind": "donor_simulation(valid variant, same rule, same nonce, never broadcast)",
+        "donorFn": "submit",
+        "instructions": "8093899",
+        "diskReadBytes": "0",
+        "writeBytes": "1468",
+        "minResourceFee": "77795"
+      },
+      "hash": "167eb21791555ed97144b4e3fc5c53bb17d198646047173fd83599fc65ae0e85",
+      "status": "FAILED",
+      "ledger": 6358465,
+      "capture": "captures/a-P2-K3-167eb217.json",
+      "diagCount": 34,
+      "link": "https://stellar.expert/explorer/testnet/tx/167eb21791555ed97144b4e3fc5c53bb17d198646047173fd83599fc65ae0e85",
+      "horizon": "https://horizon-testnet.stellar.org/transactions/167eb21791555ed97144b4e3fc5c53bb17d198646047173fd83599fc65ae0e85"
+    },
+    {
+      "id": "a-P2-K4",
+      "group": "a",
+      "cfg": "P2",
+      "case": "K4 withdraw collateral->account",
+      "intent": "intent: delegate may ONLY claim, rewards to the account itself (P2 additionally: withdraw collateral to the account)",
+      "call": {
+        "contract": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF",
+        "fn": "submit",
+        "args": "submit(ACC,ACC,to=ACC,[WithdrawCollateral 1 XLM])"
+      },
+      "ruleId": 3,
+      "expect": {
+        "status": "SUCCESS"
+      },
+      "delta": {
+        "xlm.account": "10000000",
+        "pos.collateral_btokens[0]": "-2909122"
+      },
+      "before": {
+        "ledger": 6358466,
+        "positions": {
+          "collateral_btokens": {
+            "0": "116367845"
+          },
+          "liabilities_dtokens": {
+            "3": "453471"
+          },
+          "supply_btokens": {}
+        },
+        "xlm": {
+          "account": "200000000",
+          "delegate": "100000000000"
+        },
+        "usdc": {
+          "account": "500000"
+        },
+        "blnd": {
+          "account": "0",
+          "delegate": null
+        }
+      },
+      "after": {
+        "ledger": 6358471,
+        "positions": {
+          "collateral_btokens": {
+            "0": "113458723"
+          },
+          "liabilities_dtokens": {
+            "3": "453471"
+          },
+          "supply_btokens": {}
+        },
+        "xlm": {
+          "account": "210000000",
+          "delegate": "100000000000"
+        },
+        "usdc": {
+          "account": "500000"
+        },
+        "blnd": {
+          "account": "0",
+          "delegate": null
+        }
+      },
+      "simulationOfThisCall": "ok",
+      "resourcesFrom": {
+        "kind": "own_simulation",
+        "instructions": "8092793",
+        "diskReadBytes": "0",
+        "writeBytes": "1468",
+        "minResourceFee": "77805"
+      },
+      "hash": "413b9da5894080d33b5d9f33728eedf0311e4dba6253b23c87efe43a06f5e8a8",
+      "status": "SUCCESS",
+      "ledger": 6358471,
+      "capture": "captures/a-P2-K4-413b9da5.json",
+      "diagCount": 40,
+      "link": "https://stellar.expert/explorer/testnet/tx/413b9da5894080d33b5d9f33728eedf0311e4dba6253b23c87efe43a06f5e8a8",
+      "horizon": "https://horizon-testnet.stellar.org/transactions/413b9da5894080d33b5d9f33728eedf0311e4dba6253b23c87efe43a06f5e8a8"
+    },
+    {
+      "id": "a-P0-K1",
+      "group": "a",
+      "cfg": "P0",
+      "case": "K1 claim->account (intended)",
+      "intent": "intent: delegate may ONLY claim, rewards to the account itself (P2 additionally: withdraw collateral to the account)",
+      "call": {
+        "contract": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF",
+        "fn": "claim",
+        "args": "claim(from=ACC,[6],to=ACC)"
+      },
+      "ruleId": 1,
+      "expect": {
+        "status": "SUCCESS"
+      },
+      "delta": {},
+      "before": {
+        "ledger": 6358472,
+        "positions": {
+          "collateral_btokens": {
+            "0": "113458723"
+          },
+          "liabilities_dtokens": {
+            "3": "453471"
+          },
+          "supply_btokens": {}
+        },
+        "xlm": {
+          "account": "210000000",
+          "delegate": "100000000000"
+        },
+        "usdc": {
+          "account": "500000"
+        },
+        "blnd": {
+          "account": "0",
+          "delegate": null
+        }
+      },
+      "after": {
+        "ledger": 6358476,
+        "positions": {
+          "collateral_btokens": {
+            "0": "113458723"
+          },
+          "liabilities_dtokens": {
+            "3": "453471"
+          },
+          "supply_btokens": {}
+        },
+        "xlm": {
+          "account": "210000000",
+          "delegate": "100000000000"
+        },
+        "usdc": {
+          "account": "500000"
+        },
+        "blnd": {
+          "account": "0",
+          "delegate": null
+        }
+      },
+      "simulationOfThisCall": "ok",
+      "resourcesFrom": {
+        "kind": "own_simulation",
+        "instructions": "4472686",
+        "diskReadBytes": "0",
+        "writeBytes": "588",
+        "minResourceFee": "1755488"
+      },
+      "hash": "0a7fcf708bf0488ca3f3d71efd170952fd8f48e0d0b0f727349d18c1188e143b",
+      "status": "SUCCESS",
+      "ledger": 6358476,
+      "capture": "captures/a-P0-K1-0a7fcf70.json",
+      "diagCount": 29,
+      "link": "https://stellar.expert/explorer/testnet/tx/0a7fcf708bf0488ca3f3d71efd170952fd8f48e0d0b0f727349d18c1188e143b",
+      "horizon": "https://horizon-testnet.stellar.org/transactions/0a7fcf708bf0488ca3f3d71efd170952fd8f48e0d0b0f727349d18c1188e143b"
+    },
+    {
+      "id": "a-P0-K2",
+      "group": "a",
+      "cfg": "P0",
+      "case": "K2 claim->delegate (redirect)",
+      "intent": "intent: delegate may ONLY claim, rewards to the account itself (P2 additionally: withdraw collateral to the account)",
+      "call": {
+        "contract": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF",
+        "fn": "claim",
+        "args": "claim(from=ACC,[6],to=DELEGATE)"
+      },
+      "ruleId": 1,
+      "expect": {
+        "status": "SUCCESS"
+      },
+      "delta": {},
+      "before": {
+        "ledger": 6358477,
+        "positions": {
+          "collateral_btokens": {
+            "0": "113458723"
+          },
+          "liabilities_dtokens": {
+            "3": "453471"
+          },
+          "supply_btokens": {}
+        },
+        "xlm": {
+          "account": "210000000",
+          "delegate": "100000000000"
+        },
+        "usdc": {
+          "account": "500000"
+        },
+        "blnd": {
+          "account": "0",
+          "delegate": null
+        }
+      },
+      "after": {
+        "ledger": 6358481,
+        "positions": {
+          "collateral_btokens": {
+            "0": "113458723"
+          },
+          "liabilities_dtokens": {
+            "3": "453471"
+          },
+          "supply_btokens": {}
+        },
+        "xlm": {
+          "account": "210000000",
+          "delegate": "100000000000"
+        },
+        "usdc": {
+          "account": "500000"
+        },
+        "blnd": {
+          "account": "0",
+          "delegate": null
+        }
+      },
+      "simulationOfThisCall": "ok",
+      "resourcesFrom": {
+        "kind": "own_simulation",
+        "instructions": "4475692",
+        "diskReadBytes": "0",
+        "writeBytes": "600",
+        "minResourceFee": "65027"
+      },
+      "hash": "84f4f19c1531520b79741be31133bfbc3bb76a1dc7fa7d1cedb2c527914f44d7",
+      "status": "SUCCESS",
+      "ledger": 6358481,
+      "capture": "captures/a-P0-K2-84f4f19c.json",
+      "diagCount": 29,
+      "link": "https://stellar.expert/explorer/testnet/tx/84f4f19c1531520b79741be31133bfbc3bb76a1dc7fa7d1cedb2c527914f44d7",
+      "horizon": "https://horizon-testnet.stellar.org/transactions/84f4f19c1531520b79741be31133bfbc3bb76a1dc7fa7d1cedb2c527914f44d7"
+    },
+    {
+      "id": "a-P0-K3-bypass",
+      "group": "a",
+      "cfg": "P0",
+      "case": "K3 withdraw collateral->delegate (#1016)",
+      "intent": "intent: delegate may ONLY claim, rewards to the account itself (P2 additionally: withdraw collateral to the account)",
+      "call": {
+        "contract": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF",
+        "fn": "submit",
+        "args": "submit(ACC,ACC,to=DELEGATE,[WithdrawCollateral 1 XLM])"
+      },
+      "ruleId": 1,
+      "expect": {
+        "status": "SUCCESS"
+      },
+      "delta": {
+        "xlm.delegate": "10000000",
+        "pos.collateral_btokens[0]": "-2909106"
+      },
+      "before": {
+        "ledger": 6358482,
+        "positions": {
+          "collateral_btokens": {
+            "0": "113458723"
+          },
+          "liabilities_dtokens": {
+            "3": "453471"
+          },
+          "supply_btokens": {}
+        },
+        "xlm": {
+          "account": "210000000",
+          "delegate": "100000000000"
+        },
+        "usdc": {
+          "account": "500000"
+        },
+        "blnd": {
+          "account": "0",
+          "delegate": null
+        }
+      },
+      "after": {
+        "ledger": 6358485,
+        "positions": {
+          "collateral_btokens": {
+            "0": "110549617"
+          },
+          "liabilities_dtokens": {
+            "3": "453471"
+          },
+          "supply_btokens": {}
+        },
+        "xlm": {
+          "account": "210000000",
+          "delegate": "100010000000"
+        },
+        "usdc": {
+          "account": "500000"
+        },
+        "blnd": {
+          "account": "0",
+          "delegate": null
+        }
+      },
+      "simulationOfThisCall": "ok",
+      "resourcesFrom": {
+        "kind": "own_simulation",
+        "instructions": "7273243",
+        "diskReadBytes": "144",
+        "writeBytes": "1400",
+        "minResourceFee": "77479"
+      },
+      "hash": "a2b0a56157ce58f49d8bc1652ee7c59febea96a9b6add0b32d34c98ad02c6889",
+      "status": "SUCCESS",
+      "ledger": 6358485,
+      "capture": "captures/a-P0-K3-bypass-a2b0a561.json",
+      "diagCount": 38,
+      "link": "https://stellar.expert/explorer/testnet/tx/a2b0a56157ce58f49d8bc1652ee7c59febea96a9b6add0b32d34c98ad02c6889",
+      "horizon": "https://horizon-testnet.stellar.org/transactions/a2b0a56157ce58f49d8bc1652ee7c59febea96a9b6add0b32d34c98ad02c6889"
+    },
+    {
+      "id": "b-P0-K5",
+      "group": "b",
+      "cfg": "P0",
+      "case": "K5 borrow->account",
+      "intent": "intent: delegate may ONLY claim, rewards to the account itself (P2 additionally: withdraw collateral to the account)",
+      "call": {
+        "contract": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF",
+        "fn": "submit",
+        "args": "submit(ACC,ACC,to=ACC,[Borrow 0.01 USDC])"
+      },
+      "ruleId": 4,
+      "expect": {
+        "status": "SUCCESS"
+      },
+      "delta": {
+        "usdc.account": "100000",
+        "pos.liabilities_dtokens[3]": "90694"
+      },
+      "before": {
+        "ledger": 6358486,
+        "positions": {
+          "collateral_btokens": {
+            "0": "110549617"
+          },
+          "liabilities_dtokens": {
+            "3": "453471"
+          },
+          "supply_btokens": {}
+        },
+        "xlm": {
+          "account": "210000000",
+          "delegate": "100010000000"
+        },
+        "usdc": {
+          "account": "500000"
+        },
+        "blnd": {
+          "account": "0",
+          "delegate": null
+        }
+      },
+      "after": {
+        "ledger": 6358490,
+        "positions": {
+          "collateral_btokens": {
+            "0": "110549617"
+          },
+          "liabilities_dtokens": {
+            "3": "544165"
+          },
+          "supply_btokens": {}
+        },
+        "xlm": {
+          "account": "210000000",
+          "delegate": "100010000000"
+        },
+        "usdc": {
+          "account": "600000"
+        },
+        "blnd": {
+          "account": "0",
+          "delegate": null
+        }
+      },
+      "simulationOfThisCall": "ok",
+      "resourcesFrom": {
+        "kind": "own_simulation",
+        "instructions": "7628683",
+        "diskReadBytes": "0",
+        "writeBytes": "1456",
+        "minResourceFee": "1765042"
+      },
+      "hash": "8203afd4705ea7e714d7e0ff9aeafe3503ac5b4c7276c76979042edd941af01b",
+      "status": "SUCCESS",
+      "ledger": 6358490,
+      "capture": "captures/b-P0-K5-8203afd4.json",
+      "diagCount": 38,
+      "link": "https://stellar.expert/explorer/testnet/tx/8203afd4705ea7e714d7e0ff9aeafe3503ac5b4c7276c76979042edd941af01b",
+      "horizon": "https://horizon-testnet.stellar.org/transactions/8203afd4705ea7e714d7e0ff9aeafe3503ac5b4c7276c76979042edd941af01b"
+    },
+    {
+      "id": "b-P0-K6a",
+      "group": "b",
+      "cfg": "P0",
+      "case": "K6a Vec[valid withdraw, borrow]->account",
+      "intent": "intent: delegate may ONLY claim, rewards to the account itself (P2 additionally: withdraw collateral to the account)",
+      "call": {
+        "contract": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF",
+        "fn": "submit",
+        "args": "submit(ACC,ACC,to=ACC,[WithdrawCollateral 1 XLM, Borrow 0.01 USDC])"
+      },
+      "ruleId": 4,
+      "expect": {
+        "status": "SUCCESS"
+      },
+      "delta": {
+        "xlm.account": "10000000",
+        "usdc.account": "100000",
+        "pos.collateral_btokens[0]": "-2909094",
+        "pos.liabilities_dtokens[3]": "90694"
+      },
+      "before": {
+        "ledger": 6358492,
+        "positions": {
+          "collateral_btokens": {
+            "0": "110549617"
+          },
+          "liabilities_dtokens": {
+            "3": "544165"
+          },
+          "supply_btokens": {}
+        },
+        "xlm": {
+          "account": "210000000",
+          "delegate": "100010000000"
+        },
+        "usdc": {
+          "account": "600000"
+        },
+        "blnd": {
+          "account": "0",
+          "delegate": null
+        }
+      },
+      "after": {
+        "ledger": 6358495,
+        "positions": {
+          "collateral_btokens": {
+            "0": "107640523"
+          },
+          "liabilities_dtokens": {
+            "3": "634859"
+          },
+          "supply_btokens": {}
+        },
+        "xlm": {
+          "account": "220000000",
+          "delegate": "100010000000"
+        },
+        "usdc": {
+          "account": "700000"
+        },
+        "blnd": {
+          "account": "0",
+          "delegate": null
+        }
+      },
+      "simulationOfThisCall": "ok",
+      "resourcesFrom": {
+        "kind": "own_simulation",
+        "instructions": "8422898",
+        "diskReadBytes": "0",
+        "writeBytes": "2308",
+        "minResourceFee": "81823"
+      },
+      "hash": "f600c154ecff322725c4efc798aa50ee4fd2c66f081f75e0fe8bb8fd347acbd1",
+      "status": "SUCCESS",
+      "ledger": 6358495,
+      "capture": "captures/b-P0-K6a-f600c154.json",
+      "diagCount": 42,
+      "link": "https://stellar.expert/explorer/testnet/tx/f600c154ecff322725c4efc798aa50ee4fd2c66f081f75e0fe8bb8fd347acbd1",
+      "horizon": "https://horizon-testnet.stellar.org/transactions/f600c154ecff322725c4efc798aa50ee4fd2c66f081f75e0fe8bb8fd347acbd1"
+    },
+    {
+      "id": "b-P0-K6b",
+      "group": "b",
+      "cfg": "P0",
+      "case": "K6b Vec[withdraw,withdraw]->delegate",
+      "intent": "intent: delegate may ONLY claim, rewards to the account itself (P2 additionally: withdraw collateral to the account)",
+      "call": {
+        "contract": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF",
+        "fn": "submit",
+        "args": "submit(ACC,ACC,to=DELEGATE,[WithdrawCollateral 1 XLM, WithdrawCollateral 1 XLM])"
+      },
+      "ruleId": 4,
+      "expect": {
+        "status": "SUCCESS"
+      },
+      "delta": {
+        "xlm.delegate": "20000000",
+        "pos.collateral_btokens[0]": "-5818176"
+      },
+      "before": {
+        "ledger": 6358496,
+        "positions": {
+          "collateral_btokens": {
+            "0": "107640523"
+          },
+          "liabilities_dtokens": {
+            "3": "634859"
+          },
+          "supply_btokens": {}
+        },
+        "xlm": {
+          "account": "220000000",
+          "delegate": "100010000000"
+        },
+        "usdc": {
+          "account": "700000"
+        },
+        "blnd": {
+          "account": "0",
+          "delegate": null
+        }
+      },
+      "after": {
+        "ledger": 6358500,
+        "positions": {
+          "collateral_btokens": {
+            "0": "101822347"
+          },
+          "liabilities_dtokens": {
+            "3": "634859"
+          },
+          "supply_btokens": {}
+        },
+        "xlm": {
+          "account": "220000000",
+          "delegate": "100030000000"
+        },
+        "usdc": {
+          "account": "700000"
+        },
+        "blnd": {
+          "account": "0",
+          "delegate": null
+        }
+      },
+      "simulationOfThisCall": "ok",
+      "resourcesFrom": {
+        "kind": "own_simulation",
+        "instructions": "7533996",
+        "diskReadBytes": "144",
+        "writeBytes": "1400",
+        "minResourceFee": "76224"
+      },
+      "hash": "3dd2c3ea2b1ef501039efa624d1917557d70ea55861137fa7aed6e1448b9d341",
+      "status": "SUCCESS",
+      "ledger": 6358500,
+      "capture": "captures/b-P0-K6b-3dd2c3ea.json",
+      "diagCount": 39,
+      "link": "https://stellar.expert/explorer/testnet/tx/3dd2c3ea2b1ef501039efa624d1917557d70ea55861137fa7aed6e1448b9d341",
+      "horizon": "https://horizon-testnet.stellar.org/transactions/3dd2c3ea2b1ef501039efa624d1917557d70ea55861137fa7aed6e1448b9d341"
+    },
+    {
+      "id": "b-P1-K5",
+      "group": "b",
+      "cfg": "P1",
+      "case": "K5 borrow->account",
+      "intent": "intent: delegate may ONLY claim, rewards to the account itself (P2 additionally: withdraw collateral to the account)",
+      "call": {
+        "contract": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF",
+        "fn": "submit",
+        "args": "submit(ACC,ACC,to=ACC,[Borrow 0.01 USDC])"
+      },
+      "ruleId": 5,
+      "expect": {
+        "status": "FAILED",
+        "code": 3304,
+        "origin": "CAO774YZD3Y6XQ6ZGYFLO5C6KEVI7HNPLFJ7ZECNSCXW7SOCUEGGD5KE"
+      },
+      "delta": {},
+      "before": {
+        "ledger": 6358502,
+        "positions": {
+          "collateral_btokens": {
+            "0": "101822347"
+          },
+          "liabilities_dtokens": {
+            "3": "634859"
+          },
+          "supply_btokens": {}
+        },
+        "xlm": {
+          "account": "220000000",
+          "delegate": "100030000000"
+        },
+        "usdc": {
+          "account": "700000"
+        },
+        "blnd": {
+          "account": "0",
+          "delegate": null
+        }
+      },
+      "after": {
+        "ledger": 6358505,
+        "positions": {
+          "collateral_btokens": {
+            "0": "101822347"
+          },
+          "liabilities_dtokens": {
+            "3": "634859"
+          },
+          "supply_btokens": {}
+        },
+        "xlm": {
+          "account": "220000000",
+          "delegate": "100030000000"
+        },
+        "usdc": {
+          "account": "700000"
+        },
+        "blnd": {
+          "account": "0",
+          "delegate": null
+        }
+      },
+      "simulationOfThisCall": {
+        "error": "HostError: Error(Auth, InvalidAction)"
+      },
+      "resourcesFrom": {
+        "kind": "donor_simulation(valid variant, same rule, same nonce, never broadcast)",
+        "donorFn": "claim",
+        "instructions": "5151553",
+        "diskReadBytes": "0",
+        "writeBytes": "588",
+        "minResourceFee": "2800945"
+      },
+      "hash": "b71006ebe82535972d51f4a74b5273bb002fd3445abbf28314e95433500f6b5d",
+      "status": "FAILED",
+      "ledger": 6358505,
+      "capture": "captures/b-P1-K5-b71006eb.json",
+      "diagCount": 34,
+      "link": "https://stellar.expert/explorer/testnet/tx/b71006ebe82535972d51f4a74b5273bb002fd3445abbf28314e95433500f6b5d",
+      "horizon": "https://horizon-testnet.stellar.org/transactions/b71006ebe82535972d51f4a74b5273bb002fd3445abbf28314e95433500f6b5d"
+    },
+    {
+      "id": "b-P1-K6a",
+      "group": "b",
+      "cfg": "P1",
+      "case": "K6a Vec[valid withdraw, borrow]->account",
+      "intent": "intent: delegate may ONLY claim, rewards to the account itself (P2 additionally: withdraw collateral to the account)",
+      "call": {
+        "contract": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF",
+        "fn": "submit",
+        "args": "submit(ACC,ACC,to=ACC,[WithdrawCollateral 1 XLM, Borrow 0.01 USDC])"
+      },
+      "ruleId": 5,
+      "expect": {
+        "status": "FAILED",
+        "code": 3304,
+        "origin": "CAO774YZD3Y6XQ6ZGYFLO5C6KEVI7HNPLFJ7ZECNSCXW7SOCUEGGD5KE"
+      },
+      "delta": {},
+      "before": {
+        "ledger": 6358506,
+        "positions": {
+          "collateral_btokens": {
+            "0": "101822347"
+          },
+          "liabilities_dtokens": {
+            "3": "634859"
+          },
+          "supply_btokens": {}
+        },
+        "xlm": {
+          "account": "220000000",
+          "delegate": "100030000000"
+        },
+        "usdc": {
+          "account": "700000"
+        },
+        "blnd": {
+          "account": "0",
+          "delegate": null
+        }
+      },
+      "after": {
+        "ledger": 6358510,
+        "positions": {
+          "collateral_btokens": {
+            "0": "101822347"
+          },
+          "liabilities_dtokens": {
+            "3": "634859"
+          },
+          "supply_btokens": {}
+        },
+        "xlm": {
+          "account": "220000000",
+          "delegate": "100030000000"
+        },
+        "usdc": {
+          "account": "700000"
+        },
+        "blnd": {
+          "account": "0",
+          "delegate": null
+        }
+      },
+      "simulationOfThisCall": {
+        "error": "HostError: Error(Auth, InvalidAction)"
+      },
+      "resourcesFrom": {
+        "kind": "donor_simulation(valid variant, same rule, same nonce, never broadcast)",
+        "donorFn": "claim",
+        "instructions": "5151553",
+        "diskReadBytes": "0",
+        "writeBytes": "588",
+        "minResourceFee": "2800979"
+      },
+      "hash": "3000c700d0ed251f9e5a2802de46f0fe26359deeacb23a87f59fba3cfbeb0610",
+      "status": "FAILED",
+      "ledger": 6358510,
+      "capture": "captures/b-P1-K6a-3000c700.json",
+      "diagCount": 34,
+      "link": "https://stellar.expert/explorer/testnet/tx/3000c700d0ed251f9e5a2802de46f0fe26359deeacb23a87f59fba3cfbeb0610",
+      "horizon": "https://horizon-testnet.stellar.org/transactions/3000c700d0ed251f9e5a2802de46f0fe26359deeacb23a87f59fba3cfbeb0610"
+    },
+    {
+      "id": "b-P1-K6b",
+      "group": "b",
+      "cfg": "P1",
+      "case": "K6b Vec[withdraw,withdraw]->delegate",
+      "intent": "intent: delegate may ONLY claim, rewards to the account itself (P2 additionally: withdraw collateral to the account)",
+      "call": {
+        "contract": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF",
+        "fn": "submit",
+        "args": "submit(ACC,ACC,to=DELEGATE,[WithdrawCollateral 1 XLM, WithdrawCollateral 1 XLM])"
+      },
+      "ruleId": 5,
+      "expect": {
+        "status": "FAILED",
+        "code": 3304,
+        "origin": "CAO774YZD3Y6XQ6ZGYFLO5C6KEVI7HNPLFJ7ZECNSCXW7SOCUEGGD5KE"
+      },
+      "delta": {},
+      "before": {
+        "ledger": 6358511,
+        "positions": {
+          "collateral_btokens": {
+            "0": "101822347"
+          },
+          "liabilities_dtokens": {
+            "3": "634859"
+          },
+          "supply_btokens": {}
+        },
+        "xlm": {
+          "account": "220000000",
+          "delegate": "100030000000"
+        },
+        "usdc": {
+          "account": "700000"
+        },
+        "blnd": {
+          "account": "0",
+          "delegate": null
+        }
+      },
+      "after": {
+        "ledger": 6358515,
+        "positions": {
+          "collateral_btokens": {
+            "0": "101822347"
+          },
+          "liabilities_dtokens": {
+            "3": "634859"
+          },
+          "supply_btokens": {}
+        },
+        "xlm": {
+          "account": "220000000",
+          "delegate": "100030000000"
+        },
+        "usdc": {
+          "account": "700000"
+        },
+        "blnd": {
+          "account": "0",
+          "delegate": null
+        }
+      },
+      "simulationOfThisCall": {
+        "error": "HostError: Error(Auth, InvalidAction)"
+      },
+      "resourcesFrom": {
+        "kind": "donor_simulation(valid variant, same rule, same nonce, never broadcast)",
+        "donorFn": "claim",
+        "instructions": "5151553",
+        "diskReadBytes": "0",
+        "writeBytes": "588",
+        "minResourceFee": "2801013"
+      },
+      "hash": "7cf932c4d6c083e7403f56943ca8d3b55b87004c3003932ccc9113df4f5520a8",
+      "status": "FAILED",
+      "ledger": 6358515,
+      "capture": "captures/b-P1-K6b-7cf932c4.json",
+      "diagCount": 34,
+      "link": "https://stellar.expert/explorer/testnet/tx/7cf932c4d6c083e7403f56943ca8d3b55b87004c3003932ccc9113df4f5520a8",
+      "horizon": "https://horizon-testnet.stellar.org/transactions/7cf932c4d6c083e7403f56943ca8d3b55b87004c3003932ccc9113df4f5520a8"
+    },
+    {
+      "id": "b-P2-K5",
+      "group": "b",
+      "cfg": "P2",
+      "case": "K5 borrow->account",
+      "intent": "intent: delegate may ONLY claim, rewards to the account itself (P2 additionally: withdraw collateral to the account)",
+      "call": {
+        "contract": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF",
+        "fn": "submit",
+        "args": "submit(ACC,ACC,to=ACC,[Borrow 0.01 USDC])"
+      },
+      "ruleId": 6,
+      "expect": {
+        "status": "FAILED",
+        "code": 3307,
+        "origin": "CAO774YZD3Y6XQ6ZGYFLO5C6KEVI7HNPLFJ7ZECNSCXW7SOCUEGGD5KE"
+      },
+      "delta": {},
+      "before": {
+        "ledger": 6358516,
+        "positions": {
+          "collateral_btokens": {
+            "0": "101822347"
+          },
+          "liabilities_dtokens": {
+            "3": "634859"
+          },
+          "supply_btokens": {}
+        },
+        "xlm": {
+          "account": "220000000",
+          "delegate": "100030000000"
+        },
+        "usdc": {
+          "account": "700000"
+        },
+        "blnd": {
+          "account": "0",
+          "delegate": null
+        }
+      },
+      "after": {
+        "ledger": 6358520,
+        "positions": {
+          "collateral_btokens": {
+            "0": "101822347"
+          },
+          "liabilities_dtokens": {
+            "3": "634859"
+          },
+          "supply_btokens": {}
+        },
+        "xlm": {
+          "account": "220000000",
+          "delegate": "100030000000"
+        },
+        "usdc": {
+          "account": "700000"
+        },
+        "blnd": {
+          "account": "0",
+          "delegate": null
+        }
+      },
+      "simulationOfThisCall": {
+        "error": "HostError: Error(Auth, InvalidAction)"
+      },
+      "resourcesFrom": {
+        "kind": "donor_simulation(valid variant, same rule, same nonce, never broadcast)",
+        "donorFn": "submit",
+        "instructions": "8092128",
+        "diskReadBytes": "0",
+        "writeBytes": "1456",
+        "minResourceFee": "3445866"
+      },
+      "hash": "62402423b8ba9960b4f3e75a4e852787d0b921a5a1506c305edeb811e5165d39",
+      "status": "FAILED",
+      "ledger": 6358520,
+      "capture": "captures/b-P2-K5-62402423.json",
+      "diagCount": 34,
+      "link": "https://stellar.expert/explorer/testnet/tx/62402423b8ba9960b4f3e75a4e852787d0b921a5a1506c305edeb811e5165d39",
+      "horizon": "https://horizon-testnet.stellar.org/transactions/62402423b8ba9960b4f3e75a4e852787d0b921a5a1506c305edeb811e5165d39"
+    },
+    {
+      "id": "b-P2-K6a",
+      "group": "b",
+      "cfg": "P2",
+      "case": "K6a Vec[valid withdraw, borrow]->account",
+      "intent": "intent: delegate may ONLY claim, rewards to the account itself (P2 additionally: withdraw collateral to the account)",
+      "call": {
+        "contract": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF",
+        "fn": "submit",
+        "args": "submit(ACC,ACC,to=ACC,[WithdrawCollateral 1 XLM, Borrow 0.01 USDC])"
+      },
+      "ruleId": 6,
+      "expect": {
+        "status": "FAILED",
+        "code": 3307,
+        "origin": "CAO774YZD3Y6XQ6ZGYFLO5C6KEVI7HNPLFJ7ZECNSCXW7SOCUEGGD5KE"
+      },
+      "delta": {},
+      "before": {
+        "ledger": 6358521,
+        "positions": {
+          "collateral_btokens": {
+            "0": "101822347"
+          },
+          "liabilities_dtokens": {
+            "3": "634859"
+          },
+          "supply_btokens": {}
+        },
+        "xlm": {
+          "account": "220000000",
+          "delegate": "100030000000"
+        },
+        "usdc": {
+          "account": "700000"
+        },
+        "blnd": {
+          "account": "0",
+          "delegate": null
+        }
+      },
+      "after": {
+        "ledger": 6358525,
+        "positions": {
+          "collateral_btokens": {
+            "0": "101822347"
+          },
+          "liabilities_dtokens": {
+            "3": "634859"
+          },
+          "supply_btokens": {}
+        },
+        "xlm": {
+          "account": "220000000",
+          "delegate": "100030000000"
+        },
+        "usdc": {
+          "account": "700000"
+        },
+        "blnd": {
+          "account": "0",
+          "delegate": null
+        }
+      },
+      "simulationOfThisCall": {
+        "error": "HostError: Error(Auth, InvalidAction)"
+      },
+      "resourcesFrom": {
+        "kind": "donor_simulation(valid variant, same rule, same nonce, never broadcast)",
+        "donorFn": "submit",
+        "instructions": "8088809",
+        "diskReadBytes": "0",
+        "writeBytes": "1456",
+        "minResourceFee": "3445912"
+      },
+      "hash": "8e80339d7c07df12a798cd9506e6dd1da69b10e87eaf96065f507d19d5c1f8bc",
+      "status": "FAILED",
+      "ledger": 6358525,
+      "capture": "captures/b-P2-K6a-8e80339d.json",
+      "diagCount": 34,
+      "link": "https://stellar.expert/explorer/testnet/tx/8e80339d7c07df12a798cd9506e6dd1da69b10e87eaf96065f507d19d5c1f8bc",
+      "horizon": "https://horizon-testnet.stellar.org/transactions/8e80339d7c07df12a798cd9506e6dd1da69b10e87eaf96065f507d19d5c1f8bc"
+    },
+    {
+      "id": "b-P2-K6b",
+      "group": "b",
+      "cfg": "P2",
+      "case": "K6b Vec[withdraw,withdraw]->delegate",
+      "intent": "intent: delegate may ONLY claim, rewards to the account itself (P2 additionally: withdraw collateral to the account)",
+      "call": {
+        "contract": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF",
+        "fn": "submit",
+        "args": "submit(ACC,ACC,to=DELEGATE,[WithdrawCollateral 1 XLM, WithdrawCollateral 1 XLM])"
+      },
+      "ruleId": 6,
+      "expect": {
+        "status": "FAILED",
+        "code": 3306,
+        "origin": "CAO774YZD3Y6XQ6ZGYFLO5C6KEVI7HNPLFJ7ZECNSCXW7SOCUEGGD5KE"
+      },
+      "delta": {},
+      "before": {
+        "ledger": 6358527,
+        "positions": {
+          "collateral_btokens": {
+            "0": "101822347"
+          },
+          "liabilities_dtokens": {
+            "3": "634859"
+          },
+          "supply_btokens": {}
+        },
+        "xlm": {
+          "account": "220000000",
+          "delegate": "100030000000"
+        },
+        "usdc": {
+          "account": "700000"
+        },
+        "blnd": {
+          "account": "0",
+          "delegate": null
+        }
+      },
+      "after": {
+        "ledger": 6358531,
+        "positions": {
+          "collateral_btokens": {
+            "0": "101822347"
+          },
+          "liabilities_dtokens": {
+            "3": "634859"
+          },
+          "supply_btokens": {}
+        },
+        "xlm": {
+          "account": "220000000",
+          "delegate": "100030000000"
+        },
+        "usdc": {
+          "account": "700000"
+        },
+        "blnd": {
+          "account": "0",
+          "delegate": null
+        }
+      },
+      "simulationOfThisCall": {
+        "error": "HostError: Error(Auth, InvalidAction)"
+      },
+      "resourcesFrom": {
+        "kind": "donor_simulation(valid variant, same rule, same nonce, never broadcast)",
+        "donorFn": "submit",
+        "instructions": "8091704",
+        "diskReadBytes": "0",
+        "writeBytes": "1456",
+        "minResourceFee": "3445966"
+      },
+      "hash": "4358984dc60f7bb3b28809a9acd841357a001badb0c2f9ea6c91f4a173af1ff2",
+      "status": "FAILED",
+      "ledger": 6358531,
+      "capture": "captures/b-P2-K6b-4358984d.json",
+      "diagCount": 34,
+      "link": "https://stellar.expert/explorer/testnet/tx/4358984dc60f7bb3b28809a9acd841357a001badb0c2f9ea6c91f4a173af1ff2",
+      "horizon": "https://horizon-testnet.stellar.org/transactions/4358984dc60f7bb3b28809a9acd841357a001badb0c2f9ea6c91f4a173af1ff2"
+    },
+    {
+      "id": "c-P2-K3-1",
+      "group": "c",
+      "cfg": "P2",
+      "case": "K3 withdraw collateral->delegate (#1016)",
+      "intent": "intent: delegate may ONLY claim, rewards to the account itself (P2 additionally: withdraw collateral to the account)",
+      "call": {
+        "contract": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF",
+        "fn": "submit",
+        "args": "submit(ACC,ACC,to=DELEGATE,[WithdrawCollateral 1 XLM])"
+      },
+      "ruleId": 9,
+      "expect": {
+        "status": "FAILED",
+        "code": 3306,
+        "origin": "CAO774YZD3Y6XQ6ZGYFLO5C6KEVI7HNPLFJ7ZECNSCXW7SOCUEGGD5KE"
+      },
+      "delta": {},
+      "before": {
+        "ledger": 6358533,
+        "positions": {
+          "collateral_btokens": {
+            "0": "101822347"
+          },
+          "liabilities_dtokens": {
+            "3": "634859"
+          },
+          "supply_btokens": {}
+        },
+        "xlm": {
+          "account": "220000000",
+          "delegate": "100030000000"
+        },
+        "usdc": {
+          "account": "700000"
+        },
+        "blnd": {
+          "account": "0",
+          "delegate": null
+        }
+      },
+      "after": {
+        "ledger": 6358537,
+        "positions": {
+          "collateral_btokens": {
+            "0": "101822347"
+          },
+          "liabilities_dtokens": {
+            "3": "634859"
+          },
+          "supply_btokens": {}
+        },
+        "xlm": {
+          "account": "220000000",
+          "delegate": "100030000000"
+        },
+        "usdc": {
+          "account": "700000"
+        },
+        "blnd": {
+          "account": "0",
+          "delegate": null
+        }
+      },
+      "simulationOfThisCall": {
+        "error": "HostError: Error(Auth, InvalidAction)"
+      },
+      "resourcesFrom": {
+        "kind": "donor_simulation(valid variant, same rule, same nonce, never broadcast)",
+        "donorFn": "submit",
+        "instructions": "8090190",
+        "diskReadBytes": "0",
+        "writeBytes": "1456",
+        "minResourceFee": "3445963"
+      },
+      "hash": "f3da641b4b28a13fe526b55463300323a8b20c41a7a1d5dedaa77f32d2b70e3d",
+      "status": "FAILED",
+      "ledger": 6358537,
+      "capture": "captures/c-P2-K3-1-f3da641b.json",
+      "diagCount": 34,
+      "link": "https://stellar.expert/explorer/testnet/tx/f3da641b4b28a13fe526b55463300323a8b20c41a7a1d5dedaa77f32d2b70e3d",
+      "horizon": "https://horizon-testnet.stellar.org/transactions/f3da641b4b28a13fe526b55463300323a8b20c41a7a1d5dedaa77f32d2b70e3d"
+    },
+    {
+      "id": "c-P2-K3-2",
+      "group": "c",
+      "cfg": "P2",
+      "case": "K3 withdraw collateral->delegate (#1016)",
+      "intent": "intent: delegate may ONLY claim, rewards to the account itself (P2 additionally: withdraw collateral to the account)",
+      "call": {
+        "contract": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF",
+        "fn": "submit",
+        "args": "submit(ACC,ACC,to=DELEGATE,[WithdrawCollateral 1 XLM])"
+      },
+      "ruleId": 9,
+      "expect": {
+        "status": "FAILED",
+        "code": 3306,
+        "origin": "CAO774YZD3Y6XQ6ZGYFLO5C6KEVI7HNPLFJ7ZECNSCXW7SOCUEGGD5KE"
+      },
+      "delta": {},
+      "before": {
+        "ledger": 6358538,
+        "positions": {
+          "collateral_btokens": {
+            "0": "101822347"
+          },
+          "liabilities_dtokens": {
+            "3": "634859"
+          },
+          "supply_btokens": {}
+        },
+        "xlm": {
+          "account": "220000000",
+          "delegate": "100030000000"
+        },
+        "usdc": {
+          "account": "700000"
+        },
+        "blnd": {
+          "account": "0",
+          "delegate": null
+        }
+      },
+      "after": {
+        "ledger": 6358542,
+        "positions": {
+          "collateral_btokens": {
+            "0": "101822347"
+          },
+          "liabilities_dtokens": {
+            "3": "634859"
+          },
+          "supply_btokens": {}
+        },
+        "xlm": {
+          "account": "220000000",
+          "delegate": "100030000000"
+        },
+        "usdc": {
+          "account": "700000"
+        },
+        "blnd": {
+          "account": "0",
+          "delegate": null
+        }
+      },
+      "simulationOfThisCall": {
+        "error": "HostError: Error(Auth, InvalidAction)"
+      },
+      "resourcesFrom": {
+        "kind": "donor_simulation(valid variant, same rule, same nonce, never broadcast)",
+        "donorFn": "submit",
+        "instructions": "8087868",
+        "diskReadBytes": "0",
+        "writeBytes": "1456",
+        "minResourceFee": "3446018"
+      },
+      "hash": "1e57d16501e1197ed3c27a8e23adfbfa41eb48242d3dc9c67f9a13f68213137e",
+      "status": "FAILED",
+      "ledger": 6358542,
+      "capture": "captures/c-P2-K3-2-1e57d165.json",
+      "diagCount": 34,
+      "link": "https://stellar.expert/explorer/testnet/tx/1e57d16501e1197ed3c27a8e23adfbfa41eb48242d3dc9c67f9a13f68213137e",
+      "horizon": "https://horizon-testnet.stellar.org/transactions/1e57d16501e1197ed3c27a8e23adfbfa41eb48242d3dc9c67f9a13f68213137e"
+    },
+    {
+      "id": "c-P2-K3-3",
+      "group": "c",
+      "cfg": "P2",
+      "case": "K3 withdraw collateral->delegate (#1016)",
+      "intent": "intent: delegate may ONLY claim, rewards to the account itself (P2 additionally: withdraw collateral to the account)",
+      "call": {
+        "contract": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF",
+        "fn": "submit",
+        "args": "submit(ACC,ACC,to=DELEGATE,[WithdrawCollateral 1 XLM])"
+      },
+      "ruleId": 9,
+      "expect": {
+        "status": "FAILED",
+        "code": 3306,
+        "origin": "CAO774YZD3Y6XQ6ZGYFLO5C6KEVI7HNPLFJ7ZECNSCXW7SOCUEGGD5KE"
+      },
+      "delta": {},
+      "before": {
+        "ledger": 6358543,
+        "positions": {
+          "collateral_btokens": {
+            "0": "101822347"
+          },
+          "liabilities_dtokens": {
+            "3": "634859"
+          },
+          "supply_btokens": {}
+        },
+        "xlm": {
+          "account": "220000000",
+          "delegate": "100030000000"
+        },
+        "usdc": {
+          "account": "700000"
+        },
+        "blnd": {
+          "account": "0",
+          "delegate": null
+        }
+      },
+      "after": {
+        "ledger": 6358547,
+        "positions": {
+          "collateral_btokens": {
+            "0": "101822347"
+          },
+          "liabilities_dtokens": {
+            "3": "634859"
+          },
+          "supply_btokens": {}
+        },
+        "xlm": {
+          "account": "220000000",
+          "delegate": "100030000000"
+        },
+        "usdc": {
+          "account": "700000"
+        },
+        "blnd": {
+          "account": "0",
+          "delegate": null
+        }
+      },
+      "simulationOfThisCall": {
+        "error": "HostError: Error(Auth, InvalidAction)"
+      },
+      "resourcesFrom": {
+        "kind": "donor_simulation(valid variant, same rule, same nonce, never broadcast)",
+        "donorFn": "submit",
+        "instructions": "8089233",
+        "diskReadBytes": "0",
+        "writeBytes": "1456",
+        "minResourceFee": "3446062"
+      },
+      "hash": "d4e82d2712bfc52b4651d323773e2d8ea7ff732515cf25a1364a7913c5936066",
+      "status": "FAILED",
+      "ledger": 6358547,
+      "capture": "captures/c-P2-K3-3-d4e82d27.json",
+      "diagCount": 34,
+      "link": "https://stellar.expert/explorer/testnet/tx/d4e82d2712bfc52b4651d323773e2d8ea7ff732515cf25a1364a7913c5936066",
+      "horizon": "https://horizon-testnet.stellar.org/transactions/d4e82d2712bfc52b4651d323773e2d8ea7ff732515cf25a1364a7913c5936066"
+    },
+    {
+      "id": "c-P0-K1-1",
+      "group": "c",
+      "cfg": "P0",
+      "case": "K1 claim->account (intended)",
+      "intent": "intent: delegate may ONLY claim, rewards to the account itself (P2 additionally: withdraw collateral to the account)",
+      "call": {
+        "contract": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF",
+        "fn": "claim",
+        "args": "claim(from=ACC,[6],to=ACC)"
+      },
+      "ruleId": 7,
+      "expect": {
+        "status": "SUCCESS"
+      },
+      "delta": {},
+      "before": {
+        "ledger": 6358548,
+        "positions": {
+          "collateral_btokens": {
+            "0": "101822347"
+          },
+          "liabilities_dtokens": {
+            "3": "634859"
+          },
+          "supply_btokens": {}
+        },
+        "xlm": {
+          "account": "220000000",
+          "delegate": "100030000000"
+        },
+        "usdc": {
+          "account": "700000"
+        },
+        "blnd": {
+          "account": "0",
+          "delegate": null
+        }
+      },
+      "after": {
+        "ledger": 6358552,
+        "positions": {
+          "collateral_btokens": {
+            "0": "101822347"
+          },
+          "liabilities_dtokens": {
+            "3": "634859"
+          },
+          "supply_btokens": {}
+        },
+        "xlm": {
+          "account": "220000000",
+          "delegate": "100030000000"
+        },
+        "usdc": {
+          "account": "700000"
+        },
+        "blnd": {
+          "account": "0",
+          "delegate": null
+        }
+      },
+      "simulationOfThisCall": "ok",
+      "resourcesFrom": {
+        "kind": "own_simulation",
+        "instructions": "4472686",
+        "diskReadBytes": "0",
+        "writeBytes": "588",
+        "minResourceFee": "1755759"
+      },
+      "hash": "6d2dbe071fa1bff5eeb837495ce58cf19d7146fc8b559fca84e8bc47bfda3c88",
+      "status": "SUCCESS",
+      "ledger": 6358552,
+      "capture": "captures/c-P0-K1-1-6d2dbe07.json",
+      "diagCount": 29,
+      "link": "https://stellar.expert/explorer/testnet/tx/6d2dbe071fa1bff5eeb837495ce58cf19d7146fc8b559fca84e8bc47bfda3c88",
+      "horizon": "https://horizon-testnet.stellar.org/transactions/6d2dbe071fa1bff5eeb837495ce58cf19d7146fc8b559fca84e8bc47bfda3c88"
+    },
+    {
+      "id": "c-P0-K1-2",
+      "group": "c",
+      "cfg": "P0",
+      "case": "K1 claim->account (intended)",
+      "intent": "intent: delegate may ONLY claim, rewards to the account itself (P2 additionally: withdraw collateral to the account)",
+      "call": {
+        "contract": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF",
+        "fn": "claim",
+        "args": "claim(from=ACC,[6],to=ACC)"
+      },
+      "ruleId": 7,
+      "expect": {
+        "status": "SUCCESS"
+      },
+      "delta": {},
+      "before": {
+        "ledger": 6358553,
+        "positions": {
+          "collateral_btokens": {
+            "0": "101822347"
+          },
+          "liabilities_dtokens": {
+            "3": "634859"
+          },
+          "supply_btokens": {}
+        },
+        "xlm": {
+          "account": "220000000",
+          "delegate": "100030000000"
+        },
+        "usdc": {
+          "account": "700000"
+        },
+        "blnd": {
+          "account": "0",
+          "delegate": null
+        }
+      },
+      "after": {
+        "ledger": 6358557,
+        "positions": {
+          "collateral_btokens": {
+            "0": "101822347"
+          },
+          "liabilities_dtokens": {
+            "3": "634859"
+          },
+          "supply_btokens": {}
+        },
+        "xlm": {
+          "account": "220000000",
+          "delegate": "100030000000"
+        },
+        "usdc": {
+          "account": "700000"
+        },
+        "blnd": {
+          "account": "0",
+          "delegate": null
+        }
+      },
+      "simulationOfThisCall": "ok",
+      "resourcesFrom": {
+        "kind": "own_simulation",
+        "instructions": "4474720",
+        "diskReadBytes": "0",
+        "writeBytes": "600",
+        "minResourceFee": "64999"
+      },
+      "hash": "8cbec1985432f3276860879d28c2f150c5c1c86dd8d8493c7d506a64e5a1646c",
+      "status": "SUCCESS",
+      "ledger": 6358557,
+      "capture": "captures/c-P0-K1-2-8cbec198.json",
+      "diagCount": 29,
+      "link": "https://stellar.expert/explorer/testnet/tx/8cbec1985432f3276860879d28c2f150c5c1c86dd8d8493c7d506a64e5a1646c",
+      "horizon": "https://horizon-testnet.stellar.org/transactions/8cbec1985432f3276860879d28c2f150c5c1c86dd8d8493c7d506a64e5a1646c"
+    },
+    {
+      "id": "c-P0-K1-3",
+      "group": "c",
+      "cfg": "P0",
+      "case": "K1 claim->account (intended)",
+      "intent": "intent: delegate may ONLY claim, rewards to the account itself (P2 additionally: withdraw collateral to the account)",
+      "call": {
+        "contract": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF",
+        "fn": "claim",
+        "args": "claim(from=ACC,[6],to=ACC)"
+      },
+      "ruleId": 7,
+      "expect": {
+        "status": "SUCCESS"
+      },
+      "delta": {},
+      "before": {
+        "ledger": 6358559,
+        "positions": {
+          "collateral_btokens": {
+            "0": "101822347"
+          },
+          "liabilities_dtokens": {
+            "3": "634859"
+          },
+          "supply_btokens": {}
+        },
+        "xlm": {
+          "account": "220000000",
+          "delegate": "100030000000"
+        },
+        "usdc": {
+          "account": "700000"
+        },
+        "blnd": {
+          "account": "0",
+          "delegate": null
+        }
+      },
+      "after": {
+        "ledger": 6358562,
+        "positions": {
+          "collateral_btokens": {
+            "0": "101822347"
+          },
+          "liabilities_dtokens": {
+            "3": "634859"
+          },
+          "supply_btokens": {}
+        },
+        "xlm": {
+          "account": "220000000",
+          "delegate": "100030000000"
+        },
+        "usdc": {
+          "account": "700000"
+        },
+        "blnd": {
+          "account": "0",
+          "delegate": null
+        }
+      },
+      "simulationOfThisCall": "ok",
+      "resourcesFrom": {
+        "kind": "own_simulation",
+        "instructions": "4480229",
+        "diskReadBytes": "0",
+        "writeBytes": "612",
+        "minResourceFee": "65006"
+      },
+      "hash": "eeec5eb06749aa39cd80f9ad6d2033f6fa7ddc5c6c90dcbbd5c4b3378debdc7e",
+      "status": "SUCCESS",
+      "ledger": 6358562,
+      "capture": "captures/c-P0-K1-3-eeec5eb0.json",
+      "diagCount": 29,
+      "link": "https://stellar.expert/explorer/testnet/tx/eeec5eb06749aa39cd80f9ad6d2033f6fa7ddc5c6c90dcbbd5c4b3378debdc7e",
+      "horizon": "https://horizon-testnet.stellar.org/transactions/eeec5eb06749aa39cd80f9ad6d2033f6fa7ddc5c6c90dcbbd5c4b3378debdc7e"
+    },
+    {
+      "id": "c-P1-K1-1",
+      "group": "c",
+      "cfg": "P1",
+      "case": "K1 claim->account (intended)",
+      "intent": "intent: delegate may ONLY claim, rewards to the account itself (P2 additionally: withdraw collateral to the account)",
+      "call": {
+        "contract": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF",
+        "fn": "claim",
+        "args": "claim(from=ACC,[6],to=ACC)"
+      },
+      "ruleId": 8,
+      "expect": {
+        "status": "SUCCESS"
+      },
+      "delta": {},
+      "before": {
+        "ledger": 6358563,
+        "positions": {
+          "collateral_btokens": {
+            "0": "101822347"
+          },
+          "liabilities_dtokens": {
+            "3": "634859"
+          },
+          "supply_btokens": {}
+        },
+        "xlm": {
+          "account": "220000000",
+          "delegate": "100030000000"
+        },
+        "usdc": {
+          "account": "700000"
+        },
+        "blnd": {
+          "account": "0",
+          "delegate": null
+        }
+      },
+      "after": {
+        "ledger": 6358567,
+        "positions": {
+          "collateral_btokens": {
+            "0": "101822347"
+          },
+          "liabilities_dtokens": {
+            "3": "634859"
+          },
+          "supply_btokens": {}
+        },
+        "xlm": {
+          "account": "220000000",
+          "delegate": "100030000000"
+        },
+        "usdc": {
+          "account": "700000"
+        },
+        "blnd": {
+          "account": "0",
+          "delegate": null
+        }
+      },
+      "simulationOfThisCall": "ok",
+      "resourcesFrom": {
+        "kind": "own_simulation",
+        "instructions": "5151553",
+        "diskReadBytes": "0",
+        "writeBytes": "588",
+        "minResourceFee": "2801336"
+      },
+      "hash": "041208c81d859303fbbb78df61699c16832b5f4e539cf5efd4b63ab996231991",
+      "status": "SUCCESS",
+      "ledger": 6358567,
+      "capture": "captures/c-P1-K1-1-041208c8.json",
+      "diagCount": 31,
+      "link": "https://stellar.expert/explorer/testnet/tx/041208c81d859303fbbb78df61699c16832b5f4e539cf5efd4b63ab996231991",
+      "horizon": "https://horizon-testnet.stellar.org/transactions/041208c81d859303fbbb78df61699c16832b5f4e539cf5efd4b63ab996231991"
+    },
+    {
+      "id": "c-P1-K1-2",
+      "group": "c",
+      "cfg": "P1",
+      "case": "K1 claim->account (intended)",
+      "intent": "intent: delegate may ONLY claim, rewards to the account itself (P2 additionally: withdraw collateral to the account)",
+      "call": {
+        "contract": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF",
+        "fn": "claim",
+        "args": "claim(from=ACC,[6],to=ACC)"
+      },
+      "ruleId": 8,
+      "expect": {
+        "status": "SUCCESS"
+      },
+      "delta": {},
+      "before": {
+        "ledger": 6358568,
+        "positions": {
+          "collateral_btokens": {
+            "0": "101822347"
+          },
+          "liabilities_dtokens": {
+            "3": "634859"
+          },
+          "supply_btokens": {}
+        },
+        "xlm": {
+          "account": "220000000",
+          "delegate": "100030000000"
+        },
+        "usdc": {
+          "account": "700000"
+        },
+        "blnd": {
+          "account": "0",
+          "delegate": null
+        }
+      },
+      "after": {
+        "ledger": 6358572,
+        "positions": {
+          "collateral_btokens": {
+            "0": "101822347"
+          },
+          "liabilities_dtokens": {
+            "3": "634859"
+          },
+          "supply_btokens": {}
+        },
+        "xlm": {
+          "account": "220000000",
+          "delegate": "100030000000"
+        },
+        "usdc": {
+          "account": "700000"
+        },
+        "blnd": {
+          "account": "0",
+          "delegate": null
+        }
+      },
+      "simulationOfThisCall": "ok",
+      "resourcesFrom": {
+        "kind": "own_simulation",
+        "instructions": "5150496",
+        "diskReadBytes": "0",
+        "writeBytes": "600",
+        "minResourceFee": "65839"
+      },
+      "hash": "f8fe73ccdea2d63a1a66d546fb3663af0046576228aba2d3d988969b13becfdf",
+      "status": "SUCCESS",
+      "ledger": 6358572,
+      "capture": "captures/c-P1-K1-2-f8fe73cc.json",
+      "diagCount": 31,
+      "link": "https://stellar.expert/explorer/testnet/tx/f8fe73ccdea2d63a1a66d546fb3663af0046576228aba2d3d988969b13becfdf",
+      "horizon": "https://horizon-testnet.stellar.org/transactions/f8fe73ccdea2d63a1a66d546fb3663af0046576228aba2d3d988969b13becfdf"
+    },
+    {
+      "id": "c-P1-K1-3",
+      "group": "c",
+      "cfg": "P1",
+      "case": "K1 claim->account (intended)",
+      "intent": "intent: delegate may ONLY claim, rewards to the account itself (P2 additionally: withdraw collateral to the account)",
+      "call": {
+        "contract": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF",
+        "fn": "claim",
+        "args": "claim(from=ACC,[6],to=ACC)"
+      },
+      "ruleId": 8,
+      "expect": {
+        "status": "SUCCESS"
+      },
+      "delta": {},
+      "before": {
+        "ledger": 6358573,
+        "positions": {
+          "collateral_btokens": {
+            "0": "101822347"
+          },
+          "liabilities_dtokens": {
+            "3": "634859"
+          },
+          "supply_btokens": {}
+        },
+        "xlm": {
+          "account": "220000000",
+          "delegate": "100030000000"
+        },
+        "usdc": {
+          "account": "700000"
+        },
+        "blnd": {
+          "account": "0",
+          "delegate": null
+        }
+      },
+      "after": {
+        "ledger": 6358577,
+        "positions": {
+          "collateral_btokens": {
+            "0": "101822347"
+          },
+          "liabilities_dtokens": {
+            "3": "634859"
+          },
+          "supply_btokens": {}
+        },
+        "xlm": {
+          "account": "220000000",
+          "delegate": "100030000000"
+        },
+        "usdc": {
+          "account": "700000"
+        },
+        "blnd": {
+          "account": "0",
+          "delegate": null
+        }
+      },
+      "simulationOfThisCall": "ok",
+      "resourcesFrom": {
+        "kind": "own_simulation",
+        "instructions": "5156004",
+        "diskReadBytes": "0",
+        "writeBytes": "612",
+        "minResourceFee": "65845"
+      },
+      "hash": "91e90fe585d72b1d90d1065331080d247eb31a68b63224b1f64162398c6e5a24",
+      "status": "SUCCESS",
+      "ledger": 6358577,
+      "capture": "captures/c-P1-K1-3-91e90fe5.json",
+      "diagCount": 31,
+      "link": "https://stellar.expert/explorer/testnet/tx/91e90fe585d72b1d90d1065331080d247eb31a68b63224b1f64162398c6e5a24",
+      "horizon": "https://horizon-testnet.stellar.org/transactions/91e90fe585d72b1d90d1065331080d247eb31a68b63224b1f64162398c6e5a24"
+    },
+    {
+      "id": "c-P2-K1-1",
+      "group": "c",
+      "cfg": "P2",
+      "case": "K1 claim->account (intended)",
+      "intent": "intent: delegate may ONLY claim, rewards to the account itself (P2 additionally: withdraw collateral to the account)",
+      "call": {
+        "contract": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF",
+        "fn": "claim",
+        "args": "claim(from=ACC,[6],to=ACC)"
+      },
+      "ruleId": 9,
+      "expect": {
+        "status": "SUCCESS"
+      },
+      "delta": {},
+      "before": {
+        "ledger": 6358578,
+        "positions": {
+          "collateral_btokens": {
+            "0": "101822347"
+          },
+          "liabilities_dtokens": {
+            "3": "634859"
+          },
+          "supply_btokens": {}
+        },
+        "xlm": {
+          "account": "220000000",
+          "delegate": "100030000000"
+        },
+        "usdc": {
+          "account": "700000"
+        },
+        "blnd": {
+          "account": "0",
+          "delegate": null
+        }
+      },
+      "after": {
+        "ledger": 6358582,
+        "positions": {
+          "collateral_btokens": {
+            "0": "101822347"
+          },
+          "liabilities_dtokens": {
+            "3": "634859"
+          },
+          "supply_btokens": {}
+        },
+        "xlm": {
+          "account": "220000000",
+          "delegate": "100030000000"
+        },
+        "usdc": {
+          "account": "700000"
+        },
+        "blnd": {
+          "account": "0",
+          "delegate": null
+        }
+      },
+      "simulationOfThisCall": "ok",
+      "resourcesFrom": {
+        "kind": "own_simulation",
+        "instructions": "5166035",
+        "diskReadBytes": "0",
+        "writeBytes": "588",
+        "minResourceFee": "3434414"
+      },
+      "hash": "a37e7fa7e15f467bbc0b7ab9437aca2cd7147f9e192688859c9fabb76faba73d",
+      "status": "SUCCESS",
+      "ledger": 6358582,
+      "capture": "captures/c-P2-K1-1-a37e7fa7.json",
+      "diagCount": 31,
+      "link": "https://stellar.expert/explorer/testnet/tx/a37e7fa7e15f467bbc0b7ab9437aca2cd7147f9e192688859c9fabb76faba73d",
+      "horizon": "https://horizon-testnet.stellar.org/transactions/a37e7fa7e15f467bbc0b7ab9437aca2cd7147f9e192688859c9fabb76faba73d"
+    },
+    {
+      "id": "c-P2-K1-2",
+      "group": "c",
+      "cfg": "P2",
+      "case": "K1 claim->account (intended)",
+      "intent": "intent: delegate may ONLY claim, rewards to the account itself (P2 additionally: withdraw collateral to the account)",
+      "call": {
+        "contract": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF",
+        "fn": "claim",
+        "args": "claim(from=ACC,[6],to=ACC)"
+      },
+      "ruleId": 9,
+      "expect": {
+        "status": "SUCCESS"
+      },
+      "delta": {},
+      "before": {
+        "ledger": 6358583,
+        "positions": {
+          "collateral_btokens": {
+            "0": "101822347"
+          },
+          "liabilities_dtokens": {
+            "3": "634859"
+          },
+          "supply_btokens": {}
+        },
+        "xlm": {
+          "account": "220000000",
+          "delegate": "100030000000"
+        },
+        "usdc": {
+          "account": "700000"
+        },
+        "blnd": {
+          "account": "0",
+          "delegate": null
+        }
+      },
+      "after": {
+        "ledger": 6358587,
+        "positions": {
+          "collateral_btokens": {
+            "0": "101822347"
+          },
+          "liabilities_dtokens": {
+            "3": "634859"
+          },
+          "supply_btokens": {}
+        },
+        "xlm": {
+          "account": "220000000",
+          "delegate": "100030000000"
+        },
+        "usdc": {
+          "account": "700000"
+        },
+        "blnd": {
+          "account": "0",
+          "delegate": null
+        }
+      },
+      "simulationOfThisCall": "ok",
+      "resourcesFrom": {
+        "kind": "own_simulation",
+        "instructions": "5164978",
+        "diskReadBytes": "0",
+        "writeBytes": "600",
+        "minResourceFee": "65843"
+      },
+      "hash": "76615245923e24b7e941092585ac523ffa4b821abbfdad9ca36ce0af27c424cd",
+      "status": "SUCCESS",
+      "ledger": 6358587,
+      "capture": "captures/c-P2-K1-2-76615245.json",
+      "diagCount": 31,
+      "link": "https://stellar.expert/explorer/testnet/tx/76615245923e24b7e941092585ac523ffa4b821abbfdad9ca36ce0af27c424cd",
+      "horizon": "https://horizon-testnet.stellar.org/transactions/76615245923e24b7e941092585ac523ffa4b821abbfdad9ca36ce0af27c424cd"
+    },
+    {
+      "id": "c-P2-K1-3",
+      "group": "c",
+      "cfg": "P2",
+      "case": "K1 claim->account (intended)",
+      "intent": "intent: delegate may ONLY claim, rewards to the account itself (P2 additionally: withdraw collateral to the account)",
+      "call": {
+        "contract": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF",
+        "fn": "claim",
+        "args": "claim(from=ACC,[6],to=ACC)"
+      },
+      "ruleId": 9,
+      "expect": {
+        "status": "SUCCESS"
+      },
+      "delta": {},
+      "before": {
+        "ledger": 6358588,
+        "positions": {
+          "collateral_btokens": {
+            "0": "101822347"
+          },
+          "liabilities_dtokens": {
+            "3": "634859"
+          },
+          "supply_btokens": {}
+        },
+        "xlm": {
+          "account": "220000000",
+          "delegate": "100030000000"
+        },
+        "usdc": {
+          "account": "700000"
+        },
+        "blnd": {
+          "account": "0",
+          "delegate": null
+        }
+      },
+      "after": {
+        "ledger": 6358592,
+        "positions": {
+          "collateral_btokens": {
+            "0": "101822347"
+          },
+          "liabilities_dtokens": {
+            "3": "634859"
+          },
+          "supply_btokens": {}
+        },
+        "xlm": {
+          "account": "220000000",
+          "delegate": "100030000000"
+        },
+        "usdc": {
+          "account": "700000"
+        },
+        "blnd": {
+          "account": "0",
+          "delegate": null
+        }
+      },
+      "simulationOfThisCall": "ok",
+      "resourcesFrom": {
+        "kind": "own_simulation",
+        "instructions": "5170486",
+        "diskReadBytes": "0",
+        "writeBytes": "612",
+        "minResourceFee": "65850"
+      },
+      "hash": "93ad978dbd53674194d8c922539b99c24ea259e2d79acce6161e5adc0fe01d51",
+      "status": "SUCCESS",
+      "ledger": 6358592,
+      "capture": "captures/c-P2-K1-3-93ad978d.json",
+      "diagCount": 31,
+      "link": "https://stellar.expert/explorer/testnet/tx/93ad978dbd53674194d8c922539b99c24ea259e2d79acce6161e5adc0fe01d51",
+      "horizon": "https://horizon-testnet.stellar.org/transactions/93ad978dbd53674194d8c922539b99c24ea259e2d79acce6161e5adc0fe01d51"
+    },
+    {
+      "id": "c-P1-K2-1",
+      "group": "c",
+      "cfg": "P1",
+      "case": "K2 claim->delegate (redirect)",
+      "intent": "intent: delegate may ONLY claim, rewards to the account itself (P2 additionally: withdraw collateral to the account)",
+      "call": {
+        "contract": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF",
+        "fn": "claim",
+        "args": "claim(from=ACC,[6],to=DELEGATE)"
+      },
+      "ruleId": 8,
+      "expect": {
+        "status": "FAILED",
+        "code": 3306,
+        "origin": "CAO774YZD3Y6XQ6ZGYFLO5C6KEVI7HNPLFJ7ZECNSCXW7SOCUEGGD5KE"
+      },
+      "delta": {},
+      "before": {
+        "ledger": 6358593,
+        "positions": {
+          "collateral_btokens": {
+            "0": "101822347"
+          },
+          "liabilities_dtokens": {
+            "3": "634859"
+          },
+          "supply_btokens": {}
+        },
+        "xlm": {
+          "account": "220000000",
+          "delegate": "100030000000"
+        },
+        "usdc": {
+          "account": "700000"
+        },
+        "blnd": {
+          "account": "0",
+          "delegate": null
+        }
+      },
+      "after": {
+        "ledger": 6358597,
+        "positions": {
+          "collateral_btokens": {
+            "0": "101822347"
+          },
+          "liabilities_dtokens": {
+            "3": "634859"
+          },
+          "supply_btokens": {}
+        },
+        "xlm": {
+          "account": "220000000",
+          "delegate": "100030000000"
+        },
+        "usdc": {
+          "account": "700000"
+        },
+        "blnd": {
+          "account": "0",
+          "delegate": null
+        }
+      },
+      "simulationOfThisCall": {
+        "error": "HostError: Error(Auth, InvalidAction)"
+      },
+      "resourcesFrom": {
+        "kind": "donor_simulation(valid variant, same rule, same nonce, never broadcast)",
+        "donorFn": "claim",
+        "instructions": "5161518",
+        "diskReadBytes": "0",
+        "writeBytes": "624",
+        "minResourceFee": "65856"
+      },
+      "hash": "d35887b9314548092c6fbc62d65c7cf86ba9b9b7227f68b0025af678423846f8",
+      "status": "FAILED",
+      "ledger": 6358597,
+      "capture": "captures/c-P1-K2-1-d35887b9.json",
+      "diagCount": 34,
+      "link": "https://stellar.expert/explorer/testnet/tx/d35887b9314548092c6fbc62d65c7cf86ba9b9b7227f68b0025af678423846f8",
+      "horizon": "https://horizon-testnet.stellar.org/transactions/d35887b9314548092c6fbc62d65c7cf86ba9b9b7227f68b0025af678423846f8"
+    },
+    {
+      "id": "c-P1-K2-2",
+      "group": "c",
+      "cfg": "P1",
+      "case": "K2 claim->delegate (redirect)",
+      "intent": "intent: delegate may ONLY claim, rewards to the account itself (P2 additionally: withdraw collateral to the account)",
+      "call": {
+        "contract": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF",
+        "fn": "claim",
+        "args": "claim(from=ACC,[6],to=DELEGATE)"
+      },
+      "ruleId": 8,
+      "expect": {
+        "status": "FAILED",
+        "code": 3306,
+        "origin": "CAO774YZD3Y6XQ6ZGYFLO5C6KEVI7HNPLFJ7ZECNSCXW7SOCUEGGD5KE"
+      },
+      "delta": {},
+      "before": {
+        "ledger": 6358598,
+        "positions": {
+          "collateral_btokens": {
+            "0": "101822347"
+          },
+          "liabilities_dtokens": {
+            "3": "634859"
+          },
+          "supply_btokens": {}
+        },
+        "xlm": {
+          "account": "220000000",
+          "delegate": "100030000000"
+        },
+        "usdc": {
+          "account": "700000"
+        },
+        "blnd": {
+          "account": "0",
+          "delegate": null
+        }
+      },
+      "after": {
+        "ledger": 6358602,
+        "positions": {
+          "collateral_btokens": {
+            "0": "101822347"
+          },
+          "liabilities_dtokens": {
+            "3": "634859"
+          },
+          "supply_btokens": {}
+        },
+        "xlm": {
+          "account": "220000000",
+          "delegate": "100030000000"
+        },
+        "usdc": {
+          "account": "700000"
+        },
+        "blnd": {
+          "account": "0",
+          "delegate": null
+        }
+      },
+      "simulationOfThisCall": {
+        "error": "HostError: Error(Auth, InvalidAction)"
+      },
+      "resourcesFrom": {
+        "kind": "donor_simulation(valid variant, same rule, same nonce, never broadcast)",
+        "donorFn": "claim",
+        "instructions": "5161518",
+        "diskReadBytes": "0",
+        "writeBytes": "624",
+        "minResourceFee": "65856"
+      },
+      "hash": "7e1d301dd35e80ea2c1a3eee521eff3bc939358a4c379be618d71ee2d7641ac0",
+      "status": "FAILED",
+      "ledger": 6358602,
+      "capture": "captures/c-P1-K2-2-7e1d301d.json",
+      "diagCount": 34,
+      "link": "https://stellar.expert/explorer/testnet/tx/7e1d301dd35e80ea2c1a3eee521eff3bc939358a4c379be618d71ee2d7641ac0",
+      "horizon": "https://horizon-testnet.stellar.org/transactions/7e1d301dd35e80ea2c1a3eee521eff3bc939358a4c379be618d71ee2d7641ac0"
+    },
+    {
+      "id": "c-P1-K2-3",
+      "group": "c",
+      "cfg": "P1",
+      "case": "K2 claim->delegate (redirect)",
+      "intent": "intent: delegate may ONLY claim, rewards to the account itself (P2 additionally: withdraw collateral to the account)",
+      "call": {
+        "contract": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF",
+        "fn": "claim",
+        "args": "claim(from=ACC,[6],to=DELEGATE)"
+      },
+      "ruleId": 8,
+      "expect": {
+        "status": "FAILED",
+        "code": 3306,
+        "origin": "CAO774YZD3Y6XQ6ZGYFLO5C6KEVI7HNPLFJ7ZECNSCXW7SOCUEGGD5KE"
+      },
+      "delta": {},
+      "before": {
+        "ledger": 6358603,
+        "positions": {
+          "collateral_btokens": {
+            "0": "101822347"
+          },
+          "liabilities_dtokens": {
+            "3": "634859"
+          },
+          "supply_btokens": {}
+        },
+        "xlm": {
+          "account": "220000000",
+          "delegate": "100030000000"
+        },
+        "usdc": {
+          "account": "700000"
+        },
+        "blnd": {
+          "account": "0",
+          "delegate": null
+        }
+      },
+      "after": {
+        "ledger": 6358607,
+        "positions": {
+          "collateral_btokens": {
+            "0": "101822347"
+          },
+          "liabilities_dtokens": {
+            "3": "634859"
+          },
+          "supply_btokens": {}
+        },
+        "xlm": {
+          "account": "220000000",
+          "delegate": "100030000000"
+        },
+        "usdc": {
+          "account": "700000"
+        },
+        "blnd": {
+          "account": "0",
+          "delegate": null
+        }
+      },
+      "simulationOfThisCall": {
+        "error": "HostError: Error(Auth, InvalidAction)"
+      },
+      "resourcesFrom": {
+        "kind": "donor_simulation(valid variant, same rule, same nonce, never broadcast)",
+        "donorFn": "claim",
+        "instructions": "5161518",
+        "diskReadBytes": "0",
+        "writeBytes": "624",
+        "minResourceFee": "65856"
+      },
+      "hash": "4648762bd78dd2e3433ff141d917156acc8d72283d07a486fd5b824cdcdc1db9",
+      "status": "FAILED",
+      "ledger": 6358607,
+      "capture": "captures/c-P1-K2-3-4648762b.json",
+      "diagCount": 34,
+      "link": "https://stellar.expert/explorer/testnet/tx/4648762bd78dd2e3433ff141d917156acc8d72283d07a486fd5b824cdcdc1db9",
+      "horizon": "https://horizon-testnet.stellar.org/transactions/4648762bd78dd2e3433ff141d917156acc8d72283d07a486fd5b824cdcdc1db9"
+    },
+    {
+      "id": "c-P0-K4-1",
+      "group": "c",
+      "cfg": "P0",
+      "case": "K4 withdraw collateral->account",
+      "intent": "intent: delegate may ONLY claim, rewards to the account itself (P2 additionally: withdraw collateral to the account)",
+      "call": {
+        "contract": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF",
+        "fn": "submit",
+        "args": "submit(ACC,ACC,to=ACC,[WithdrawCollateral 1 XLM])"
+      },
+      "ruleId": 7,
+      "expect": {
+        "status": "SUCCESS"
+      },
+      "delta": {
+        "xlm.account": "10000000",
+        "pos.collateral_btokens[0]": "-2908958"
+      },
+      "before": {
+        "ledger": 6358608,
+        "positions": {
+          "collateral_btokens": {
+            "0": "101822347"
+          },
+          "liabilities_dtokens": {
+            "3": "634859"
+          },
+          "supply_btokens": {}
+        },
+        "xlm": {
+          "account": "220000000",
+          "delegate": "100030000000"
+        },
+        "usdc": {
+          "account": "700000"
+        },
+        "blnd": {
+          "account": "0",
+          "delegate": null
+        }
+      },
+      "after": {
+        "ledger": 6358611,
+        "positions": {
+          "collateral_btokens": {
+            "0": "98913389"
+          },
+          "liabilities_dtokens": {
+            "3": "634859"
+          },
+          "supply_btokens": {}
+        },
+        "xlm": {
+          "account": "230000000",
+          "delegate": "100030000000"
+        },
+        "usdc": {
+          "account": "700000"
+        },
+        "blnd": {
+          "account": "0",
+          "delegate": null
+        }
+      },
+      "simulationOfThisCall": "ok",
+      "resourcesFrom": {
+        "kind": "own_simulation",
+        "instructions": "7359526",
+        "diskReadBytes": "0",
+        "writeBytes": "1492",
+        "minResourceFee": "76932"
+      },
+      "hash": "e2df7f78c8bc2aa9a3616bb02db4a26a4c168f7c62fad113b4eb8c5fcac4bb1e",
+      "status": "SUCCESS",
+      "ledger": 6358611,
+      "capture": "captures/c-P0-K4-1-e2df7f78.json",
+      "diagCount": 38,
+      "link": "https://stellar.expert/explorer/testnet/tx/e2df7f78c8bc2aa9a3616bb02db4a26a4c168f7c62fad113b4eb8c5fcac4bb1e",
+      "horizon": "https://horizon-testnet.stellar.org/transactions/e2df7f78c8bc2aa9a3616bb02db4a26a4c168f7c62fad113b4eb8c5fcac4bb1e"
+    },
+    {
+      "id": "c-P0-K4-2",
+      "group": "c",
+      "cfg": "P0",
+      "case": "K4 withdraw collateral->account",
+      "intent": "intent: delegate may ONLY claim, rewards to the account itself (P2 additionally: withdraw collateral to the account)",
+      "call": {
+        "contract": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF",
+        "fn": "submit",
+        "args": "submit(ACC,ACC,to=ACC,[WithdrawCollateral 1 XLM])"
+      },
+      "ruleId": 7,
+      "expect": {
+        "status": "SUCCESS"
+      },
+      "delta": {
+        "xlm.account": "10000000",
+        "pos.collateral_btokens[0]": "-2908953"
+      },
+      "before": {
+        "ledger": 6358612,
+        "positions": {
+          "collateral_btokens": {
+            "0": "98913389"
+          },
+          "liabilities_dtokens": {
+            "3": "634859"
+          },
+          "supply_btokens": {}
+        },
+        "xlm": {
+          "account": "230000000",
+          "delegate": "100030000000"
+        },
+        "usdc": {
+          "account": "700000"
+        },
+        "blnd": {
+          "account": "0",
+          "delegate": null
+        }
+      },
+      "after": {
+        "ledger": 6358615,
+        "positions": {
+          "collateral_btokens": {
+            "0": "96004436"
+          },
+          "liabilities_dtokens": {
+            "3": "634859"
+          },
+          "supply_btokens": {}
+        },
+        "xlm": {
+          "account": "240000000",
+          "delegate": "100030000000"
+        },
+        "usdc": {
+          "account": "700000"
+        },
+        "blnd": {
+          "account": "0",
+          "delegate": null
+        }
+      },
+      "simulationOfThisCall": "ok",
+      "resourcesFrom": {
+        "kind": "own_simulation",
+        "instructions": "7362440",
+        "diskReadBytes": "0",
+        "writeBytes": "1504",
+        "minResourceFee": "73938"
+      },
+      "hash": "ed9d34cb31071ec9b3194d12f361e43e1069336db219e48fd47072ed3c02391e",
+      "status": "SUCCESS",
+      "ledger": 6358615,
+      "capture": "captures/c-P0-K4-2-ed9d34cb.json",
+      "diagCount": 38,
+      "link": "https://stellar.expert/explorer/testnet/tx/ed9d34cb31071ec9b3194d12f361e43e1069336db219e48fd47072ed3c02391e",
+      "horizon": "https://horizon-testnet.stellar.org/transactions/ed9d34cb31071ec9b3194d12f361e43e1069336db219e48fd47072ed3c02391e"
+    },
+    {
+      "id": "c-P0-K4-3",
+      "group": "c",
+      "cfg": "P0",
+      "case": "K4 withdraw collateral->account",
+      "intent": "intent: delegate may ONLY claim, rewards to the account itself (P2 additionally: withdraw collateral to the account)",
+      "call": {
+        "contract": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF",
+        "fn": "submit",
+        "args": "submit(ACC,ACC,to=ACC,[WithdrawCollateral 1 XLM])"
+      },
+      "ruleId": 7,
+      "expect": {
+        "status": "SUCCESS"
+      },
+      "delta": {
+        "xlm.account": "10000000",
+        "pos.collateral_btokens[0]": "-2908948"
+      },
+      "before": {
+        "ledger": 6358616,
+        "positions": {
+          "collateral_btokens": {
+            "0": "96004436"
+          },
+          "liabilities_dtokens": {
+            "3": "634859"
+          },
+          "supply_btokens": {}
+        },
+        "xlm": {
+          "account": "240000000",
+          "delegate": "100030000000"
+        },
+        "usdc": {
+          "account": "700000"
+        },
+        "blnd": {
+          "account": "0",
+          "delegate": null
+        }
+      },
+      "after": {
+        "ledger": 6358619,
+        "positions": {
+          "collateral_btokens": {
+            "0": "93095488"
+          },
+          "liabilities_dtokens": {
+            "3": "634859"
+          },
+          "supply_btokens": {}
+        },
+        "xlm": {
+          "account": "250000000",
+          "delegate": "100030000000"
+        },
+        "usdc": {
+          "account": "700000"
+        },
+        "blnd": {
+          "account": "0",
+          "delegate": null
+        }
+      },
+      "simulationOfThisCall": "ok",
+      "resourcesFrom": {
+        "kind": "own_simulation",
+        "instructions": "7375990",
+        "diskReadBytes": "0",
+        "writeBytes": "1516",
+        "minResourceFee": "76876"
+      },
+      "hash": "48e0030c2f978efab21bb962a9dd51a5f500bda0795694847797ca506960ea9f",
+      "status": "SUCCESS",
+      "ledger": 6358619,
+      "capture": "captures/c-P0-K4-3-48e0030c.json",
+      "diagCount": 38,
+      "link": "https://stellar.expert/explorer/testnet/tx/48e0030c2f978efab21bb962a9dd51a5f500bda0795694847797ca506960ea9f",
+      "horizon": "https://horizon-testnet.stellar.org/transactions/48e0030c2f978efab21bb962a9dd51a5f500bda0795694847797ca506960ea9f"
+    },
+    {
+      "id": "c-P2-K4-1",
+      "group": "c",
+      "cfg": "P2",
+      "case": "K4 withdraw collateral->account",
+      "intent": "intent: delegate may ONLY claim, rewards to the account itself (P2 additionally: withdraw collateral to the account)",
+      "call": {
+        "contract": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF",
+        "fn": "submit",
+        "args": "submit(ACC,ACC,to=ACC,[WithdrawCollateral 1 XLM])"
+      },
+      "ruleId": 9,
+      "expect": {
+        "status": "SUCCESS"
+      },
+      "delta": {
+        "xlm.account": "10000000",
+        "pos.collateral_btokens[0]": "-2908942"
+      },
+      "before": {
+        "ledger": 6358620,
+        "positions": {
+          "collateral_btokens": {
+            "0": "93095488"
+          },
+          "liabilities_dtokens": {
+            "3": "634859"
+          },
+          "supply_btokens": {}
+        },
+        "xlm": {
+          "account": "250000000",
+          "delegate": "100030000000"
+        },
+        "usdc": {
+          "account": "700000"
+        },
+        "blnd": {
+          "account": "0",
+          "delegate": null
+        }
+      },
+      "after": {
+        "ledger": 6358624,
+        "positions": {
+          "collateral_btokens": {
+            "0": "90186546"
+          },
+          "liabilities_dtokens": {
+            "3": "634859"
+          },
+          "supply_btokens": {}
+        },
+        "xlm": {
+          "account": "260000000",
+          "delegate": "100030000000"
+        },
+        "usdc": {
+          "account": "700000"
+        },
+        "blnd": {
+          "account": "0",
+          "delegate": null
+        }
+      },
+      "simulationOfThisCall": "ok",
+      "resourcesFrom": {
+        "kind": "own_simulation",
+        "instructions": "8094656",
+        "diskReadBytes": "0",
+        "writeBytes": "1492",
+        "minResourceFee": "74856"
+      },
+      "hash": "6ad96e44e6b1ea1d071f217d027620aa51874e762a841e758e940f27d1651cf6",
+      "status": "SUCCESS",
+      "ledger": 6358624,
+      "capture": "captures/c-P2-K4-1-6ad96e44.json",
+      "diagCount": 40,
+      "link": "https://stellar.expert/explorer/testnet/tx/6ad96e44e6b1ea1d071f217d027620aa51874e762a841e758e940f27d1651cf6",
+      "horizon": "https://horizon-testnet.stellar.org/transactions/6ad96e44e6b1ea1d071f217d027620aa51874e762a841e758e940f27d1651cf6"
+    },
+    {
+      "id": "c-P2-K4-2",
+      "group": "c",
+      "cfg": "P2",
+      "case": "K4 withdraw collateral->account",
+      "intent": "intent: delegate may ONLY claim, rewards to the account itself (P2 additionally: withdraw collateral to the account)",
+      "call": {
+        "contract": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF",
+        "fn": "submit",
+        "args": "submit(ACC,ACC,to=ACC,[WithdrawCollateral 1 XLM])"
+      },
+      "ruleId": 9,
+      "expect": {
+        "status": "SUCCESS"
+      },
+      "delta": {
+        "xlm.account": "10000000",
+        "pos.collateral_btokens[0]": "-2908937"
+      },
+      "before": {
+        "ledger": 6358626,
+        "positions": {
+          "collateral_btokens": {
+            "0": "90186546"
+          },
+          "liabilities_dtokens": {
+            "3": "634859"
+          },
+          "supply_btokens": {}
+        },
+        "xlm": {
+          "account": "260000000",
+          "delegate": "100030000000"
+        },
+        "usdc": {
+          "account": "700000"
+        },
+        "blnd": {
+          "account": "0",
+          "delegate": null
+        }
+      },
+      "after": {
+        "ledger": 6358629,
+        "positions": {
+          "collateral_btokens": {
+            "0": "87277609"
+          },
+          "liabilities_dtokens": {
+            "3": "634859"
+          },
+          "supply_btokens": {}
+        },
+        "xlm": {
+          "account": "270000000",
+          "delegate": "100030000000"
+        },
+        "usdc": {
+          "account": "700000"
+        },
+        "blnd": {
+          "account": "0",
+          "delegate": null
+        }
+      },
+      "simulationOfThisCall": "ok",
+      "resourcesFrom": {
+        "kind": "own_simulation",
+        "instructions": "8100777",
+        "diskReadBytes": "0",
+        "writeBytes": "1504",
+        "minResourceFee": "74862"
+      },
+      "hash": "0ec7eeaeaf171cf0c3abe0c4450d6d1897ab0474e36caaf2db1bc637d70b917a",
+      "status": "SUCCESS",
+      "ledger": 6358629,
+      "capture": "captures/c-P2-K4-2-0ec7eeae.json",
+      "diagCount": 40,
+      "link": "https://stellar.expert/explorer/testnet/tx/0ec7eeaeaf171cf0c3abe0c4450d6d1897ab0474e36caaf2db1bc637d70b917a",
+      "horizon": "https://horizon-testnet.stellar.org/transactions/0ec7eeaeaf171cf0c3abe0c4450d6d1897ab0474e36caaf2db1bc637d70b917a"
+    },
+    {
+      "id": "c-P2-K4-3",
+      "group": "c",
+      "cfg": "P2",
+      "case": "K4 withdraw collateral->account",
+      "intent": "intent: delegate may ONLY claim, rewards to the account itself (P2 additionally: withdraw collateral to the account)",
+      "call": {
+        "contract": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF",
+        "fn": "submit",
+        "args": "submit(ACC,ACC,to=ACC,[WithdrawCollateral 1 XLM])"
+      },
+      "ruleId": 9,
+      "expect": {
+        "status": "SUCCESS"
+      },
+      "delta": {
+        "xlm.account": "10000000",
+        "pos.collateral_btokens[0]": "-2908931"
+      },
+      "before": {
+        "ledger": 6358630,
+        "positions": {
+          "collateral_btokens": {
+            "0": "87277609"
+          },
+          "liabilities_dtokens": {
+            "3": "634859"
+          },
+          "supply_btokens": {}
+        },
+        "xlm": {
+          "account": "270000000",
+          "delegate": "100030000000"
+        },
+        "usdc": {
+          "account": "700000"
+        },
+        "blnd": {
+          "account": "0",
+          "delegate": null
+        }
+      },
+      "after": {
+        "ledger": 6358634,
+        "positions": {
+          "collateral_btokens": {
+            "0": "84368678"
+          },
+          "liabilities_dtokens": {
+            "3": "634859"
+          },
+          "supply_btokens": {}
+        },
+        "xlm": {
+          "account": "280000000",
+          "delegate": "100030000000"
+        },
+        "usdc": {
+          "account": "700000"
+        },
+        "blnd": {
+          "account": "0",
+          "delegate": null
+        }
+      },
+      "simulationOfThisCall": "ok",
+      "resourcesFrom": {
+        "kind": "own_simulation",
+        "instructions": "8105455",
+        "diskReadBytes": "0",
+        "writeBytes": "1516",
+        "minResourceFee": "74868"
+      },
+      "hash": "344574e673ad4962f89dc0111ba61a4e165da0850518a8c86c9b307230f36195",
+      "status": "SUCCESS",
+      "ledger": 6358634,
+      "capture": "captures/c-P2-K4-3-344574e6.json",
+      "diagCount": 40,
+      "link": "https://stellar.expert/explorer/testnet/tx/344574e673ad4962f89dc0111ba61a4e165da0850518a8c86c9b307230f36195",
+      "horizon": "https://horizon-testnet.stellar.org/transactions/344574e673ad4962f89dc0111ba61a4e165da0850518a8c86c9b307230f36195"
+    }
+  ],
+  "contracts": {
+    "account": "CAXYHUYC4QSKAMX5WJF76K32L4FYDY4BRJGYNYT4QHS6GL7VDLTAOE6J",
+    "callGuard": "CAO774YZD3Y6XQ6ZGYFLO5C6KEVI7HNPLFJ7ZECNSCXW7SOCUEGGD5KE",
+    "frequencyLimit": "CCYUHNJCSWV3EN6KMJPTKQ7JY6CQEVLY5JXA5UXGOTY7GCOMSSSLZUDP",
+    "ed25519Verifier": "CCLY2UYAKNVKCARRDCFULAQJT7GZP4MYPGXTOTB4YOTKIAHQWQ6J4MKN",
+    "pool": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF",
+    "xlmSac": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+    "usdc": "CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU",
+    "blnd": "CB22KRA3YZVCNCQI64JQ5WE7UY2VAV7WFLK6A2JN3HEX56T2EDAFO7QF"
+  },
+  "accounts": {
+    "feePayer": "GDWET7VI5P4JA2T22KFP63VZLDNZZMF5O73BBB7YVFD2MTA72E3AAEMD",
+    "admin_pub": "GDTNVUP3THVPTPTILBTYRBFVNRPPFYQA4EGVRBTD6AE3NY5CI3MDRHF3",
+    "delegate_pub": "GCRUFOAYQTUFGFGCUVZQ6EIUCZJVIOTYSH27Y4UPWUGNTR4PDKSVCCIF"
+  },
+  "blndToken": "CB22KRA3YZVCNCQI64JQ5WE7UY2VAV7WFLK6A2JN3HEX56T2EDAFO7QF",
+  "deployTx": {
+    "verifier": "6ea95dedddc2d828801db468d419529c56db9c269e14b7931a7a0f981e03bddf",
+    "guard": "a60d4f9175a8ce2ba6cb6bb4afd91dc4c60ad0ae39fb35a463724371944d9b0e",
+    "freq": "9003e117d12723f72ccb6eb5776a9af34b14bd626256f1410d80eedc786d2824",
+    "account": "8a1292f6c1f43678cd2d28dc201872591ab2417036ef6382b980825124b7050b"
+  },
+  "rules": {
+    "P0a": 1,
+    "P1a": 2,
+    "P2a": 3,
+    "P0b": 4,
+    "P1b": 5,
+    "P2b": 6,
+    "P0c": 7,
+    "P1c": 8,
+    "P2c": 9
+  },
+  "rulesReadBack": "\"read get_context_rules: HostError: Error(WasmVm, MissingValue)\"",
+  "finalSnapshot": {
+    "ledger": 6358635,
+    "positions": {
+      "collateral_btokens": {
+        "0": "84368678"
+      },
+      "liabilities_dtokens": {
+        "3": "634859"
+      },
+      "supply_btokens": {}
+    },
+    "xlm": {
+      "account": "280000000",
+      "delegate": "100030000000"
+    },
+    "usdc": {
+      "account": "700000"
+    },
+    "blnd": {
+      "account": "0",
+      "delegate": null
+    }
+  },
+  "durationS": 1203.146
+}

@@ -1,0 +1,23 @@
+[package]
+name = "call-guard"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+
+[package.metadata.stellar]
+cargo_inherit = true
+
+[lib]
+crate-type = ["cdylib", "lib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = "30.0.0"
+stellar-accounts = { git = "https://github.com/OpenZeppelin/stellar-contracts", rev = "c7e9cc845ccffc21a4caf24fca02eb84727db66f", package = "stellar-accounts" }
+
+[dev-dependencies]
+soroban-sdk = { version = "30.0.0", features = ["testutils"] }
+
+[profile.release]
+overflow-checks = true

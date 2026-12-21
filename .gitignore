@@ -4,8 +4,10 @@ state.json
 .env.*
 node_modules/
 target/
+.cargo-home/
 __pycache__/
 *.pyc
 report/out/
 verify-report.json
 .DS_Store
+contracts/call_guard/test_snapshots/

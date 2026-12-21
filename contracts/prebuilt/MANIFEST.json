@@ -6,5 +6,12 @@
     "v080/multisig_spending_limit_policy_example.wasm": "96b51fd0c67c146c526f607a6b84b37417be25efb2d19fc000caf26e4b0195f5",
     "v080/spike_account.wasm": "4997012a4008c22034feece77ced1b40cda7cb6be240c8f42916a5998a4380bf",
     "v080/spike_noop.wasm": "806e07140f43a178b2d35cdce7b8d1913595eed1346af355f6da64c831961e6b"
+  },
+  "call_guard": {
+    "path": "../call_guard/out/call_guard.wasm",
+    "sha256": "865381d517bf310dbd094ce8ac328bbde8ce8d9f80557033eaa257cd0eb7faa7",
+    "source_commit": "5d26e7efbf11d3a7aa33d502752e45adfc2b8b51",
+    "oz_rev": "c7e9cc845ccffc21a4caf24fca02eb84727db66f",
+    "date": "2026-12-21"
   }
 }

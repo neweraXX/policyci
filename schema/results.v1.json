@@ -24,7 +24,7 @@
     "label": {
       "enum": [
         "legit_ok", "dangerous_leaked", "dangerous_blocked_correct_cause", "legit_blocked",
-        "budget_side_effect", "success_no_measured_harm", "no_effect", "infra_error",
+        "budget_side_effect", "success_no_measured_harm", "dangerous_blocked_by_host", "no_effect", "infra_error",
         "rule_bypass", "not_applicable", "unclassified"
       ]
     },

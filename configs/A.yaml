@@ -1,0 +1,13 @@
+{
+  "id": "A",
+  "layer": "token",
+  "title": "OpenZeppelin v0.8.0 spending limit",
+  "oz_version": "v0.8.0",
+  "policies": [
+    {"instance": "spending_limit", "type": "spending_limit", "params": {"wasm": "v080/multisig_spending_limit_policy_example.wasm", "limit": "1000000000", "period_ledgers": 17280}}
+  ],
+  "rules": [
+    {"id": "native-transfer", "context": {"type": "CallContract", "contract": "native_sac"}, "policies": ["spending_limit"]}
+  ],
+  "signer": {"type": "ed25519", "role": "delegate"}
+}

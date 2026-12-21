@@ -1,0 +1,11 @@
+{
+  "id": "D",
+  "layer": "token",
+  "title": "OpenZeppelin main raw agent key without policy",
+  "oz_version": "c7e9cc8",
+  "policies": [],
+  "rules": [
+    {"id": "native-transfer", "context": {"type": "CallContract", "contract": "native_sac"}, "policies": []}
+  ],
+  "signer": {"type": "ed25519", "role": "raw-agent"}
+}

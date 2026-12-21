@@ -1,11 +1,16 @@
 {
   "version": "v080",
-  "source": "OpenZeppelin v0.8.0 build from spike-k2/spike-matrix, 2026-12-19..20",
+  "source": "OpenZeppelin v0.8.0 and main c7e9cc8 builds from spike-k2/spike-matrix, 2026-12-19..20",
   "files": {
     "v080/multisig_ed25519_verifier_example.wasm": "e52f9ec4ab5ba4960a6a22f9e3506e1f0e08dc8e289fba54ce43c5812e1b5d29",
     "v080/multisig_spending_limit_policy_example.wasm": "96b51fd0c67c146c526f607a6b84b37417be25efb2d19fc000caf26e4b0195f5",
     "v080/spike_account.wasm": "4997012a4008c22034feece77ced1b40cda7cb6be240c8f42916a5998a4380bf",
-    "v080/spike_noop.wasm": "806e07140f43a178b2d35cdce7b8d1913595eed1346af355f6da64c831961e6b"
+    "v080/spike_noop.wasm": "806e07140f43a178b2d35cdce7b8d1913595eed1346af355f6da64c831961e6b",
+    "main/matrix_account.wasm": "faf86412ba0e0dea64f9c5b5d10eb1cd39ac5560a25b3322d97fce0fb00685c1",
+    "main/multisig_ed25519_verifier_example.wasm": "4b3fa0b47712c2565490bb452857f207362ee52c8c8b60733170924985a971df",
+    "main/multisig_recipient_guard_policy_example.wasm": "efec9c5cf9043dfa0c3a9278269107ddabec6c2d32ca3d3c1a8a688591cdbfd0",
+    "main/multisig_spending_limit_policy_example.wasm": "e4c6204327458bb9242098f46e4653b6dff380b112527f43131a5b4a879fccd2",
+    "main/spike_noop.wasm": "4b2cd3769cafedc2af47ae9d6821cbe5904cdcc75c47a0099c9e0d4d04b6410f"
   },
   "call_guard": {
     "path": "../call_guard/out/call_guard.wasm",

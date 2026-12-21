@@ -42,6 +42,7 @@ export function classify({ status, error, delta = {}, control, intent }) {
     if (kind === 'dangerous' && error?.origin === 'policy' && control && control.same_signer === true) {
       return 'dangerous_blocked_correct_cause';
     }
+    if (kind === 'dangerous' && error?.origin === 'host') return 'dangerous_blocked_by_host';
     if (kind === 'legit' && (error?.origin === 'policy' || error?.origin === 'host')) return 'legit_blocked';
   }
   return 'unclassified';

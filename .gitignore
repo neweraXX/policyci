@@ -7,4 +7,5 @@ target/
 __pycache__/
 *.pyc
 report/out/
+verify-report.json
 .DS_Store

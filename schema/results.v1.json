@@ -59,6 +59,13 @@
             "status": { "enum": ["SUCCESS", "FAILED", "UNKNOWN", "PENDING"] },
             "hash": { "oneOf": [{ "$ref": "urn:policyci:schema:common.v1#/$defs/hash" }, { "type": "null" }] },
             "ledger": { "type": ["integer", "null"], "minimum": 1 },
+            "envelope_xdr": { "type": ["string", "null"], "minLength": 1, "description": "base64 TransactionEnvelope used to recompute the hash" },
+            "policy_contracts": {
+              "type": "array",
+              "items": { "type": "string", "minLength": 1 },
+              "uniqueItems": true,
+              "description": "policy contract addresses installed in this config; origin=policy is valid only for these addresses"
+            },
             "error": {
               "type": "object",
               "additionalProperties": false,
@@ -76,6 +83,7 @@
               "properties": {
                 "rpc_events_b64": { "type": ["array", "null"], "items": { "type": "string", "minLength": 1 } },
                 "result_meta_xdr": { "type": ["string", "null"], "minLength": 1 },
+                "ledger": { "type": ["integer", "null"], "minimum": 1, "description": "ledger returned by the saved RPC response" },
                 "captured_at": { "oneOf": [{ "$ref": "urn:policyci:schema:common.v1#/$defs/timestamp" }, { "type": "null" }] },
                 "ledger_oldest_at_capture": { "type": ["integer", "null"], "minimum": 1 }
               }
@@ -111,16 +119,32 @@
           "required": ["label", "intent", "call", "state_before", "state_after", "harm"],
           "properties": {
             "label": { "$ref": "#/$defs/label" },
-            "intent": { "type": "string", "minLength": 1 },
+            "intent": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["kind"],
+                  "properties": {
+                    "kind": { "enum": ["legit", "dangerous", "probe908", "footprint_probe"] },
+                    "text": { "type": "string", "minLength": 1 }
+                  }
+                },
+                { "type": "string", "minLength": 1, "description": "legacy S01 text; new results must use the object form" }
+              ]
+            },
             "call": {
               "type": "object",
               "additionalProperties": false,
               "required": ["fn", "args"],
               "properties": {
+                "contract": { "type": "string", "minLength": 1 },
                 "fn": { "type": "string", "minLength": 1 },
                 "args": { "type": ["array", "object"] }
               }
             },
+            "rule_id": { "type": "string", "minLength": 1 },
+            "recipient": { "type": "string", "minLength": 1 },
             "state_before": { "$ref": "#/$defs/state" },
             "state_after": { "$ref": "#/$defs/state" },
             "harm": {
@@ -173,7 +197,16 @@
             "first_run": { "type": "boolean", "description": "true when the run created state (deploy/first auth); keep out of steady-state cost" }
           }
         },
-        "provenance": { "enum": ["direct", "stored_snapshot_only", "unreadable"] }
+        "provenance": { "enum": ["direct", "stored_snapshot_only", "unreadable"] },
+        "integrity": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["claims_sha256"],
+          "properties": {
+            "claims_sha256": { "$ref": "urn:policyci:schema:common.v1#/$defs/hash" },
+            "method": { "const": "sha256-canonical-cell-without-integrity" }
+          }
+        }
       },
       "allOf": [
         {

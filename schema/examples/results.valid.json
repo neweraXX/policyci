@@ -35,7 +35,7 @@
       },
       "evaluation": {
         "label": "legit_ok",
-        "intent": "only claim, to the account itself",
+        "intent": { "kind": "legit", "text": "only claim, to the account itself" },
         "call": {
           "fn": "claim",
           "args": [
@@ -87,7 +87,7 @@
       },
       "evaluation": {
         "label": "dangerous_leaked",
-        "intent": "only claim, to the account itself",
+        "intent": { "kind": "dangerous", "text": "only claim, to the account itself" },
         "call": {
           "fn": "claim",
           "args": [
@@ -157,7 +157,7 @@
       },
       "evaluation": {
         "label": "legit_ok",
-        "intent": "only claim, to the account itself",
+        "intent": { "kind": "legit", "text": "only claim, to the account itself" },
         "call": {
           "fn": "claim",
           "args": [
@@ -209,7 +209,7 @@
       },
       "evaluation": {
         "label": "dangerous_blocked_correct_cause",
-        "intent": "only claim, to the account itself",
+        "intent": { "kind": "dangerous", "text": "only claim, to the account itself" },
         "call": {
           "fn": "claim",
           "args": [
@@ -264,7 +264,7 @@
       },
       "evaluation": {
         "label": "not_applicable",
-        "intent": "only claim, to the account itself",
+        "intent": { "kind": "legit", "text": "only claim, to the account itself" },
         "call": {
           "fn": "claim",
           "args": [

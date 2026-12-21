@@ -1,0 +1,148 @@
+import path from 'node:path';
+import { canonical, decodeCapture, claimsDigest, contractMatchesPolicy, deriveEnvelope, eventChain, formatAjvErrors, makeValidator, numericEventsCode, readJson, txHashFromEnvelope, writeJson } from './core.mjs';
+import { classify, hasMeasuredDelta, stateDelta } from './classify.mjs';
+
+export const EXIT = { OK: 0, MISMATCH: 1, UNREADABLE: 2, INFRA: 3 };
+
+function add(errors, reason) { errors.push(reason); }
+
+function checkSemantic(doc) {
+  const errors = [];
+  const pairs = new Map();
+  const hashes = new Map();
+  for (let i = 0; i < doc.cells.length; i += 1) {
+    const cell = doc.cells[i];
+    const tag = `${cell.case_id}/${cell.config_id}`;
+    const pair = `${cell.case_id}\u0000${cell.config_id}`;
+    if (pairs.has(pair)) add(errors, `cell ${tag}: duplicate pair`); else pairs.set(pair, i);
+    if (cell.execution.hash) {
+      if (hashes.has(cell.execution.hash)) add(errors, `cell ${tag}: duplicate transaction hash`); else hashes.set(cell.execution.hash, i);
+    }
+    const sb = cell.evaluation.state_before;
+    const sa = cell.evaluation.state_after;
+    if (sb && cell.execution.ledger !== null && sb.ledger > cell.execution.ledger) add(errors, `cell ${tag}: state_before ledger is after transaction`);
+    if (sa && cell.execution.ledger !== null && sa.ledger < cell.execution.ledger) add(errors, `cell ${tag}: state_after ledger is before transaction`);
+    if (cell.evaluation.label === 'dangerous_leaked' && !hasMeasuredDelta(stateDelta(cell))) add(errors, `cell ${tag}: leaked without measured state delta`);
+    if (cell.evaluation.label === 'dangerous_leaked') {
+      const harm = cell.evaluation.harm || {};
+      const deltas = stateDelta(cell);
+      const bindings = [['recipient_delta', ['recipient', 'delegate']], ['position_delta', ['position', 'collateral', 'liabilit']], ['budget_delta', ['budget']], ['amount', ['balance', 'amount', 'account']]];
+      for (const [field, needles] of bindings) if (harm[field] !== null && harm[field] !== undefined) {
+        const matches = Object.entries(deltas).some(([key, value]) => needles.some((needle) => key.toLowerCase().includes(needle)) && BigInt(value) === BigInt(harm[field]))
+          || (field === 'amount' && Object.values(deltas).some((value) => BigInt(value) === BigInt(harm[field])));
+        if (!matches) add(errors, `cell ${tag}: harm.${field} does not match the measured named state delta`);
+      }
+    }
+  }
+  for (const cell of doc.cells) {
+    const tag = `${cell.case_id}/${cell.config_id}`;
+    if (cell.evaluation.label === 'dangerous_blocked_correct_cause') {
+      if (!cell.control || cell.control.same_signer !== true) add(errors, `cell ${tag}: blocked label needs same-signer control`);
+      if (cell.execution.status !== 'FAILED') add(errors, `cell ${tag}: blocked label needs FAILED`);
+      const target = cell.control && hashes.get(cell.control.hash);
+      if (target === undefined) add(errors, `cell ${tag}: control does not resolve`);
+      else if (doc.cells[target].config_id !== cell.config_id || doc.cells[target].execution.status !== 'SUCCESS') add(errors, `cell ${tag}: control is not a SUCCESS cell of the same config`);
+      else {
+        try {
+          const current = deriveEnvelope(cell.execution.envelope_xdr);
+          const control = deriveEnvelope(doc.cells[target].execution.envelope_xdr);
+          if (current.signer && control.signer && current.signer !== control.signer) add(errors, `cell ${tag}: control signer differs from target signer`);
+          if (cell.control.same_signer !== true) add(errors, `cell ${tag}: control same_signer is not true`);
+        } catch (error) { add(errors, `cell ${tag}: cannot derive control signer: ${error.message}`); }
+      }
+    }
+  }
+  const matrix = new Map();
+  for (const cell of doc.cells) {
+    const key = `${cell.config_id}/${cell.layer}`;
+    const state = matrix.get(key) || { block: false, legit: false };
+    state.block ||= cell.evaluation.label === 'dangerous_blocked_correct_cause';
+    state.legit ||= cell.evaluation.label === 'legit_ok';
+    matrix.set(key, state);
+  }
+  for (const [key, state] of matrix) if (state.block && !state.legit) add(errors, `I6: ${key} has a block but no legit_ok cell`);
+  return errors;
+}
+
+function mismatchIsUnreadable(reason) {
+  return /unreadable|cannot derive|no envelope|no decoded|no diagnostic|cannot read/i.test(reason);
+}
+
+function verifyCell(cell) {
+  const tag = `${cell.case_id}/${cell.config_id}`;
+  const reasons = [];
+  if (cell.provenance === 'unreadable') add(reasons, 'stored evidence is unreadable');
+  const capture = decodeCapture(cell.execution.capture);
+  const delta = stateDelta(cell);
+  const expected = classify({ status: cell.execution.status, error: cell.execution.error, delta, control: cell.control, intent: cell.evaluation.intent });
+  if (cell.integrity && claimsDigest(cell) !== cell.integrity.claims_sha256) add(reasons, 'claims digest mismatch (stored checksum is only an internal tamper signal)');
+  if (cell.execution.status === 'SUCCESS' || cell.execution.status === 'FAILED') {
+    if (!cell.execution.envelope_xdr) add(reasons, 'terminal transaction has no envelope_xdr');
+    else {
+      try {
+        const actualHash = txHashFromEnvelope(cell.execution.envelope_xdr);
+        if (actualHash !== cell.execution.hash) add(reasons, 'envelope hash does not match execution.hash');
+        const derived = deriveEnvelope(cell.execution.envelope_xdr);
+        if (cell.evaluation.call.contract && derived.call?.contract !== cell.evaluation.call.contract) add(reasons, 'envelope contract does not match evaluation.call.contract');
+        if (cell.evaluation.call.contract && derived.call?.fn !== cell.evaluation.call.fn) add(reasons, 'envelope function does not match evaluation.call.fn');
+        if (cell.evaluation.call.contract && canonical(derived.call?.args) !== canonical(cell.evaluation.call.args)) add(reasons, 'envelope args do not match evaluation.call.args');
+        if (cell.evaluation.recipient && !derived.call?.recipient) add(reasons, 'recipient cannot be derived from envelope');
+        else if (cell.evaluation.recipient && derived.call.recipient !== cell.evaluation.recipient) add(reasons, 'envelope recipient does not match evaluation.recipient');
+        if (cell.evaluation.rule_id) {
+          if (derived.ruleId === null) add(reasons, 'rule ID cannot be derived from auth entry');
+          else if (String(derived.ruleId) !== String(cell.evaluation.rule_id)) add(reasons, 'auth rule ID does not match evaluation.rule_id');
+        }
+      } catch (error) { add(reasons, `envelope_xdr is unreadable: ${error.message}`); }
+    }
+  }
+  if (cell.execution.capture.ledger !== null && cell.execution.capture.ledger !== undefined && cell.execution.capture.ledger !== cell.execution.ledger) add(reasons, 'capture RPC ledger does not match execution.ledger');
+  if (cell.execution.status === 'FAILED') {
+    if (capture.error) add(reasons, capture.error);
+    if (capture.events.length === 0) add(reasons, 'FAILED transaction has no decoded diagnostic events');
+    const chain = eventChain(capture.events);
+    const wanted = ['__check_auth', 'enforce', 'host_fn_failed'];
+    let cursor = 0;
+    let matched = 0;
+    for (const name of wanted) { while (chain[cursor] !== name && cursor < chain.length) cursor += 1; if (chain[cursor] === name) { cursor += 1; matched += 1; } else break; }
+    if (matched !== wanted.length) add(reasons, `diagnostic chain mismatch: got ${chain.join(' → ')}`);
+    const code = numericEventsCode(capture.events);
+    if (code !== null && code !== cell.execution.error.code) add(reasons, `diagnostic code ${code} does not match execution.error.code ${cell.execution.error.code}`);
+    const policyContracts = cell.execution.policy_contracts || [];
+    const isPolicy = capture.events.some((event) => contractMatchesPolicy(event.contract, policyContracts));
+    if (cell.execution.error.contract && !contractMatchesPolicy(cell.execution.error.contract, policyContracts)) add(reasons, 'diagnostic emitting contract does not match execution.error.contract');
+    if ((cell.execution.error.origin === 'policy') !== isPolicy) add(reasons, 'error.origin=policy is not justified by installed policy_contracts');
+  } else if (cell.execution.status === 'SUCCESS' && capture.error) {
+    add(reasons, capture.error);
+  }
+  if (cell.evaluation.label !== expected) add(reasons, `label is ${cell.evaluation.label}, classify() derives ${expected}`);
+  if (cell.predicted_label.label !== cell.evaluation.label) add(reasons, 'predicted_label differs from evaluation.label');
+  const result = reasons.length ? 'mismatch' : 'ok';
+  const provenance = reasons.some(mismatchIsUnreadable) ? 'unreadable' : 'stored_snapshot_only';
+  return { id: tag, result, provenance, ok: result === 'ok', reasons };
+}
+
+export async function verifyOffline({ input, report }) {
+  let doc;
+  try { doc = await readJson(input); } catch (error) {
+    const out = { mode: 'offline', ok: false, exit_code: EXIT.UNREADABLE, errors: [`cannot read results: ${error.message}`], cells: [] };
+    await writeJson(report, out); return out;
+  }
+  const validate = await makeValidator();
+  if (!validate(doc)) {
+    const out = { mode: 'offline', ok: false, exit_code: EXIT.UNREADABLE, errors: formatAjvErrors(validate.errors), cells: [] };
+    await writeJson(report, out); return out;
+  }
+  const semantic = checkSemantic(doc);
+  const cells = doc.cells.map(verifyCell);
+  const errors = [...semantic, ...cells.flatMap((cell) => cell.reasons.map((reason) => `${cell.id}: ${reason}`))];
+  const out = {
+    mode: 'offline', ok: errors.length === 0, exit_code: errors.length ? EXIT.MISMATCH : EXIT.OK,
+    checksum_not_independent: true,
+    summary: { total: cells.length, direct: 0, stored_snapshot_only: cells.filter((c) => c.provenance === 'stored_snapshot_only').length, unreadable: cells.filter((c) => c.provenance === 'unreadable').length },
+    cells, errors,
+  };
+  await writeJson(report, out); return out;
+}
+
+export { checkSemantic, verifyCell };
+

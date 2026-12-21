@@ -14,6 +14,7 @@ Schemas in `schema/` (JSON Schema draft 2020-12, local `urn:policyci:schema:*` i
 - Terminal executions also carry `envelope_xdr`; the verifier hashes this XDR with the Stellar testnet network id and compares the result with `execution.hash`. `policy_contracts` lists the contracts installed for the config; `origin: policy` is accepted only when the emitting diagnostic event contract is in this list.
 - `evaluation`: `label`, `intent{kind: legit|dangerous|probe908|footprint_probe, text}`, `call{contract,fn,args}`, `state_before`/`state_after` (`{ledger, values}`), `harm{asset, amount, position_delta, recipient_delta, budget_delta}`. Legacy S01 intent strings remain schema-compatible; new converted results use the object form.
 - `evaluation.rule_id` and `evaluation.recipient` make the claims explicit. Optional `integrity.claims_sha256` is an internal tamper signal for fields that are not independently confirmed by the network; it is never treated as network proof.
+- Label `dangerous_blocked_by_host`: a dangerous action refused by the host's own check (expired signature, `Auth:InvalidInput`), `error.origin = host`. It is a real block but it is NOT credit for any policy: never counted as `dangerous_blocked_correct_cause`.
 - `predicted_label`: `{label, commit_of_prediction}`: the prediction is committed before the run.
 - `control`: `{hash, relation same_function|approximate, note, same_signer}` or null. `approximate` needs a note.
 - `cost`: `{cpu_sim, fee_charged, first_run}`; `first_run` keeps state-creating runs out of steady-state cost.

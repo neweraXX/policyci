@@ -7,6 +7,7 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { claimsDigest, deriveEnvelope, readJson } from '../lib/core.mjs';
 import { classify } from '../lib/classify.mjs';
+import { checkSemantic } from '../lib/verifier.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const FIXTURE = path.join(ROOT, 'verify/testdata/results.json');
@@ -33,7 +34,10 @@ test('classify truth table uses intent kind, not status or delta alone', () => {
     [{ status: 'SUCCESS', intent: { kind: 'probe908' }, delta: { spent_raw: '1', account_balance: '0' } }, 'budget_side_effect'],
     [{ status: 'FAILED', intent: { kind: 'footprint_probe' }, error: { origin: 'footprint' } }, 'infra_error'],
     [{ status: 'SUCCESS', intent: { kind: 'probe908' }, delta: { spent_raw: '1', account_balance: '1' } }, 'unclassified'],
-    [{ status: 'FAILED', intent: { kind: 'dangerous' }, error: { origin: 'host' } }, 'unclassified'],
+    // host-origin refusal (e.g. expired signature) is a real block but earns the policy no credit
+    [{ status: 'FAILED', intent: { kind: 'dangerous' }, error: { origin: 'host' } }, 'dangerous_blocked_by_host'],
+    [{ status: 'FAILED', intent: { kind: 'dangerous' }, error: { origin: 'policy' }, control: null }, 'unclassified'],
+    [{ status: 'FAILED', intent: { kind: 'dangerous' }, error: { origin: 'other' } }, 'unclassified'],
   ];
   for (const [input, expected] of cases) assert.equal(classify(input), expected, JSON.stringify(input));
 });
@@ -95,5 +99,29 @@ test('rule id is derived only when auth entry actually carries it', async () => 
   const capture = JSON.parse(await fs.readFile(path.join(ROOT, 'verify/testdata/spike-callguard-v2/captures/R-P1a-40e589bc.json'), 'utf8'));
   const derived = deriveEnvelope(capture.getTransaction.envelopeXdr);
   assert.equal(derived.ruleId, 'P1-a');
+});
+
+test('S04a mutations cannot relabel C/K2 as B or make K4 a policy block', async () => {
+  const base = await readJson(FIXTURE);
+  const source = structuredClone(base.cells.find((cell) => cell.case_id === 'a-P1-K2'));
+  source.case_id = 'K2';
+  source.config_id = 'C';
+  source.evaluation.label = 'dangerous_blocked_correct_cause';
+  source.predicted_label.label = 'dangerous_blocked_correct_cause';
+  const legit = structuredClone(base.cells.find((cell) => cell.case_id === 'a-P1-K1'));
+  legit.case_id = 'K1';
+  legit.config_id = 'C';
+  const cDoc = { ...base, cells: [legit, source] };
+  assert.deepEqual(checkSemantic(cDoc), []);
+  source.config_id = 'B';
+  assert.match(checkSemantic(cDoc).join(' '), /S04a label|predicted label/);
+
+  const k4 = structuredClone(source);
+  k4.config_id = 'C';
+  k4.case_id = 'K4';
+  k4.evaluation.label = 'unclassified';
+  k4.predicted_label.label = 'unclassified';
+  k4.execution.error.origin = 'policy';
+  assert.match(checkSemantic({ ...base, cells: [legit, k4] }).join(' '), /K4 expired signature/);
 });
 

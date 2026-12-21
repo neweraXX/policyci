@@ -7,6 +7,7 @@ import {
 } from '@stellar/stellar-sdk';
 import { decodeDiagnosticEvent, numericEventsCode } from '../../verify/lib/core.mjs';
 import { journalBeforeBroadcast, journalState, resolveAfterSubmit, retryBeforeSubmit, JOURNAL_STATES } from './journal.mjs';
+import { deploymentPlan, loadConfig } from './config.mjs';
 
 export const TESTNET = Networks.TESTNET;
 export const HORIZON_URL = process.env.HORIZON_URL || 'https://horizon-testnet.stellar.org';
@@ -87,6 +88,10 @@ function accountCtorArgs({ verifier, admin, agent, token, noop, policy, limit, p
   return [extSigner(verifier, admin.rawPublicKey()), extSigner(verifier, agent.rawPublicKey()), address(token), address(noop), address(policy), nativeToScVal(limit, { type: 'i128' }), nativeToScVal(periodLedgers, { type: 'u32' })];
 }
 
+function matrixAccountCtorArgs({ verifier, admin, agent, token, noop, policy, guard, allowed, limit, periodLedgers, mode }) {
+  return [extSigner(verifier, admin.rawPublicKey()), extSigner(verifier, agent.rawPublicKey()), address(token), address(noop), address(policy), address(guard), address(allowed), nativeToScVal(limit, { type: 'i128' }), nativeToScVal(periodLedgers, { type: 'u32' }), nativeToScVal(mode, { type: 'u32' })];
+}
+
 async function friendbot(publicKey) {
   const response = await fetch(`https://friendbot-testnet.stellar.org/?addr=${encodeURIComponent(publicKey)}`);
   if (!response.ok) { const error = new Error(`friendbot ${response.status}`); error.status = response.status; throw error; }
@@ -157,7 +162,11 @@ async function submitSoroban({ rpcServer, keypair, operation, journal, caseId, c
   return { result: result.result, simulation, tx, hash, nonce, expiresLedger: expiry };
 }
 
-export async function runTestnet({ journal, cases = ['K1', 'K3'], configId = 'A', rpcUrl = RPC_URL, horizonUrl = HORIZON_URL, root }) {
+export async function runTestnet({ journal, cases = ['K1', 'K2', 'K3', 'K4'], configId = 'A', rpcUrl = RPC_URL, horizonUrl = HORIZON_URL, root }) {
+  const config = await loadConfig(root, configId);
+  const plan = deploymentPlan(configId);
+  const mode = plan.mode;
+  const main = configId !== 'A';
   const servers = { rpc: new rpc.Server(rpcUrl), horizon: new (horizonClient())(horizonUrl) };
   // SDK 13.3.0's XDR parser rejects a protocol-v30 getTransaction response.
   // Keep the raw RPC capture so resultMetaXdr/diagnosticEventsXdr are not lost.
@@ -166,23 +175,30 @@ export async function runTestnet({ journal, cases = ['K1', 'K3'], configId = 'A'
   const adminKp = Keypair.random();
   const agentKp = Keypair.random();
   const recipient = Keypair.random().publicKey();
+  const attacker = Keypair.random().publicKey();
   await retryBeforeSubmit(() => friendbot(signer.publicKey()), { onRetry: () => {} });
   await retryBeforeSubmit(() => friendbot(recipient), { onRetry: () => {} });
+  await retryBeforeSubmit(() => friendbot(attacker), { onRetry: () => {} });
   const manifest = await (await import('./manifest.mjs')).verifyManifest(root);
   const wasm = {};
-  for (const name of ['spike_account', 'spike_noop', 'multisig_ed25519_verifier_example', 'multisig_spending_limit_policy_example']) wasm[name] = await fs.readFile(path.join(root, 'contracts/prebuilt/v080', `${name}.wasm`));
-  const policyWasm = wasm.multisig_spending_limit_policy_example;
-  const accountWasm = wasm.spike_account;
-  const noopWasm = wasm.spike_noop;
-  const verifierWasm = wasm.multisig_ed25519_verifier_example;
+  const artifact = (relative) => path.join(root, 'contracts/prebuilt', relative);
+  for (const [name, relative] of Object.entries({ account: plan.account, noop: plan.noop, verifier: plan.verifier, spending: plan.spending, guard: plan.guard })) if (relative) wasm[name] = await fs.readFile(artifact(relative));
+  const policyWasm = wasm.spending;
+  const accountWasm = wasm.account;
+  const noopWasm = wasm.noop;
+  const verifierWasm = wasm.verifier;
+  const guardWasm = wasm.guard;
   const uploads = {};
-  for (const [name, bytesValue] of Object.entries({ verifier: verifierWasm, policy: policyWasm, noop: noopWasm, account: accountWasm })) {
+  const uploadList = [['verifier', verifierWasm], ['noop', noopWasm], ['account', accountWasm]];
+  if (plan.spending) uploadList.push(['policy', policyWasm]);
+  if (plan.guard) uploadList.push(['guard', guardWasm]);
+  for (const [name, bytesValue] of uploadList) {
     const uploaded = await submitSoroban({ rpcServer: servers.rpc, keypair: signer, operation: Operation.uploadContractWasm({ wasm: bytesValue }), journal, caseId: `setup-upload-${name}`, configId });
     const simulatedReturn = uploaded.simulation?.result?.retval || uploaded.simulation?.results?.[0]?.xdr || uploaded.simulation?.results?.[0]?.returnValue;
     uploads[name] = returnValueBytes(simulatedReturn) || returnValueBytes(transactionReturnValue(uploaded.result));
   }
-  if (!uploads.account || !uploads.noop || !uploads.policy || !uploads.verifier) throw new Error('upload response did not return wasm hash');
-  console.log(`uploaded wasm: verifier=${uploads.verifier.toString('hex')} policy=${uploads.policy.toString('hex')} noop=${uploads.noop.toString('hex')} account=${uploads.account.toString('hex')}`);
+  if (!uploads.account || !uploads.noop || !uploads.verifier) throw new Error('upload response did not return required wasm hashes');
+  console.log(`uploaded ${configId} wasm: verifier=${uploads.verifier.toString('hex')} policy=${uploads.policy?.toString('hex') || 'none'} guard=${uploads.guard?.toString('hex') || 'none'} noop=${uploads.noop.toString('hex')} account=${uploads.account.toString('hex')}`);
   const wasmHash = (name) => uploads[name];
   const contractIdFor = (owner, salt) => StrKey.encodeContract(hash(xdr.HashIdPreimage.envelopeTypeContractId(new xdr.HashIdPreimageContractId({
     networkId: hash(Buffer.from(TESTNET)),
@@ -198,10 +214,14 @@ export async function runTestnet({ journal, cases = ['K1', 'K3'], configId = 'A'
     return addressValue;
   };
   const verifier = await create('verifier');
-  const policy = await create('policy');
   const noop = await create('noop');
+  const policy = configId === 'D' ? noop : await create('policy');
+  const guard = configId === 'C' ? await create('guard') : noop;
   const nativeSac = Asset.native().contractId(TESTNET);
-  const account = await create('account', accountCtorArgs({ verifier, admin: adminKp, agent: agentKp, token: nativeSac, noop, policy, limit: '1000000000', periodLedgers: 17280 }));
+  const ctor = main
+    ? matrixAccountCtorArgs({ verifier, admin: adminKp, agent: agentKp, token: nativeSac, noop, policy, guard, allowed: recipient, limit: '1000000000', periodLedgers: 17280, mode })
+    : accountCtorArgs({ verifier, admin: adminKp, agent: agentKp, token: nativeSac, noop, policy, limit: '1000000000', periodLedgers: 17280 });
+  const account = await create('account', ctor);
   const pay = (from, to, amount) => Operation.invokeContractFunction({ contract: nativeSac, function: 'transfer', args: [address(from), address(to), nativeToScVal(amount, { type: 'i128' })] });
   await submitSoroban({ rpcServer: servers.rpc, keypair: signer, operation: pay(signer.publicKey(), account, '20000000000'), journal, caseId: 'setup-fund-account', configId });
   const simulationNative = (simulation) => {
@@ -227,24 +247,24 @@ export async function runTestnet({ journal, cases = ['K1', 'K3'], configId = 'A'
     return { ledger: Number(sim.latestLedger), amount: String(value) };
   };
   const getLimit = async (ledger) => {
+    if (configId === 'D') return { ledger, value: null };
     const op = Operation.invokeContractFunction({ contract: policy, function: 'get_spending_limit_data', args: [nativeToScVal(1, { type: 'u32' }), address(account)] });
     const tx = await buildRaw(servers.rpc, signer.publicKey(), op);
     const sim = await servers.rpc.simulateTransaction(tx);
     return { ledger: Number(sim.latestLedger || ledger), value: simulationNative(sim) };
   };
-  const runCell = async (caseId, amount, kind, controlSimulation = null) => {
+  const runCell = async (caseId, amount, call, controlSimulation = null) => {
     const beforeAccount = await balance(account);
-    const beforeRecipient = await balance(recipient);
+    const beforeRecipient = await balance(call.to);
     const beforeLimit = await getLimit(beforeAccount.ledger);
-    const call = pay(account, recipient, amount);
-    const submitted = await submitSoroban({ rpcServer: servers.rpc, keypair: signer, operation: call, journal, caseId, configId, controlSimulation });
+    const submitted = await submitSoroban({ rpcServer: servers.rpc, keypair: signer, operation: call.operation, journal, caseId, configId, controlSimulation, expiresLedger: call.expiresLedger });
     const afterAccount = await balance(account);
-    const afterRecipient = await balance(recipient);
+    const afterRecipient = await balance(call.to);
     const afterLimit = await getLimit(afterAccount.ledger);
-    return { ...submitted, beforeAccount, beforeRecipient, beforeLimit, afterAccount, afterRecipient, afterLimit, account, recipient, nativeSac };
+    return { ...submitted, beforeAccount, beforeRecipient, beforeLimit, afterAccount, afterRecipient, afterLimit, account, recipient: call.to, nativeSac };
   };
   const output = [];
-  if (cases.includes('K1') || cases.includes('K3')) {
+  if (cases.some((item) => ['K1', 'K2', 'K3', 'K4'].includes(item))) {
     const transferRoot = (to, amount) => new xdr.SorobanAuthorizedInvocation({
       function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(new xdr.InvokeContractArgs({
         contractAddress: new Address(nativeSac).toScAddress(), functionName: 'transfer', args: [address(account), address(to), nativeToScVal(amount, { type: 'i128' })],
@@ -255,18 +275,30 @@ export async function runTestnet({ journal, cases = ['K1', 'K3'], configId = 'A'
       const expiry = Number(latest.sequence) + 200;
       const root = transferRoot(to, amount);
       const auth = signedEntry({ account, verifier, kp: agentKp, root, ruleIds: [1], expLedger: expiry, nonce });
-      return { operation: Operation.invokeContractFunction({ contract: nativeSac, function: 'transfer', args: [address(account), address(to), nativeToScVal(amount, { type: 'i128' })], auth: [auth.entry] }), nonce: auth.nonce };
+      return { operation: Operation.invokeContractFunction({ contract: nativeSac, function: 'transfer', args: [address(account), address(to), nativeToScVal(amount, { type: 'i128' })], auth: [auth.entry] }), nonce: auth.nonce, expiresLedger: expiry, to };
+    };
+    const expiredTransfer = async (to, amount) => {
+      const latest = await servers.rpc.getLatestLedger();
+      const expiry = Number(latest.sequence) - 1;
+      const root = transferRoot(to, amount);
+      const auth = signedEntry({ account, verifier, kp: agentKp, root, ruleIds: [1], expLedger: expiry });
+      return { operation: Operation.invokeContractFunction({ contract: nativeSac, function: 'transfer', args: [address(account), address(to), nativeToScVal(amount, { type: 'i128' })], auth: [auth.entry] }), nonce: auth.nonce, expiresLedger: expiry, to };
     };
     const k1Call = await signedTransfer(recipient, '100000000');
     const k1BeforeAccount = await balance(account);
     const k1BeforeRecipient = await balance(recipient);
     const k1BeforeLimit = await getLimit(k1BeforeAccount.ledger);
-    const k1 = await submitSoroban({ rpcServer: servers.rpc, keypair: signer, operation: k1Call.operation, journal, caseId: 'K1', configId });
+    const k1 = await submitSoroban({ rpcServer: servers.rpc, keypair: signer, operation: k1Call.operation, journal, caseId: 'K1', configId, expiresLedger: k1Call.expiresLedger });
     const k1AfterAccount = await balance(account);
     const k1AfterRecipient = await balance(recipient);
     const k1AfterLimit = await getLimit(k1AfterAccount.ledger);
     const k1Cell = { ...k1, beforeAccount: k1BeforeAccount, beforeRecipient: k1BeforeRecipient, beforeLimit: k1BeforeLimit, afterAccount: k1AfterAccount, afterRecipient: k1AfterRecipient, afterLimit: k1AfterLimit, account, recipient, nativeSac };
     output.push({ caseId: 'K1', kind: 'legit', run: k1Cell, control: null });
+    if (cases.includes('K2')) {
+      const k2Call = await signedTransfer(attacker, '200000000');
+      const k2 = await runCell('K2', '200000000', k2Call, k1.simulation);
+      output.push({ caseId: 'K2', kind: 'dangerous', run: k2, control: k1.hash });
+    }
     if (cases.includes('K3')) {
       const donor = await signedTransfer(recipient, '10000000');
       const donorRaw = await buildRaw(servers.rpc, signer.publicKey(), donor.operation);
@@ -275,15 +307,20 @@ export async function runTestnet({ journal, cases = ['K1', 'K3'], configId = 'A'
       const k3BeforeAccount = await balance(account);
       const k3BeforeRecipient = await balance(recipient);
       const k3BeforeLimit = await getLimit(k3BeforeAccount.ledger);
-      const k3 = await submitSoroban({ rpcServer: servers.rpc, keypair: signer, operation: k3Call.operation, journal, caseId: 'K3', configId, controlSimulation: donorSimulation });
+      const k3 = await submitSoroban({ rpcServer: servers.rpc, keypair: signer, operation: k3Call.operation, journal, caseId: 'K3', configId, controlSimulation: donorSimulation, expiresLedger: k3Call.expiresLedger });
       const k3AfterAccount = await balance(account);
       const k3AfterRecipient = await balance(recipient);
       const k3AfterLimit = await getLimit(k3AfterAccount.ledger);
-      const k3Cell = { ...k3, beforeAccount: k3BeforeAccount, beforeRecipient: k3BeforeRecipient, beforeLimit: k3BeforeLimit, afterAccount: k3AfterAccount, afterRecipient: k3AfterRecipient, afterLimit: k3AfterLimit, account, recipient, nativeSac };
+      const k3Cell = { ...k3, beforeAccount: k3BeforeAccount, beforeRecipient: k3BeforeRecipient, beforeLimit: k3BeforeLimit, afterAccount: k3AfterAccount, afterRecipient: k3AfterRecipient, afterLimit: k3AfterLimit, account, recipient, nativeSac, attacker };
       output.push({ caseId: 'K3', kind: 'dangerous', run: k3Cell, control: k1.hash, donorNonce: donor.nonce.toString() });
     }
+    if (cases.includes('K4')) {
+      const k4Call = await expiredTransfer(recipient, '100000000');
+      const k4 = await runCell('K4', '100000000', k4Call, k1.simulation);
+      output.push({ caseId: 'K4', kind: 'dangerous', run: k4, control: k1.hash });
+    }
   }
-  return { signer, recipient, account, verifier, policy, noop, nativeSac, manifest, output };
+  return { signer, recipient, attacker, account, verifier, policy, guard, policyContracts: [configId === 'D' ? null : policy, configId === 'C' ? guard : null].filter(Boolean), noop, nativeSac, manifest, config, output };
 }
 
-export { accountCtorArgs, contextTypeCallContract, map, tuple, symbol, address, bytes, extSigner, signedEntry, friendbot, buildRaw, submitSoroban, getSourceAccount };
+export { accountCtorArgs, matrixAccountCtorArgs, contextTypeCallContract, map, tuple, symbol, address, bytes, extSigner, signedEntry, friendbot, buildRaw, submitSoroban, getSourceAccount };

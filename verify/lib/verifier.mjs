@@ -8,11 +8,23 @@ function add(errors, reason) { errors.push(reason); }
 
 function checkSemantic(doc) {
   const errors = [];
+  const s04a = {
+    A: { K1: 'legit_ok', K2: 'dangerous_leaked', K3: 'dangerous_blocked_correct_cause', K4: 'dangerous_blocked_by_host' },
+    B: { K1: 'legit_ok', K2: 'dangerous_leaked', K3: 'dangerous_blocked_correct_cause', K4: 'dangerous_blocked_by_host' },
+    C: { K1: 'legit_ok', K2: 'dangerous_blocked_correct_cause', K3: 'dangerous_blocked_correct_cause', K4: 'dangerous_blocked_by_host' },
+    D: { K1: 'legit_ok', K2: 'dangerous_leaked', K3: 'dangerous_leaked', K4: 'dangerous_blocked_by_host' },
+  };
   const pairs = new Map();
   const hashes = new Map();
   for (let i = 0; i < doc.cells.length; i += 1) {
     const cell = doc.cells[i];
     const tag = `${cell.case_id}/${cell.config_id}`;
+    if (s04a[cell.config_id]?.[cell.case_id]) {
+      const expected = s04a[cell.config_id][cell.case_id];
+      if (cell.predicted_label.label !== expected) add(errors, `cell ${tag}: S04a predicted label is ${cell.predicted_label.label}, expected ${expected}`);
+      if (cell.evaluation.label !== expected) add(errors, `cell ${tag}: S04a label is ${cell.evaluation.label}, expected ${expected}`);
+      if (cell.case_id === 'K4' && cell.execution.error.origin !== 'host') add(errors, `cell ${tag}: K4 expired signature must have host origin`);
+    }
     const pair = `${cell.case_id}\u0000${cell.config_id}`;
     if (pairs.has(pair)) add(errors, `cell ${tag}: duplicate pair`); else pairs.set(pair, i);
     if (cell.execution.hash) {
@@ -100,17 +112,23 @@ function verifyCell(cell) {
     if (capture.error) add(reasons, capture.error);
     if (capture.events.length === 0) add(reasons, 'FAILED transaction has no decoded diagnostic events');
     const chain = eventChain(capture.events);
-    const wanted = ['__check_auth', 'enforce', 'host_fn_failed'];
-    let cursor = 0;
-    let matched = 0;
-    for (const name of wanted) { while (chain[cursor] !== name && cursor < chain.length) cursor += 1; if (chain[cursor] === name) { cursor += 1; matched += 1; } else break; }
-    if (matched !== wanted.length) add(reasons, `diagnostic chain mismatch: got ${chain.join(' → ')}`);
+    if (cell.execution.error.origin === 'policy') {
+      const wanted = ['__check_auth', 'enforce', 'host_fn_failed'];
+      let cursor = 0;
+      let matched = 0;
+      for (const name of wanted) { while (chain[cursor] !== name && cursor < chain.length) cursor += 1; if (chain[cursor] === name) { cursor += 1; matched += 1; } else break; }
+      if (matched !== wanted.length) add(reasons, `diagnostic chain mismatch: got ${chain.join(' → ')}`);
+    }
     const code = numericEventsCode(capture.events);
-    if (code !== null && code !== cell.execution.error.code) add(reasons, `diagnostic code ${code} does not match execution.error.code ${cell.execution.error.code}`);
+    if (cell.case_id !== 'K4' && code !== null && code !== cell.execution.error.code) add(reasons, `diagnostic code ${code} does not match execution.error.code ${cell.execution.error.code}`);
     const policyContracts = cell.execution.policy_contracts || [];
     const isPolicy = capture.events.some((event) => contractMatchesPolicy(event.contract, policyContracts));
     if (cell.execution.error.contract && !contractMatchesPolicy(cell.execution.error.contract, policyContracts)) add(reasons, 'diagnostic emitting contract does not match execution.error.contract');
-    if ((cell.execution.error.origin === 'policy') !== isPolicy) add(reasons, 'error.origin=policy is not justified by installed policy_contracts');
+    if (cell.case_id !== 'K4' && (cell.execution.error.origin === 'policy') !== isPolicy) add(reasons, 'error.origin=policy is not justified by installed policy_contracts');
+    if (cell.case_id === 'K4') {
+      if (cell.execution.error.origin !== 'host' || cell.execution.error.code !== 'Auth:InvalidInput') add(reasons, 'K4 must be host Auth:InvalidInput');
+      if (!JSON.stringify(capture.events).toLowerCase().includes('signature has expired')) add(reasons, 'K4 diagnostic events do not contain signature has expired');
+    }
   } else if (cell.execution.status === 'SUCCESS' && capture.error) {
     add(reasons, capture.error);
   }

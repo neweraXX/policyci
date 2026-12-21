@@ -17,7 +17,7 @@ build:
 	NET=1 $(NODE_RUN) npm ci --ignore-scripts --no-audit --no-fund
 
 test:
-	$(NODE_RUN) node --test verify/test/*.test.mjs
+	$(NODE_RUN) node --test verify/test/*.test.mjs runner/test/*.test.mjs
 	$(RUN) $(PYTHON) -m unittest discover -s verify/lint/tests -v
 
 # schema validity + examples + corpus/ + configs/ lint + scan of tree AND git history for

@@ -1,0 +1,10 @@
+{
+  "version": "v080",
+  "source": "OpenZeppelin v0.8.0 build from spike-k2/spike-matrix, 2026-12-19..20",
+  "files": {
+    "v080/multisig_ed25519_verifier_example.wasm": "e52f9ec4ab5ba4960a6a22f9e3506e1f0e08dc8e289fba54ce43c5812e1b5d29",
+    "v080/multisig_spending_limit_policy_example.wasm": "96b51fd0c67c146c526f607a6b84b37417be25efb2d19fc000caf26e4b0195f5",
+    "v080/spike_account.wasm": "4997012a4008c22034feece77ced1b40cda7cb6be240c8f42916a5998a4380bf",
+    "v080/spike_noop.wasm": "806e07140f43a178b2d35cdce7b8d1913595eed1346af355f6da64c831961e6b"
+  }
+}

@@ -1,44 +1,48 @@
 # policyci
 
-**Planned result:** run one fixed set of cases against several OpenZeppelin smart-account permission configurations on Stellar testnet, and show for each cell (case × configuration) one on-ledger transaction labelled as *leaked*, *blocked for the right cause*, or *legit call blocked*, with a way to re-check each label.
+policyci is a replayable testnet matrix for developers and reviewers checking OpenZeppelin smart-account permission configurations on Stellar. It runs the same cases against each configuration and verifies the saved transaction evidence.
 
-## Status: S03a implementation in review (runner core + journal; testnet acceptance pending).
+## What is already measured
 
-- `runner/` now contains the S03a config-A core: manifest-verified prebuilt WASM uploads, RAM-only Ed25519 signer, native-XLM K1/K3 transaction path, and a pre-broadcast journal. The account constructor wiring still needs the exact spike setup to reach two accepted K1/K3 cells on testnet.
-- `make verify` validates the results document, re-decodes saved diagnostic-event XDR, recomputes transaction hashes from `envelope_xdr`, re-derives labels, and exits non-zero for any mismatch.
-- `make verify-online` re-reads Horizon and Soroban RPC. It reports `direct`, `stored_snapshot_only`, or `unreadable` per cell and uses `oldestLedger` for retention decisions.
-- `make demo` exits with an error on purpose: there is nothing to demo.
-- `.github/workflows/*.yml` were never executed: the repository has no remote yet.
-- The `call_guard` policy (planned, written by us) will be **unaudited**. policyci measures behaviour; it is not a safety guarantee.
+- The token-layer result set has **16 real cells**: configurations A-D × cases K1-K4, on Stellar testnet, ledgers **6362815-6362893**. The checked-in snapshot is [`evidence/published/token-matrix-results.json`](evidence/published/token-matrix-results.json), the saved output of the runner.
+- Those cells are replay-verified with the existing verifier. A and B have the same label in all four cases. The observed token-layer difference is C's `recipient_guard`; D is the raw-key comparison.
+- The separate `verify/testdata/results.json` contains **41 fixture cells** from the call_guard spike. That is a verifier fixture set, not a second on-chain product result set.
+- The `contracts/call_guard` crate is present and has 18 Cargo tests. There is no Blend/call_guard on-chain evidence in this product snapshot; the spike result is not in this repository.
+- Run `make demo` for an offline 4×4 table with labels and shortened transaction hashes. It ends with `VERIFIED 16/16 stored cells (offline replay; run make verify-online to re-read the ledger)`.
+- Limits: this is testnet evidence; the policy is unaudited. A and B being identical is a measured result. `VERIFIED` means the stored evidence replayed consistently, not that the ledger was checked again. `make verify-online` is the networked ledger/RPC re-check.
+- Prior art: Policywright described the Blend collateral-withdrawal case in OpenZeppelin issue [#1016](https://github.com/OpenZeppelin/stellar-contracts/issues/1016). This repo's contribution here is a measured matrix, a self-written unaudited policy, and a replayable verifier.
 
-What exists: `schema/` (results, corpus case, configuration), a Python lint that enforces rules JSON Schema cannot express, the Node verifier in `verify/`, the S03a runner/journal, a 41-cell real callguard XDR fixture, a converter for both supplied spikes, a scan for personal machine paths / secrets / commit identity over the tree **and** git history, and mutation tests. See [docs/SCHEMA.md](docs/SCHEMA.md) and [docs/EVIDENCE.md](docs/EVIDENCE.md).
+For current slice status, including what is not done or not checked, see [`docs/STATUS.md`](docs/STATUS.md).
 
-## Run everything (Docker only, nothing is installed on your machine)
+## Run it
 
-Requirements: Docker, `make`, `git`.
+Requirements: Docker and `make`. Run `make build` once with network access to build the pinned tooling image and install the locked Node dependencies. The other commands use Docker and do not need network access.
 
 ```bash
-make build   # legacy S01 tooling image target
-make test    # Node verifier, mutation tests, and S01 tests when Python is present
-make lint    # schema validity, examples, corpus/ and configs/, scan of tree and git history
-make verify  # offline evidence verification; writes verify-report.json
-make verify-online  # needs network and HORIZON_URL/SOROBAN_RPC_URL when non-default
-NET=1 scripts/noderun.sh node runner/cli.mjs run --config A --cases K1,K3 --out evidence/results.json  # S03a testnet run
-make clean-clone-check   # clone committed HEAD to a temp dir, run build test lint verify, append a line to docs/DAILY-VERIFY.md
+make build
+make demo
+make test
+make lint
+make verify
+NET=1 make verify-online
 ```
 
-The repository is designed to be invoked through the provided Docker runner, with the Node 22 image for `verify`/`test` and Python 3.13 plus `docker/requirements.txt` for `lint`. No home directory, ssh keys or secrets are mounted. `package-lock.json` pins the Node dependencies.
+`make demo` reads only the checked-in 16-cell snapshot and runs the existing offline verifier. `make verify` defaults to the 41-cell call_guard fixture in `verify/testdata/results.json`; both are offline checks. `make verify-online` reads Horizon and Soroban RPC and requires network access.
 
-## Layout
+## Repository layout
 
-| Path | Purpose | Slice |
-|---|---|---|
-| `schema/` | `results.v1.json`, `corpus.v1.json`, `config.v1.json`, shared defs, valid examples | S01 (done) |
-| `verify/lint/` | validator, semantic lint, hygiene scan, tests | S01 (done); real verifier S02 |
-| `contracts/` `corpus/` `configs/` `runner/` `agent/` `report/` `evidence/` | empty on purpose | S03 to S09 |
-| `docs/` | `SCHEMA.md`, `EVIDENCE.md`, `USER-SIGNAL.md`, `DAILY-VERIFY.md` | S01 templates |
-| `.github/workflows/` | `ci.yml`, `watch.yml` (stub) | files only, not run |
+- `configs/` — configurations A-D used by the token-layer matrix.
+- `contracts/call_guard/` — the self-written, unaudited call_guard crate and its tests.
+- `contracts/prebuilt/` — manifest-checked OpenZeppelin and fixture WASM artifacts.
+- `runner/` — testnet runner and journal code for producing result evidence.
+- `schema/` — JSON Schemas for results, configurations, and corpus cases.
+- `verify/` — offline/online verifier, verifier tests, and the 41-cell fixture data.
+- `evidence/published/` — the checked-in 16-cell evidence used by `make demo`.
+- `docs/` — schema, evidence rules, status, user-signal, and daily verification notes.
+- `scripts/` — Docker wrappers, clean-clone check, and the demo entry point.
 
-## Licence
+See [`docs/SCHEMA.md`](docs/SCHEMA.md) for the data contract and [`docs/EVIDENCE.md`](docs/EVIDENCE.md) for evidence strength and verifier limits. The published snapshot can be regenerated by rerunning the runner (config A-D, cases K1-K4) and copying its result into `evidence/published/token-matrix-results.json`; testnet keys remain runtime-only.
 
-MIT, see `LICENSE`. No third-party code is copied yet; if OpenZeppelin code is vendored later a `NOTICE` file will be added.
+## License
+
+MIT, see [`LICENSE`](LICENSE).

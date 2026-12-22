@@ -12,12 +12,14 @@ the root README.
 - S04a native-XLM testnet matrix: 4 configurations (A-D) × 4 cases (K1-K4),
   16 stored cells in `evidence/published/token-matrix-results.json`.
 - S06 `contracts/call_guard`, including its 18 Rust tests and prebuilt WASM.
+- S07a Blend setup: `runner setup-blend`, rules P0/P1/P2, 3 testnet cells in
+  `evidence/published/blend-setup-results.json`.
 - S12a-lite repository front matter and an offline `make demo` for the 16-cell
   S04a snapshot.
 
 ## Not done
 
-- Blend protocol cells and on-chain `call_guard` product evidence are not in
+- Remaining Blend cases (multi-Request Vec, Borrow control, cost) are not in
   this repository yet.
 - The public report, agent harness, and online watch are not complete.
 - No mainnet or production deployment is in scope.

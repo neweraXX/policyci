@@ -7,8 +7,9 @@ policyci is a replayable testnet matrix for developers and reviewers checking Op
 - The token-layer result set has **16 real cells**: configurations A-D × cases K1-K4, on Stellar testnet, ledgers **6362815-6362893**. The checked-in snapshot is [`evidence/published/token-matrix-results.json`](evidence/published/token-matrix-results.json), the saved output of the runner.
 - Those cells are replay-verified with the existing verifier. A and B have the same label in all four cases. The observed token-layer difference is C's `recipient_guard`; D is the raw-key comparison.
 - The separate `verify/testdata/results.json` contains **41 fixture cells** from the call_guard spike. That is a verifier fixture set, not a second on-chain product result set.
-- The `contracts/call_guard` crate is present and has 18 Cargo tests. There is no Blend/call_guard on-chain evidence in this product snapshot; the spike result is not in this repository.
-- Run `make demo` for an offline 4×4 table with labels and shortened transaction hashes. It ends with `VERIFIED 16/16 stored cells (offline replay; run make verify-online to re-read the ledger)`.
+- **Blend result (3 real cells, testnet ledgers 6376105-6376112):** the same withdraw-collateral-to-delegate call succeeds under rule P0 (frequency limit only; `dangerous_leaked`, delegate +1 XLM) and fails under P1 (adds the self-written `call_guard`) with error `#3304` emitted by the call_guard contract; a legitimate `claim` to the account still succeeds under P1. The claim returns no reward because the pool's emissions expired on 2026-12-08, so it is labelled `success_no_measured_harm`, not proof of reward capture. Data: [`evidence/published/blend-setup-results.json`](evidence/published/blend-setup-results.json).
+- The `contracts/call_guard` crate has 18 Cargo tests. More Blend cases (several `Request`s in one call, Borrow control, cost) are not run yet; the earlier 41-cell spike report is not in this repository.
+- Run `make demo` for an offline 4×4 table plus the 3 Blend cells, with labels and shortened transaction hashes. It ends with `VERIFIED 19/19 stored cells (offline replay; run make verify-online to re-read the ledger)`.
 - Limits: this is testnet evidence; the policy is unaudited. A and B being identical is a measured result. `VERIFIED` means the stored evidence replayed consistently, not that the ledger was checked again. `make verify-online` is the networked ledger/RPC re-check.
 - Prior art: Policywright described the Blend collateral-withdrawal case in OpenZeppelin issue [#1016](https://github.com/OpenZeppelin/stellar-contracts/issues/1016). This repo's contribution here is a measured matrix, a self-written unaudited policy, and a replayable verifier.
 
@@ -27,7 +28,7 @@ make verify
 NET=1 make verify-online
 ```
 
-`make demo` reads only the checked-in 16-cell snapshot and runs the existing offline verifier. `make verify` defaults to the 41-cell call_guard fixture in `verify/testdata/results.json`; both are offline checks. `make verify-online` reads Horizon and Soroban RPC and requires network access.
+`make demo` reads only the checked-in snapshots under `evidence/published/` and runs the existing offline verifier. `make verify` defaults to the 41-cell call_guard fixture in `verify/testdata/results.json`; both are offline checks. `make verify-online` reads Horizon and Soroban RPC and requires network access.
 
 ## Repository layout
 

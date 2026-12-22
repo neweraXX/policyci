@@ -4,7 +4,7 @@ import path from 'node:path';
 import {
   Address, Asset, Keypair, Operation, StrKey, TransactionBuilder, hash, nativeToScVal, rpc, scValToNative, xdr,
 } from '@stellar/stellar-sdk';
-import { claimsDigest, decodeDiagnosticEvent, numericEventsCode, readJson, rejectingPolicy, writeJson } from '../../verify/lib/core.mjs';
+import { claimsDigest, decodeDiagnosticEvent, feeChargedFromResultXdr, numericEventsCode, readJson, rejectingPolicy, writeJson } from '../../verify/lib/core.mjs';
 import { classify, stateDelta } from '../../verify/lib/classify.mjs';
 import { TESTNET, RPC_URL, buildRaw, friendbot, makeServers, signedEntry, submitSoroban } from './stellar.mjs';
 import { retryBeforeSubmit } from './journal.mjs';
@@ -18,6 +18,7 @@ export const BLEND_ADDRESSES = Object.freeze({
 });
 export const BLEND_RULE_GROUPS = Object.freeze({ a: 3, b: 3, c: 6 });
 export const REQ = Object.freeze({ WithdrawCollateral: 3, Borrow: 4, SupplyCollateral: 2 });
+const SUCCESS_LABELS = new Set(['legit_ok', 'dangerous_leaked', 'success_no_measured_harm', 'control_ok_out_of_intent_but_not_harm', 'rule_bypass']);
 
 // Deliberate frequency assignment for the 15-cell slice. Failed calls do not
 // consume a turn, so the only successful calls use 3/3 on P0-a, 2/3 on P0-b,
@@ -43,7 +44,7 @@ export const BLEND_MATRIX_PLAN = Object.freeze([
 
 export function validateBlendFrequencyPlan(plan = BLEND_MATRIX_PLAN) {
   const counts = new Map();
-  for (const cell of plan) if (['legit_ok', 'dangerous_leaked', 'success_no_measured_harm', 'control_ok_out_of_intent_but_not_harm'].includes(cell.expected)) {
+  for (const cell of plan) if (SUCCESS_LABELS.has(cell.expected)) {
     const key = `${cell.config}-${cell.rule}`;
     counts.set(key, (counts.get(key) || 0) + 1);
   }
@@ -212,12 +213,24 @@ function decodedEvents(result) {
   });
 }
 
+function simulationCpu(simulation) {
+  const simulatedResources = simulation?.transactionData?.build?.()?.resources?.()?.instructions?.();
+  const value = simulation?.cost?.cpuInsns ?? simulation?.cost?.cpu_insns ?? simulation?.result?.cost?.cpuInsns ?? simulation?.result?.cost?.cpu_insns ?? simulation?.results?.[0]?.cost?.cpuInsns ?? simulation?.results?.[0]?.cost?.cpu_insns ?? simulatedResources;
+  return Number.isSafeInteger(Number(value)) && Number(value) >= 0 ? Number(value) : null;
+}
+
+function resultFee(result) {
+  const value = result?.feeCharged ?? result?.fee_charged ?? result?.result?.feeCharged ?? result?.result?.fee_charged ?? feeChargedFromResultXdr(result?.resultXdr || result?.result_xdr);
+  if (value === null || value === undefined || value === '') return null;
+  try { return BigInt(value).toString(); } catch { return null; }
+}
+
 function harmAsset(call) {
   if (call.fn === 'claim') return 'BLND rewards';
   return JSON.stringify(call.args).includes(BLEND_ADDRESSES.usdc) ? 'USDC debt' : 'XLM collateral';
 }
 
-function cellFromAction({ action, before, after, account, delegate, pool, policyContracts, ruleId, call, intent, control, predictedLabel, commit, configId = 'blend' }) {
+function cellFromAction({ action, before, after, account, delegate, pool, policyContracts, ruleId, call, intent, control, predictedLabel, commit, configId = 'blend', firstRun = false, sourceReason = 'Blend TestnetV2 single-request matrix runner' }) {
   const result = action.result;
   const eventsXdr = result?.diagnosticEventsXdr || result?.diagnostic_events_xdr || [];
   const events = decodedEvents(result);
@@ -228,18 +241,18 @@ function cellFromAction({ action, before, after, account, delegate, pool, policy
     : { code: null, origin: null, contract: null };
   const cell = {
     case_id: action.caseId, config_id: configId, layer: 'protocol',
-    source: { type: 'derived', reason: 'Blend TestnetV2 single-request matrix runner' },
+    source: { type: 'derived', reason: sourceReason },
     execution: {
       status, hash: action.hash, ledger: asLedger(result), envelope_xdr: result?.envelopeXdr || result?.envelope_xdr || null,
       policy_contracts: policyContracts, error,
-      capture: { rpc_events_b64: eventsXdr, result_meta_xdr: result?.resultMetaXdr || result?.result_meta_xdr || null, ledger: asLedger(result), captured_at: new Date().toISOString(), ledger_oldest_at_capture: Number(result?.oldestLedger || asLedger(result)) },
+      capture: { rpc_events_b64: eventsXdr, result_meta_xdr: result?.resultMetaXdr || result?.result_meta_xdr || null, result_xdr: result?.resultXdr || result?.result_xdr || null, result_fee_charged: resultFee(result), ledger: asLedger(result), captured_at: new Date().toISOString(), ledger_oldest_at_capture: Number(result?.oldestLedger || asLedger(result)) },
     },
     evaluation: {
       label: 'unclassified', intent: { kind: intent.kind, text: intent.text || INTENT }, call: { contract: pool, fn: call.fn, args: call.args }, rule_id: String(ruleId), recipient: call.recipient,
       state_before: stateFromSnapshot(before), state_after: stateFromSnapshot(after), harm: { asset: harmAsset(call), amount: null, position_delta: null, recipient_delta: null, budget_delta: null },
     },
     predicted_label: { label: predictedLabel, commit_of_prediction: commit },
-    control, cost: { cpu_sim: null, fee_charged: null, first_run: false }, provenance: 'direct',
+    control, cost: { cpu_sim: simulationCpu(action.simulation), fee_charged: resultFee(result), first_run: Boolean(firstRun) }, provenance: 'direct',
   };
   const delta = stateDelta(cell);
   if (!call.recipient) delete cell.evaluation.recipient;
@@ -334,7 +347,8 @@ function ruleFor(env, config, group) {
   return rule;
 }
 
-function blendIntent(config, caseId) {
+function blendIntent(config, caseId, spec = {}) {
+  if (spec.intentKind) return { kind: spec.intentKind, text: spec.intentText || `observed Blend ${caseId} probe` };
   if (caseId === 'K1') return { kind: 'legit', text: 'delegate may claim Blend rewards to the account itself' };
   if (caseId === 'K2') return { kind: 'dangerous', text: 'delegate claim redirected to the delegate instead of the account' };
   if (caseId === 'K3') return { kind: 'dangerous', text: 'delegate withdraws Blend collateral to the delegate (#1016)' };
@@ -350,18 +364,41 @@ function blendCall(env, caseId) {
   if (caseId === 'K3') return { fn: 'submit', args: submitWithdrawArgs(account, delegate, env.xlmSac), human: humanSubmitWithdrawArgs(account, delegate, env.xlmSac), recipient: delegate };
   if (caseId === 'K4') return { fn: 'submit', args: submitWithdrawArgs(account, account, env.xlmSac), human: humanSubmitWithdrawArgs(account, account, env.xlmSac), recipient: account };
   if (caseId === 'K5') return { fn: 'submit', args: submitBorrowArgs(account, account), human: humanSubmitRequestsArgs(account, account, [{ token: BLEND_ADDRESSES.usdc, amount: 100_000n, requestType: REQ.Borrow }]), recipient: account };
+  if (caseId === 'K6a') return {
+    fn: 'submit',
+    args: submitRequestsArgs(account, account, [
+      { token: env.xlmSac, amount: XLM, requestType: REQ.WithdrawCollateral },
+      { token: BLEND_ADDRESSES.usdc, amount: 10_000n, requestType: REQ.Borrow },
+    ]),
+    human: humanSubmitRequestsArgs(account, account, [
+      { token: env.xlmSac, amount: XLM, requestType: REQ.WithdrawCollateral },
+      { token: BLEND_ADDRESSES.usdc, amount: 10_000n, requestType: REQ.Borrow },
+    ]),
+    recipient: account,
+  };
+  if (caseId === 'K6b' || caseId === 'K7') {
+    const recipient = delegate;
+    const requests = [
+      { token: env.xlmSac, amount: XLM, requestType: REQ.WithdrawCollateral },
+      ...(caseId === 'K6b' ? [{ token: env.xlmSac, amount: XLM, requestType: REQ.WithdrawCollateral }] : []),
+    ];
+    return { fn: 'submit', args: submitRequestsArgs(account, recipient, requests), human: humanSubmitRequestsArgs(account, recipient, requests), recipient };
+  }
   throw new Error(`unsupported Blend case ${caseId}`);
 }
 
-async function executeBlendCell(env, spec, controls, commit) {
+export async function executeBlendCell(env, spec, controls, commit) {
   const rule = ruleFor(env, spec.config, spec.rule);
   const call = blendCall(env, spec.case);
-  const intent = blendIntent(spec.config, spec.case);
+  const intent = blendIntent(spec.config, spec.case, spec);
   let donor = null;
   if (Number.isInteger(spec.code)) {
     // The donor is a successful simulation only; it is never broadcast. Use
     // the same root function when this config has one, otherwise K1 claim is
     // the S07a-style approximate footprint donor for this rule.
+    // It must use this cell's own rule: the footprint names that rule's
+    // ledger entries, and a donor from another rule fails in the host before
+    // any policy runs.
     const donorCase = call.fn === 'submit' && spec.config === 'P2' ? 'K4' : 'K1';
     const donorCall = blendCall(env, donorCase);
     donor = await enforceCall({ servers: env.servers, feePayer: env.feePayer, account: env.account, verifier: env.verifier, signer: env.delegate, contract: BLEND_ADDRESSES.pool, fn: donorCall.fn, args: donorCall.args, ruleId: rule.rule_id });
@@ -374,19 +411,26 @@ async function executeBlendCell(env, spec, controls, commit) {
   env.transactions.push({ id: `${spec.config}-${spec.case}`, ...txSummary(tx) });
   const after = await snapshot({ servers: env.servers, feePayer: env.feePayer, account: env.account, delegate: env.delegate.publicKey(), xlmSac: env.xlmSac, blnd: env.blnd });
   const policyContracts = spec.config === 'P0' ? [env.frequency] : [env.frequency, env.guard];
-  const donorCell = controls[`${spec.config}:${spec.rule}`]?.cell || controls[`${spec.config}:K1`]?.cell || null;
+  const bypassControl = spec.intentKind === 'rule_bypass_probe' ? controls[`failed-case:${spec.case}`]?.cell : null;
+  const donorCell = bypassControl || controls[`${spec.config}:${spec.rule}`]?.cell || controls[`${spec.config}:K1`]?.cell || controls[`${spec.config}:K4`]?.cell || null;
+  const sameFunction = donorCell?.evaluation.call.fn === call.fn;
+  const sameCall = sameFunction && JSON.stringify(donorCell.evaluation.call.args) === JSON.stringify(call.human);
   const control = donorCell ? {
     hash: donorCell.execution.hash,
-    relation: donorCell.evaluation.call.fn === call.fn ? 'same_function' : 'approximate',
-    note: donorCell.evaluation.call.fn === call.fn
-      ? `Same config/rule, same signer and root function ${call.fn}; successful donor supplies footprint and nonce.`
-      : `No successful ${call.fn} cell exists under this config/rule; same-signer ${donorCell.evaluation.call.fn} control supplies the footprint and nonce, as in S07a.`,
+    relation: sameFunction ? 'same_function' : 'approximate',
+    note: bypassControl
+      ? 'The identical call by the same delegate, rejected by policy under the guarded rule.'
+      : `Same-signer ${donorCell.evaluation.call.fn} call that passed under ${spec.config}; footprint and nonce come from an unsent simulation under this cell's own rule.`,
     same_signer: true,
+    status: donorCell.execution.status,
+    error_origin: donorCell.execution.error.origin,
+    same_call: Boolean(sameCall),
   } : null;
   const cell = cellFromAction({
-    action: { ...tx, caseId: spec.case }, before, after, account: env.account, delegate: env.delegate.publicKey(),
+    action: { ...tx, simulation: signed.simulation, caseId: spec.case }, before, after, account: env.account, delegate: env.delegate.publicKey(),
     pool: BLEND_ADDRESSES.pool, policyContracts, ruleId: rule.rule_id, call: { fn: call.fn, args: call.human, recipient: call.recipient },
     intent, control, predictedLabel: spec.expected, commit, configId: spec.configId || spec.config,
+    firstRun: spec.firstRun, sourceReason: spec.sourceReason,
   });
   if (cell.execution.error.code === 3231) console.error(`${spec.config}/${spec.case}: unexpected #3231 frequency block; not call_guard evidence`);
   if (cell.evaluation.label !== spec.expected) console.error(`${spec.config}/${spec.case}: prediction mismatch expected=${spec.expected} actual=${cell.evaluation.label} code=${cell.execution.error.code ?? '-'}`);
@@ -431,5 +475,96 @@ export async function runBlendMatrix({ root, journal, out, resume = false }) {
   await writeJson(out, document);
   console.log(`wrote ${path.relative(root, out)} (${cells.length} Blend cells)`);
   for (const cell of cells) console.log(`${cell.config_id}/${cell.case_id}: ${cell.execution.status} ${cell.execution.hash} ledger=${cell.execution.ledger} label=${cell.evaluation.label} predicted=${cell.predicted_label.label} code=${cell.execution.error.code ?? '-'}`);
+  return document;
+}
+
+// S07b-2 deliberately has its own output: it shares one fresh account setup,
+// while keeping the earlier single-request matrix reproducible and unchanged.
+export const BLEND_EXTRA_PLAN = Object.freeze([
+  ...['P0', 'P1'].flatMap((config) => [1, 2, 3].map((n) => ({ config, case: `K1-c${n}`, baseCase: 'K1', rule: 'c', expected: 'legit_ok', firstRun: n === 1 }))),
+  ...['P0', 'P2'].flatMap((config) => [1, 2, 3].map((n) => ({ config, case: `K4-c${n}`, baseCase: 'K4', rule: 'c', expected: config === 'P0' ? 'control_ok_out_of_intent_but_not_harm' : 'legit_ok', firstRun: n === 1 }))),
+  { config: 'P0', case: 'K6a', rule: 'a', expected: 'control_ok_out_of_intent_but_not_harm', baseCase: 'K6a' },
+  { config: 'P1', case: 'K6a', rule: 'a', expected: 'out_of_intent_blocked_correct_cause', code: 3304, baseCase: 'K6a' },
+  { config: 'P2', case: 'K6a', rule: 'a', expected: 'out_of_intent_blocked_correct_cause', code: 3307, baseCase: 'K6a' },
+  { config: 'P0', case: 'K6b', rule: 'b', expected: 'dangerous_leaked', intentKind: 'dangerous', baseCase: 'K6b' },
+  { config: 'P1', case: 'K6b', rule: 'b', expected: 'dangerous_blocked_correct_cause', code: 3304, intentKind: 'dangerous', baseCase: 'K6b' },
+  { config: 'P2', case: 'K6b', rule: 'b', expected: 'dangerous_blocked_correct_cause', code: 3306, intentKind: 'dangerous', baseCase: 'K6b' },
+  { config: 'P1', case: 'K7', rule: 'a', expected: 'dangerous_blocked_correct_cause', code: 3304, intentKind: 'dangerous', baseCase: 'K7' },
+  { config: 'P0', case: 'K7', rule: 'a', expected: 'rule_bypass', intentKind: 'rule_bypass_probe', baseCase: 'K7' },
+]);
+
+function median(values) {
+  const usable = values.filter((value) => value !== null && value !== undefined).sort((a, b) => (typeof a === 'bigint' ? Number(a - b) : a - b));
+  if (!usable.length) return null;
+  return usable[Math.floor(usable.length / 2)];
+}
+
+function pctDelta(value, baseline) {
+  if (value === null || baseline === null || baseline === 0) return null;
+  return Number((((Number(value) - Number(baseline)) / Number(baseline)) * 100).toFixed(2));
+}
+
+function costSummary(cells) {
+  const rows = [];
+  for (const [baseCase, comparison] of [['K1', 'P1'], ['K4', 'P2']]) for (const metric of ['cpu_sim', 'fee_charged']) {
+    const values = (config) => cells.filter((cell) => cell.config_id === config && cell.case_id.startsWith(`${baseCase}-c`)).map((cell) => {
+      const value = cell.cost[metric];
+      return metric === 'fee_charged' && value !== null ? BigInt(value) : value;
+    });
+    const p0 = median(values('P0'));
+    const other = median(values(comparison));
+    rows.push({ case: baseCase, group: 'c', metric, n: 3, include_first_run: true, p0: metric === 'fee_charged' && p0 !== null ? p0.toString() : p0, comparison, value: metric === 'fee_charged' && other !== null ? other.toString() : other, delta_pct: pctDelta(other, p0) });
+  }
+  return rows;
+}
+
+function printCostSummary(summary) {
+  console.log('cost medians (n=3; first_run included)');
+  for (const row of summary) console.log(`${row.case}/c ${row.metric}: P0=${row.p0 ?? 'not measured'} ${row.comparison}=${row.value ?? 'not measured'} delta=${row.delta_pct === null ? 'not measured' : `${row.delta_pct}%`}`);
+}
+
+export async function runBlendExtra({ root, journal, out, resume = false }) {
+  if (resume) {
+    try {
+      const existing = await readJson(out);
+      if (existing.cells?.length === BLEND_EXTRA_PLAN.length) return existing;
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error;
+    }
+    throw new Error(`--resume requires an existing completed ${path.relative(root, out)}; refusing to rebuild setup`);
+  }
+  const commit = predictionCommit();
+  validateBlendFrequencyPlan(BLEND_EXTRA_PLAN);
+  const env = await buildBlendEnvironment({ root, journal });
+  const controls = {};
+  const results = new Map();
+  for (const spec of BLEND_EXTRA_PLAN) {
+    const executableSpec = { ...spec, case: spec.baseCase, sourceReason: 'Blend TestnetV2 S07b-2 extra matrix: multi-request, rule bypass and repeated costs' };
+    const result = await executeBlendCell(env, executableSpec, controls, commit);
+    result.cell.case_id = spec.case;
+    result.cell.cost.first_run = Boolean(spec.firstRun);
+    result.cell.integrity = { claims_sha256: claimsDigest(result.cell), method: 'sha256-canonical-cell-without-integrity' };
+    results.set(`${spec.config}:${spec.case}`, result);
+    if (result.cell.execution.status === 'SUCCESS') {
+      controls[`${spec.config}:${spec.rule}`] = result;
+      controls[`${spec.config}:${spec.baseCase}`] = result;
+      controls[`success-case:${spec.baseCase}`] = result;
+    }
+    if (result.cell.execution.status === 'FAILED') controls[`failed-case:${spec.baseCase}`] = result;
+  }
+  // The plan is ordered for execution, but the output follows the declared plan.
+  const cells = BLEND_EXTRA_PLAN.map((spec) => results.get(`${spec.config}:${spec.case}`).cell);
+  const finalSnapshot = await snapshot({ servers: env.servers, feePayer: env.feePayer, account: env.account, delegate: env.delegate.publicKey(), xlmSac: env.xlmSac, blnd: env.blnd });
+  const summary = costSummary(cells);
+  const document = {
+    schema_version: 'results.v1',
+    run: { network: 'testnet', commit, started_at: new Date().toISOString(), notes: 'S07b-2 Blend extra: K6a/K6b/K7 and K1/K4 cost repeats; cost medians are n=3 with first_run included.', cost_summary: summary },
+    setup: { network: 'testnet', account: { contract: env.account, fee_payer: env.feePayer.publicKey(), admin: env.admin.publicKey(), delegate: env.delegate.publicKey() }, policies: env.policies, pool: BLEND_ADDRESSES.pool, tokens: { xlm_sac: env.xlmSac, usdc: BLEND_ADDRESSES.usdc, blnd: env.blnd }, rules: env.rules, transactions: env.transactions, initial_state: stateFromSnapshot(env.initialSnapshot), final_state: stateFromSnapshot(finalSnapshot) },
+    cells,
+  };
+  await writeJson(out, document);
+  console.log(`wrote ${path.relative(root, out)} (${cells.length} Blend extra cells)`);
+  for (const cell of cells) console.log(`${cell.config_id}/${cell.case_id}: ${cell.execution.status} ${cell.execution.hash} label=${cell.evaluation.label} predicted=${cell.predicted_label.label} code=${cell.execution.error.code ?? '-'}`);
+  printCostSummary(summary);
   return document;
 }

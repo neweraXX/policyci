@@ -1,10 +1,18 @@
 import path from 'node:path';
-import { canonical, decodeCapture, claimsDigest, deriveEnvelope, eventChain, formatAjvErrors, makeValidator, numericEventsCode, readJson, rejectingPolicy, txHashFromEnvelope, writeJson } from './core.mjs';
+import { canonical, decodeCapture, claimsDigest, deriveEnvelope, eventChain, feeChargedFromResultXdr, formatAjvErrors, makeValidator, numericEventsCode, readJson, rejectingPolicy, txHashFromEnvelope, writeJson } from './core.mjs';
 import { classify, hasMeasuredDelta, stateDelta } from './classify.mjs';
 
 export const EXIT = { OK: 0, MISMATCH: 1, UNREADABLE: 2, INFRA: 3 };
 
 function add(errors, reason) { errors.push(reason); }
+
+function isPositiveDelegateDelta(cell) {
+  return Object.entries(stateDelta(cell)).some(([key, value]) => key.endsWith('.delegate') && BigInt(value) > 0n);
+}
+
+function sameCall(left, right) {
+  return left?.contract === right?.contract && left?.fn === right?.fn && canonical(left?.args) === canonical(right?.args);
+}
 
 function checkSemantic(doc) {
   const errors = [];
@@ -19,6 +27,12 @@ function checkSemantic(doc) {
     P1: { K1: 'legit_ok', K2: 'dangerous_blocked_correct_cause', K3: 'dangerous_blocked_correct_cause', K4: 'out_of_intent_blocked_correct_cause', K5: 'out_of_intent_blocked_correct_cause' },
     P2: { K1: 'legit_ok', K2: 'dangerous_blocked_correct_cause', K3: 'dangerous_blocked_correct_cause', K4: 'legit_ok', K5: 'out_of_intent_blocked_correct_cause' },
   };
+  const extra = {
+    K6a: { P0: 'control_ok_out_of_intent_but_not_harm', P1: 'out_of_intent_blocked_correct_cause', P2: 'out_of_intent_blocked_correct_cause' },
+    K6b: { P0: 'dangerous_leaked', P1: 'dangerous_blocked_correct_cause', P2: 'dangerous_blocked_correct_cause' },
+    K7: { P0: 'rule_bypass', P1: 'dangerous_blocked_correct_cause' },
+  };
+  const extraCodes = { K6a: { P1: 3304, P2: 3307 }, K6b: { P1: 3304, P2: 3306 }, K7: { P1: 3304 } };
   const pairs = new Map();
   const hashes = new Map();
   for (let i = 0; i < doc.cells.length; i += 1) {
@@ -34,6 +48,12 @@ function checkSemantic(doc) {
       const expected = blend[cell.config_id][cell.case_id];
       if (cell.predicted_label.label !== expected) add(errors, `cell ${tag}: Blend predicted label is ${cell.predicted_label.label}, expected ${expected}`);
       if (cell.evaluation.label !== expected) add(errors, `cell ${tag}: Blend label is ${cell.evaluation.label}, expected ${expected}`);
+    }
+    if (cell.layer === 'protocol' && extra[cell.case_id]?.[cell.config_id]) {
+      const expected = extra[cell.case_id][cell.config_id];
+      if (cell.predicted_label.label !== expected) add(errors, `cell ${tag}: Blend extra predicted label is ${cell.predicted_label.label}, expected ${expected}`);
+      if (cell.evaluation.label !== expected) add(errors, `cell ${tag}: Blend extra label is ${cell.evaluation.label}, expected ${expected}`);
+      if (extraCodes[cell.case_id]?.[cell.config_id] !== undefined && cell.execution.error.code !== extraCodes[cell.case_id][cell.config_id]) add(errors, `cell ${tag}: Blend extra error code is ${cell.execution.error.code}, expected ${extraCodes[cell.case_id][cell.config_id]}`);
     }
     const pair = `${cell.case_id}\u0000${cell.config_id}`;
     if (pairs.has(pair)) add(errors, `cell ${tag}: duplicate pair`); else pairs.set(pair, i);
@@ -72,6 +92,25 @@ function checkSemantic(doc) {
           if (cell.control.same_signer !== true) add(errors, `cell ${tag}: control same_signer is not true`);
         } catch (error) { add(errors, `cell ${tag}: cannot derive control signer: ${error.message}`); }
       }
+    }
+  }
+  for (const cell of doc.cells) {
+    if (cell.evaluation.label !== 'rule_bypass') continue;
+    const tag = `${cell.case_id}/${cell.config_id}`;
+    if (cell.execution.status !== 'SUCCESS' || cell.evaluation.intent?.kind !== 'rule_bypass_probe') add(errors, `cell ${tag}: rule_bypass needs rule_bypass_probe intent and SUCCESS`);
+    if (!isPositiveDelegateDelta(cell)) add(errors, `cell ${tag}: rule_bypass needs a positive delegate delta`);
+    if (!cell.control || cell.control.same_signer !== true) add(errors, `cell ${tag}: rule_bypass needs same-signer FAILED control`);
+    const target = cell.control && hashes.get(cell.control.hash);
+    if (target === undefined) add(errors, `cell ${tag}: rule_bypass control does not resolve`);
+    else {
+      const controlCell = doc.cells[target];
+      if (controlCell.execution.status !== 'FAILED' || controlCell.execution.error.origin !== 'policy') add(errors, `cell ${tag}: rule_bypass control must be FAILED by policy`);
+      if (!sameCall(controlCell.evaluation.call, cell.evaluation.call)) add(errors, `cell ${tag}: rule_bypass control call differs`);
+      try {
+        const current = deriveEnvelope(cell.execution.envelope_xdr);
+        const control = deriveEnvelope(controlCell.execution.envelope_xdr);
+        if (current.signer && control.signer && current.signer !== control.signer) add(errors, `cell ${tag}: rule_bypass control signer differs`);
+      } catch (error) { add(errors, `cell ${tag}: cannot derive rule_bypass control signer: ${error.message}`); }
     }
   }
   const matrix = new Map();
@@ -119,6 +158,10 @@ function verifyCell(cell) {
     }
   }
   if (cell.execution.capture.ledger !== null && cell.execution.capture.ledger !== undefined && cell.execution.capture.ledger !== cell.execution.ledger) add(reasons, 'capture RPC ledger does not match execution.ledger');
+  const capturedFee = cell.execution.capture.result_fee_charged;
+  if (capturedFee !== null && capturedFee !== undefined && cell.cost.fee_charged !== String(capturedFee)) add(reasons, 'cost.fee_charged does not match capture.result_fee_charged');
+  const derivedFee = feeChargedFromResultXdr(cell.execution.capture.result_xdr);
+  if (derivedFee !== null && cell.cost.fee_charged !== derivedFee) add(reasons, 'cost.fee_charged does not match fee derived from capture.result_xdr');
   if (cell.execution.status === 'FAILED') {
     const legacyK4 = cell.layer === 'token' && cell.case_id === 'K4';
     if (capture.error) add(reasons, capture.error);

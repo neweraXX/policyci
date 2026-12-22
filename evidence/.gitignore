@@ -1,6 +1,7 @@
 journal.jsonl
 blend-journal.jsonl
 blend-matrix-journal.jsonl
+blend-extra-journal.jsonl
 results.json
 *.json
 !published/

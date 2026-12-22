@@ -56,6 +56,11 @@ export function txHashFromEnvelope(envelopeXdr) {
   return tx.hash().toString('hex');
 }
 
+export function feeChargedFromResultXdr(resultXdr) {
+  if (!resultXdr) return null;
+  try { return xdr.TransactionResult.fromXDR(resultXdr, 'base64').feeCharged().toString(); } catch { return null; }
+}
+
 function scAddressValue(value) {
   const address = typeof value.address === 'function' ? value.address() : value;
   const name = address.switch().name;
@@ -217,6 +222,8 @@ export function numericEventsCode(events) {
   };
   for (const event of [...events].reverse()) {
     if (!event.topics.includes('host_fn_failed') && !event.topics.includes('error')) continue;
+    // A host footprint error carries the ledger key; a rule id inside it is not an error code.
+    if (Array.isArray(event.data) && /outside of the footprint/.test(String(event.data[0]))) continue;
     const found = findNumber(event.data);
     if (found !== null) return found;
   }

@@ -18,5 +18,6 @@
 
 - Balances before and after a call are stored values; the verifier does not re-read past state from the network.
 - The delegate has no BLND trustline, so its BLND balance is not recorded; the claim-redirect case shows no measured harm.
+- The same-signer check compares fee payers; it does not yet read the delegate key from the authorization entry.
 - `call_guard` is unaudited.
 - No outside developer has used or reviewed this yet; see `USER-SIGNAL.md`.

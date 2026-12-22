@@ -1,0 +1,141 @@
+/* Contrast on the listed background is tested in report/test. */
+:root {
+  --canvas: #eff0f3;
+  --surface: #ffffff;
+  --strong: #1b2650;
+  --text: #1c1f25;
+  --muted: #4a4e57;
+  --line: #c9ccd4;
+  --link: #2c3f96;
+  --danger: #a81e1e;
+  --guard: #dfe4fa;
+  --guard-text: #22337d;
+  --ok-text: #1d4d25;
+}
+*, *::before, *::after { box-sizing: border-box; min-width: 0; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--canvas); color: var(--text); font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+a { color: var(--link); text-underline-offset: 3px; }
+a:focus-visible, pre:focus-visible { outline: 3px solid #5a72d8; outline-offset: 2px; }
+code, .tx { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.94em; }
+h1, h2, p, ul, ol { margin: 0; }
+h2 { font-size: 26px; line-height: 1.25; letter-spacing: -0.01em; }
+
+.top, main > section, footer { padding-inline: max(20px, calc((100vw - 1120px) / 2)); }
+.top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 24px; padding-block: 14px; margin-bottom: -1px; background: var(--strong); }
+.top a { color: #fff; display: inline-block; padding-block: 4px; }
+.top nav { display: flex; flex-wrap: wrap; gap: 0 20px; }
+
+/* Finding */
+.finding { background: var(--strong); color: #fff; padding-block: 20px 32px; }
+h1 { font-size: clamp(29px, 3.7vw, 46px); font-weight: 700; line-height: 1.1; letter-spacing: -0.025em; max-width: 26ch; text-wrap: balance; }
+.lead { font-size: 18px; max-width: 78ch; margin-top: 14px; color: #e6e9f7; }
+.call { display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; margin-top: 22px; padding: 10px 12px 10px 20px; min-height: 60px; background: #2d3a6e; border-radius: 14px 14px 0 0; }
+.call button { flex: none; min-height: 40px; padding: 0 18px; border: 0; border-radius: 8px; background: #fff; color: var(--strong); font: inherit; font-weight: 600; cursor: pointer; }
+.call button:hover { background: var(--guard); }
+.call button:active { background: #c7cff5; }
+.call button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.scenes { display: grid; grid-template-columns: 1fr 1fr; border-radius: 0 0 14px 14px; overflow: hidden; }
+.scene { padding: 22px 28px 16px; color: var(--text); background: #fdeeec; }
+.scene.stop { background: #e9edfc; }
+.scene h2 { font-size: 32px; font-weight: 700; line-height: 1.15; letter-spacing: -0.02em; color: var(--danger); }
+.scene.stop h2 { color: var(--guard-text); }
+.scene h2 span { display: block; margin-bottom: 4px; font-size: 16px; font-weight: 600; letter-spacing: 0; color: var(--text); }
+
+.stage { position: relative; margin-top: 20px; }
+.stage ol { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); }
+.node { position: relative; display: grid; align-content: start; justify-items: center; text-align: center; font-size: 14px; line-height: 1.35; }
+.node b { margin-top: 10px; font-size: 16px; line-height: 1.4; }
+.node strong { font-size: 24px; line-height: 1.2; }
+.leak .bot strong { color: var(--danger); }
+.icon { width: 88px; height: 88px; padding: 18px; border-radius: 20px; background: #fff; fill: none; stroke: var(--text); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.stop .gate .icon { background: var(--guard-text); stroke: #fff; }
+.leak .gate .icon { background: #fdeeec; stroke: var(--danger); outline: 2px dashed var(--danger); outline-offset: -2px; }
+
+/* The call goes right along the upper wire; money returns along the lower one. */
+.wire { --edge: 44px; position: absolute; left: 16.67%; right: 16.67%; height: 4px; background: var(--danger); }
+.wire::after { content: ""; position: absolute; top: -6px; border: 8px solid transparent; }
+.ask::after { right: calc(var(--edge) + 1px); border-width: 8px 0 8px 12px; border-left-color: var(--danger); }
+.stop .ask::after { border-left-color: var(--guard-text); }
+.pay::after { left: calc(var(--edge) + 1px); border-width: 8px 12px 8px 0; border-right-color: var(--danger); }
+.ask { top: 26px; }
+.pay { top: 58px; }
+.stop .ask { right: 50%; background: var(--guard-text); }
+.wire i { position: absolute; font-style: normal; }
+.ask i { top: -5px; left: calc(50% - 7px); width: 14px; height: 14px; border-radius: 50%; background: inherit; opacity: 0; }
+.pay i { top: 50%; left: 0; transform: translate(-50%, -50%); padding: 3px 9px; border-radius: 999px; background: var(--danger); color: #fff; font-size: 14px; font-weight: 700; white-space: nowrap; opacity: 0; z-index: 1; }
+
+.scene dl { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 20px; margin: 16px 0 0; padding-top: 12px; border-top: 1px solid #00000022; font-size: 14px; }
+.scene dl div { display: flex; gap: 8px; }
+.scene dd { margin: 0; }
+.also { margin-top: 14px; font-size: 14px; color: #e6e9f7; }
+
+.playing .ask i { animation: ask 1.1s ease-in-out both; }
+.playing .stop .ask i { animation: ask-stop 1.1s ease-in-out both; }
+.playing .stop .gate .icon { animation: hold 0.35s 0.85s ease-out; }
+.playing .pay i { animation: pay 1.2s 1.1s ease-in-out both; }
+.playing .bot strong { animation: settle 0.3s 2.2s ease-out both; }
+@keyframes ask { 0% { left: 0; opacity: 1; } 90% { left: 100%; opacity: 1; } 100% { left: 100%; opacity: 0; } }
+@keyframes ask-stop { 0% { left: 0; opacity: 1; } 75% { left: 72%; opacity: 1; } 100% { left: 66%; opacity: 0; } }
+@keyframes hold { 40% { transform: scale(1.08); } }
+@keyframes pay { 0% { left: 100%; opacity: 1; } 90% { left: 0; opacity: 1; } 100% { left: 0; opacity: 0; } }
+@keyframes settle { 50% { transform: scale(1.18); } }
+
+/* Sections */
+main > section:not(.finding) { padding-block: 44px 0; }
+main > section:not(.finding) > p, #limits ul { max-width: 74ch; margin-top: 10px; }
+#limits ul { padding-left: 20px; }
+#limits li { margin-top: 8px; }
+
+/* Matrices */
+.matrix { width: 100%; margin-top: 20px; border-collapse: separate; border-spacing: 0 4px; table-layout: fixed; }
+.matrix caption { text-align: left; color: var(--muted); font-size: 14px; padding: 0 0 8px; }
+.matrix th { text-align: left; font-weight: 600; vertical-align: top; padding: 10px 12px 10px 0; }
+.matrix thead th:not(:first-child) { padding-left: 18px; }
+.matrix small { display: block; color: var(--muted); font-size: 14px; font-weight: 400; }
+.matrix td { padding: 12px 14px; border-left: 4px solid var(--canvas); border-radius: 12px 8px 8px 12px; vertical-align: top; background: var(--surface); background-clip: padding-box; }
+.matrix td strong { display: block; }
+.mark { width: 15px; height: 15px; margin-right: 8px; vertical-align: -1px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.matrix td span { font-size: 14px; }
+.matrix .leaked { background: var(--danger); color: #fff; }
+.matrix .leaked a { color: #fff; }
+.matrix .leaked strong { font-size: 18px; }
+.matrix .blocked { background: var(--guard); color: var(--guard-text); }
+.matrix .blocked a { color: var(--guard-text); }
+.matrix .ok strong { color: var(--ok-text); }
+.matrix .missing { color: var(--muted); border: 1px dashed var(--line); }
+
+pre { margin: 14px 0 0; padding: 18px 20px; background: var(--strong); color: #fff; border-radius: 14px; overflow-x: auto; font-size: 15px; }
+footer { margin-top: 48px; padding-block: 24px 40px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
+
+@media (max-width: 960px) {
+  .scenes { grid-template-columns: 1fr; }
+}
+@media (max-width: 700px) {
+  .top { padding-block: 8px; }
+  .top nav { gap: 0 14px; font-size: 14px; }
+  .finding { padding-block: 10px 24px; }
+  .lead { font-size: 16px; line-height: 1.45; margin-top: 10px; }
+  .call { margin-top: 14px; padding: 8px 8px 8px 16px; font-size: 14px; line-height: 1.4; }
+  .scene { padding: 14px 16px 10px; }
+  .scene h2 { font-size: 25px; }
+  .stage { margin-top: 12px; }
+  .icon { width: 60px; height: 60px; padding: 12px; border-radius: 14px; }
+  .ask { top: 17px; }
+  .pay { top: 40px; }
+  .node { font-size: 13px; }
+  .node b { margin-top: 6px; font-size: 14px; }
+  .wire { --edge: 30px; }
+  .node strong { font-size: 20px; }
+  .scene dl { margin-top: 10px; padding-top: 8px; }
+  /* One block per call; each result names its permission. */
+  .matrix, .matrix tbody, .matrix tr, .matrix th[scope="row"], .matrix td, .matrix caption { display: block; }
+  .matrix thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .matrix tr { margin-top: 18px; }
+  .matrix td { margin-top: 4px; }
+  .matrix td::before { content: attr(data-config); display: block; font-size: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .scenes * { animation: none !important; }
+}

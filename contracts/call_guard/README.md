@@ -16,5 +16,5 @@ protocol or every withdrawal. The tests use a verifier that always returns
 true, so signature cryptography remains mocked; account routing, signer/rule
 selection, policy installation, and enforcement use the real OZ paths.
 
-This code has not been independently audited and has not been deployed or run
-on-chain in S06. Blend deployment and testnet execution are S07.
+This code has not been independently audited. It has run on Stellar testnet only;
+the transactions are in `evidence/published/blend-matrix-results.json`.

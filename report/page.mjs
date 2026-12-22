@@ -12,6 +12,7 @@ const LABELS = {
   dangerous_blocked_by_host: ['blocked', 'Blocked by the network'],
   out_of_intent_blocked_correct_cause: ['blocked', 'Blocked'],
   control_ok_out_of_intent_but_not_harm: ['passed', 'Passes, not intended'],
+  rule_bypass: ['leaked', 'Guard bypassed'],
   success_no_measured_harm: ['passed', 'Passes, no theft measured'],
 };
 
@@ -27,6 +28,15 @@ const BLEND = {
     ['K2', 'Claim rewards to the bot', 'theft'],
     ['K4', 'Withdraw collateral to the account', 'intended only in P2'],
     ['K5', 'Borrow to the account', 'never intended'],
+  ],
+};
+
+const HARDER = {
+  configs: BLEND.configs,
+  cases: [
+    ['K6a', 'Withdraw to the account and borrow, in one call', 'the borrow is not intended'],
+    ['K6b', 'Withdraw to the bot twice, in one call', 'theft'],
+    ['K7', 'Repeat the theft, naming a different permission', 'the same bot key holds both'],
   ],
 };
 
@@ -78,7 +88,7 @@ function indexCells(doc) {
 }
 
 // The wording on this page assumes these facts. If new evidence changes one, the build stops instead of printing a wrong sentence.
-export function checkEvidence(blendDoc, paymentsDoc) {
+export function checkEvidence(blendDoc, paymentsDoc, extraDoc) {
   const refuse = (reason) => { throw new Error(`report refused: ${reason}`); };
   for (const [name, table, doc] of [['Blend', BLEND, blendDoc], ['token', TOKEN, paymentsDoc]]) {
     const wanted = table.configs.flatMap(([config]) => table.cases.map(([id]) => `${config}/${id}`)).sort();
@@ -94,7 +104,11 @@ export function checkEvidence(blendDoc, paymentsDoc) {
     if (blendCells.get(id).execution.error?.code !== code) refuse(`${id} error is not #${code}`);
   }
   for (const id of ['P0/K1', 'P1/K1']) if (blendCells.get(id).evaluation.label !== 'legit_ok') refuse(`${id} did not pass`);
-  for (const cell of blendDoc.cells) {
+  const extraCells = indexCells(extraDoc);
+  for (const [id, label] of [['P0/K6b', 'dangerous_leaked'], ['P0/K7', 'rule_bypass'], ['P1/K7', 'dangerous_blocked_correct_cause'], ['P2/K6a', 'out_of_intent_blocked_correct_cause']]) {
+    if (extraCells.get(id)?.evaluation.label !== label) refuse(`${id} is not ${label}`);
+  }
+  for (const cell of [...blendDoc.cells, ...extraDoc.cells]) {
     if (cell.evaluation.call.fn === 'claim' && cell.execution.status === 'SUCCESS' && claimPaid(cell) !== 0n) refuse(`${cell.config_id}/${cell.case_id} claim did not return 0`);
   }
   const payments = indexCells(paymentsDoc);
@@ -124,7 +138,8 @@ function matrix({ configs, cases }, doc, caption) {
     if (!cell) return `<td class="missing" data-config="${escapeHtml(configName)}">Not run</td>`;
     const [tone, name] = LABELS[cell.evaluation.label] || ['missing', cell.evaluation.label];
     const text = tone === 'leaked' && cell.layer === 'token' && caseId === 'K3' ? 'Overspent' : name;
-    const lost = tone === 'leaked' && cell.evaluation.harm?.recipient_delta ? ` ${xlm(cell.evaluation.harm.recipient_delta).slice(1)}` : '';
+    const lost = cell.evaluation.label === 'rule_bypass' ? `, bot takes ${xlm(balanceChange(cell, 'xlm.delegate')).slice(1)}`
+      : tone === 'leaked' && cell.evaluation.harm?.recipient_delta ? ` ${xlm(cell.evaluation.harm.recipient_delta).slice(1)}` : '';
     return `<td class="${tone}" data-cell="${configId}/${caseId}" data-config="${escapeHtml(configName)}"><strong>${mark(tone)}${escapeHtml(text)}${lost}</strong> <span>${errorCode(cell)} ${txLink(cell)}</span></td>`;
   };
   const head = configs.map(([id, name]) => `<th scope="col">${escapeHtml(name)} <small>${id}</small></th>`).join('');
@@ -176,13 +191,14 @@ ${node('pool', 'pool', 'Blend pool', pool)}
 </article>`;
 }
 
-export function renderPage({ blend: { doc: blend, name: blendFile }, payments: { doc: token, name: tokenFile }, css, script }) {
+export function renderPage({ blend: { doc: blend, name: blendFile }, payments: { doc: token, name: tokenFile }, extra: { doc: extra, name: extraFile }, css, script }) {
   const cells = indexCells(blend);
   const [leak, block, claimP0, claimP1, borrowP2] = ['P0/K3', 'P1/K3', 'P0/K1', 'P1/K1', 'P2/K5'].map((id) => cells.get(id));
   const leaked = balanceChange(leak, 'xlm.delegate');
   const kept = balanceChange(block, 'xlm.delegate');
-  const all = [...blend.cells, ...token.cells];
+  const all = [...blend.cells, ...token.cells, ...extra.cells];
   const ledgers = all.map((cell) => cell.execution.ledger);
+  const cpu = extra.run.cost_summary.filter((row) => row.metric === 'cpu_sim').map((row) => Math.round(row.delta_pct)).sort((a, b) => a - b);
   const commits = [...new Set(all.map((cell) => cell.predicted_label.commit_of_prediction))];
   const amount = xlm(leaked).slice(1);
 
@@ -207,7 +223,7 @@ ${css}</style>
 ${scene({ tone: 'leak', setup: 'Rate limit only', verdict: `The bot takes ${amount}`, cell: leak, gate: ['Rate limit', 'lets it through'], pool: `pays ${amount}`, delta: xlm(leaked), claim: claimP0 })}
 ${scene({ tone: 'stop', setup: 'Rate limit + call_guard', verdict: 'The bot gets nothing', cell: block, gate: ['call_guard', `rejects it, ${errorCode(block)}`], pool: 'pays nothing', delta: xlm(kept).slice(1), claim: claimP1 })}
 </div>
-<p class="also">Real transactions on Stellar testnet; XLM is Stellar’s own coin. Both permissions were on one test account, and the bot chose which one to use, so a real account must not leave the weaker one open. The claim calls passed, but the pool returned 0 rewards. <code>call_guard</code> is unaudited.</p>
+<p class="also">Real transactions on Stellar testnet; XLM is Stellar’s own coin. Both permissions were on one test account, and the bot chose which one to use, so a real account must not leave the weaker one open (<a href="#harder">we tried it</a>). The claim calls passed, but the pool returned 0 rewards. <code>call_guard</code> is unaudited.</p>
 </section>
 
 <section id="blend">
@@ -215,6 +231,13 @@ ${scene({ tone: 'stop', setup: 'Rate limit + call_guard', verdict: 'The bot gets
 <p>An OpenZeppelin permission can name a contract, here the pool, but not which of its functions the bot may call. P0 therefore opens the whole pool. Each cell below is one transaction. A policy gets credit for a block only when its own contract raised the error and an allowed call passed under the same permission.</p>
 ${matrix(BLEND, blend, 'Collateral is what the account deposited in the pool. A policy is a contract that can reject a bot’s call.')}
 <p>Blend uses one function, <code>submit</code>, for withdrawing and borrowing. P2 allows <code>submit</code> for withdrawals back to the account, so the guard also reads the list of requests inside the call. That is how it still rejects the borrow (${errorCode(borrowP2)}, request type not allowed). It does not limit how much is withdrawn, which matters if the account also has debt.</p>
+</section>
+
+<section id="harder">
+<h2>Harder calls, and a way around the guard</h2>
+<p>Blend accepts several requests in one call. The guard checks each of them, so an allowed withdrawal cannot carry a borrow with it.</p>
+${matrix(HARDER, extra, 'The last row is the real limit: a guard protects one permission, not the bot’s key.')}
+<p>Remove every unguarded permission the bot’s key still holds. The guard added ${cpu[0]} to ${cpu.at(-1)}% simulated CPU per call in our runs (median of 3).</p>
 </section>
 
 <section id="token">
@@ -246,7 +269,7 @@ make verify-online  # re-reads them from Horizon and Soroban RPC</code></pre>
 </main>
 <footer>
 <p>Expected results were committed before the run in ${commits.map((commit) => `<a href="${REPO}/commit/${escapeHtml(commit)}"><code>${escapeHtml(commit.slice(0, 12))}</code></a>`).join(', ')}. Stellar ledger numbers ${Math.min(...ledgers)} to ${Math.max(...ledgers)}.</p>
-<p>Raw evidence: <a href="data/${blendFile}">Blend JSON</a>, <a href="data/${tokenFile}">token JSON</a>.</p>
+<p>Raw evidence: <a href="data/${blendFile}">Blend JSON</a>, <a href="data/${extraFile}">harder calls JSON</a>, <a href="data/${tokenFile}">token JSON</a>.</p>
 </footer>
 <script>
 ${script}</script>

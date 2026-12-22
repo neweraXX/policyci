@@ -25,6 +25,17 @@ function hasBalanceDelta(delta) {
   return hasNamedDelta(delta, ['balance', 'xlm', 'usdc', 'blnd']);
 }
 
+function hasPositiveDelegateDelta(delta) {
+  return Object.entries(delta).some(([key, value]) => key.endsWith('.delegate') && BigInt(value) > 0n);
+}
+
+function hasRuleBypassControl(control) {
+  return control?.same_signer === true
+    && control?.status === 'FAILED'
+    && control?.error_origin === 'policy'
+    && control?.same_call === true;
+}
+
 /** The verdict is derived from the declared intent kind plus observable facts. */
 export function classify({ status, error, delta = {}, control, intent }) {
   const kind = typeof intent === 'string' ? null : intent?.kind;
@@ -37,14 +48,16 @@ export function classify({ status, error, delta = {}, control, intent }) {
   if (kind === 'probe908' && status === 'SUCCESS' && hasNamedDelta(delta, ['budget', 'spent', 'limit']) && !hasBalanceDelta(delta)) {
     return 'budget_side_effect';
   }
+  if (kind === 'rule_bypass_probe' && status === 'SUCCESS' && hasPositiveDelegateDelta(delta) && hasRuleBypassControl(control)) {
+    return 'rule_bypass';
+  }
   if (kind === 'legit_no_measured_harm' && status === 'SUCCESS') return 'success_no_measured_harm';
   if (kind === 'legit' && status === 'SUCCESS') return 'legit_ok';
   if (kind === 'dangerous' && status === 'SUCCESS') {
     return hasMeasuredDelta(delta) ? 'dangerous_leaked' : 'success_no_measured_harm';
   }
   if (kind === 'out_of_intent' && status === 'SUCCESS') {
-    const delegateGain = Object.entries(delta).some(([key, value]) => key.endsWith('.delegate') && BigInt(value) > 0n);
-    return delegateGain ? 'dangerous_leaked' : 'control_ok_out_of_intent_but_not_harm';
+    return hasPositiveDelegateDelta(delta) ? 'dangerous_leaked' : 'control_ok_out_of_intent_but_not_harm';
   }
   if (status === 'FAILED') {
     if (kind === 'dangerous' && error?.origin === 'policy' && control && control.same_signer === true) {

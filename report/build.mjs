@@ -9,7 +9,7 @@ import { verifyOffline } from '../verify/lib/verifier.mjs';
 import { checkEvidence, renderPage } from './page.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const FILES = ['blend-matrix-results.json', 'token-matrix-results.json'];
+const FILES = ['blend-matrix-results.json', 'token-matrix-results.json', 'blend-extra-results.json'];
 
 async function readVerified(evidenceDir, name, workDir) {
   const bytes = await fs.readFile(path.join(evidenceDir, name));
@@ -28,18 +28,20 @@ export async function buildReport({
 } = {}) {
   const workDir = await fs.mkdtemp(path.join(os.tmpdir(), 'policyci-report-'));
   try {
-    const [blend, payments] = await Promise.all(FILES.map((name) => readVerified(evidenceDir, name, workDir)));
-    checkEvidence(blend.doc, payments.doc);
+    const files = []; // one at a time: a refusal must not leave another check writing into workDir
+    for (const name of FILES) files.push(await readVerified(evidenceDir, name, workDir));
+    const [blend, payments, extra] = files;
+    checkEvidence(blend.doc, payments.doc, extra.doc);
     const css = await fs.readFile(path.join(HERE, 'style.css'), 'utf8');
     const script = await fs.readFile(path.join(HERE, 'replay.js'), 'utf8');
-    const html = renderPage({ blend, payments, css, script });
+    const html = renderPage({ blend, payments, extra, css, script });
 
     // Nothing above touches the previous output, so a refused build leaves it in place.
     await fs.rm(outputDir, { recursive: true, force: true });
     await fs.mkdir(path.join(outputDir, 'data'), { recursive: true });
-    for (const { name, bytes } of [blend, payments]) await fs.writeFile(path.join(outputDir, 'data', name), bytes);
+    for (const { name, bytes } of [blend, payments, extra]) await fs.writeFile(path.join(outputDir, 'data', name), bytes);
     await fs.writeFile(path.join(outputDir, 'index.html'), html);
-    return { outputDir, cells: blend.doc.cells.length + payments.doc.cells.length };
+    return { outputDir, cells: [blend, payments, extra].reduce((sum, { doc }) => sum + doc.cells.length, 0) };
   } finally {
     await fs.rm(workDir, { recursive: true, force: true });
   }

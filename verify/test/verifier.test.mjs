@@ -5,9 +5,9 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { claimsDigest, deriveEnvelope, readJson } from '../lib/core.mjs';
+import { claimsDigest, deriveEnvelope, numericEventsCode, readJson } from '../lib/core.mjs';
 import { classify } from '../lib/classify.mjs';
-import { checkSemantic } from '../lib/verifier.mjs';
+import { checkSemantic, verifyCell } from '../lib/verifier.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const FIXTURE = path.join(ROOT, 'verify/testdata/results.json');
@@ -148,4 +148,19 @@ test('Blend submit recipient is the `to` argument, not the requested token', asy
   const submits = doc.cells.filter((cell) => cell.evaluation.call.fn === 'submit');
   assert.ok(submits.length > 0);
   for (const cell of submits) assert.equal(deriveEnvelope(cell.execution.envelope_xdr).call.recipient, cell.evaluation.call.args[2]);
+});
+
+test('fee mutation is detected when the ledger fee is captured', async () => {
+  const doc = await readJson(PUBLISHED_BLEND);
+  const cell = structuredClone(doc.cells.find((candidate) => candidate.execution.status === 'SUCCESS'));
+  cell.execution.capture.result_fee_charged = '12345';
+  cell.cost.fee_charged = '12346';
+  const result = verifyCell(cell);
+  assert.match(result.reasons.join(' '), /cost\.fee_charged.*capture\.result_fee_charged/i);
+});
+
+test('a rule id inside a footprint error is not read as an error code', () => {
+  const footprint = { topics: ['error', 'scvError'], data: ['trying to access contract data key outside of the footprint', 'C', ['ContextRuleData', 2]] };
+  assert.equal(numericEventsCode([footprint]), null);
+  assert.equal(numericEventsCode([footprint, { topics: ['error', 'scvError'], data: ['failing with contract error', 3304] }]), 3304);
 });

@@ -15,7 +15,23 @@
         "network": { "const": "testnet" },
         "commit": { "$ref": "urn:policyci:schema:common.v1#/$defs/commit" },
         "started_at": { "$ref": "urn:policyci:schema:common.v1#/$defs/timestamp" },
-        "notes": { "type": "string" }
+        "notes": { "type": "string" },
+        "cost_summary": {
+          "type": "array",
+          "items": {
+            "type": "object", "additionalProperties": false,
+            "required": ["case", "group", "metric", "n", "include_first_run", "p0", "comparison", "delta_pct"],
+            "properties": {
+              "case": { "enum": ["K1", "K4"] }, "group": { "const": "c" },
+              "metric": { "enum": ["cpu_sim", "fee_charged"] }, "n": { "const": 3 },
+              "include_first_run": { "type": "boolean" },
+              "p0": { "type": ["integer", "string", "null"] },
+              "comparison": { "enum": ["P1", "P2"] },
+              "delta_pct": { "type": ["number", "null"] },
+              "value": { "type": ["integer", "string", "null"] }
+            }
+          }
+        }
       }
     },
     "setup": {
@@ -148,7 +164,9 @@
                 "result_meta_xdr": { "type": ["string", "null"], "minLength": 1 },
                 "ledger": { "type": ["integer", "null"], "minimum": 1, "description": "ledger returned by the saved RPC response" },
                 "captured_at": { "oneOf": [{ "$ref": "urn:policyci:schema:common.v1#/$defs/timestamp" }, { "type": "null" }] },
-                "ledger_oldest_at_capture": { "type": ["integer", "null"], "minimum": 1 }
+                "ledger_oldest_at_capture": { "type": ["integer", "null"], "minimum": 1 },
+                "result_xdr": { "type": ["string", "null"], "minLength": 1 },
+                "result_fee_charged": { "oneOf": [{ "$ref": "urn:policyci:schema:common.v1#/$defs/intstr" }, { "type": "null" }] }
               }
             }
           },
@@ -189,7 +207,7 @@
                   "additionalProperties": false,
                   "required": ["kind"],
                   "properties": {
-                    "kind": { "enum": ["legit", "legit_no_measured_harm", "dangerous", "out_of_intent", "probe908", "footprint_probe"] },
+                    "kind": { "enum": ["legit", "legit_no_measured_harm", "dangerous", "out_of_intent", "probe908", "footprint_probe", "rule_bypass_probe"] },
                     "text": { "type": "string", "minLength": 1 }
                   }
                 },
@@ -241,7 +259,10 @@
             "hash": { "$ref": "urn:policyci:schema:common.v1#/$defs/hash" },
             "relation": { "enum": ["same_function", "approximate"] },
             "note": { "type": "string" },
-            "same_signer": { "type": "boolean" }
+            "same_signer": { "type": "boolean" },
+            "status": { "enum": ["SUCCESS", "FAILED", "UNKNOWN", "PENDING"] },
+            "error_origin": { "enum": ["policy", "host", "footprint", "other", null] },
+            "same_call": { "type": "boolean" }
           },
           "allOf": [
             {

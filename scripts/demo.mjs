@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Offline replay of the published testnet evidence. Optional args: token file, Blend file.
+// Offline replay of the published testnet evidence. Optional args: token file, Blend file, Blend extra file.
 import { readJson } from '../verify/lib/core.mjs';
 import { verifyOffline } from '../verify/lib/verifier.mjs';
 
@@ -16,6 +16,12 @@ const MATRICES = [
     configs: ['P0', 'P1', 'P2'],
     cases: { K1: 'claim to account', K2: 'claim to delegate', K3: 'withdraw to delegate', K4: 'withdraw to account', K5: 'borrow to account' },
   },
+  {
+    title: 'Blend, harder calls: two requests in one call, and the same key with an unguarded rule',
+    input: process.argv[4] || 'evidence/published/blend-extra-results.json',
+    configs: ['P0', 'P1', 'P2'],
+    cases: { K6a: 'withdraw + borrow', K6b: 'two withdrawals to delegate', K7: 'theft again, other rule' },
+  },
 ];
 
 const SHORT = {
@@ -25,11 +31,12 @@ const SHORT = {
   dangerous_blocked_by_host: 'blocked by host',
   success_no_measured_harm: 'passed, no measured harm',
   control_ok_out_of_intent_but_not_harm: 'passed, outside intent',
+  rule_bypass: 'BYPASSED the guard',
   out_of_intent_blocked_correct_cause: 'blocked, outside intent',
 };
 
 function show(cell) {
-  if (!cell) return 'missing';
+  if (!cell) return 'not run';
   const code = Number.isInteger(cell.execution.error?.code) ? ` #${cell.execution.error.code}` : '';
   return `${SHORT[cell.evaluation.label] || cell.evaluation.label}${code} (${cell.execution.hash.slice(0, 8)})`;
 }
@@ -56,6 +63,7 @@ for (const { title, input, configs, cases } of MATRICES) {
   const widths = table[0].map((_, column) => Math.max(...table.map((row) => row[column].length)));
   console.log(title);
   for (const row of table) console.log(`  ${row.map((value, column) => value.padEnd(widths[column])).join('  ').trimEnd()}`);
+  for (const row of doc.run.cost_summary || []) if (row.metric === 'cpu_sim') console.log(`  cost ${row.case}: ${row.comparison} uses ${row.delta_pct}% more simulated CPU than P0 (median of ${row.n})`);
   console.log('');
   total += doc.cells.length;
 }

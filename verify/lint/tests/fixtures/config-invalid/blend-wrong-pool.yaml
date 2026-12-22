@@ -1,0 +1,17 @@
+id: blend
+layer: protocol
+title: invalid Blend pool fixture
+oz_version: c7e9cc8
+pool: CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+policies:
+  - instance: frequency_limit
+    type: frequency
+rules:
+  - id: P0a
+    context:
+      type: CallContract
+      contract: CBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
+    policies: [frequency_limit]
+signer:
+  type: delegated
+  role: delegate

@@ -128,6 +128,12 @@ class CorpusConfigLint(unittest.TestCase):
             "instance: guard\n    type: call_guard", "instance: limit_b\n    type: spending_limit").replace("[freq, guard]", "[limit_a, limit_b]")
         self.assertEqual(self.errs("config", {"x.yaml": stacked}, semantic.check_configs), [])
 
+    def test_blend_rules_must_use_the_declared_pool(self):
+        fixture = HERE / "fixtures" / "config-invalid" / "blend-wrong-pool.yaml"
+        docs, e = semantic.load_dir("config", fixture.parent)
+        self.assertEqual(e, [])
+        self.assertTrue(any("must point to declared pool" in error for error in semantic.check_configs(docs)))
+
 
 def sh(cwd, *a):
     return subprocess.run(["git", "-C", str(cwd), *a], capture_output=True, text=True, check=True)

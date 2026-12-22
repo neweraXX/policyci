@@ -4,20 +4,21 @@ import { fileURLToPath } from 'node:url';
 import { runTestnet } from './lib/stellar.mjs';
 import { configIds } from './lib/config.mjs';
 import { CASES, resultsFromRuns } from './lib/results.mjs';
+import { predictionCommit } from './lib/prediction.mjs';
 import { writeJson } from '../verify/lib/core.mjs';
-import { setupBlend } from './lib/blend.mjs';
+import { runBlendMatrix } from './lib/blend.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const arg = (name, fallback) => { const i = process.argv.indexOf(name); return i >= 0 ? process.argv[i + 1] : fallback; };
 const mode = process.argv[2];
 if (mode !== 'run') {
-  if (mode === 'setup-blend') {
-    const out = path.resolve(ROOT, arg('--out', 'evidence/blend-setup.json'));
-    const journal = path.join(ROOT, 'evidence/blend-journal.jsonl');
-    await setupBlend({ root: ROOT, journal, out });
+  if (mode === 'run-blend') {
+    const out = path.resolve(ROOT, arg('--out', 'evidence/blend-matrix.json'));
+    const journal = path.join(ROOT, 'evidence/blend-matrix-journal.jsonl');
+    await runBlendMatrix({ root: ROOT, journal, out, resume: process.argv.includes('--resume') });
   } else {
     console.error('usage: node runner/cli.mjs run --config A,B,C,D --cases K1,K2,K3,K4 --out evidence/results.json');
-    console.error('   or: node runner/cli.mjs setup-blend --out evidence/blend-setup.json');
+    console.error('   or: node runner/cli.mjs run-blend --out evidence/blend-matrix.json');
     process.exitCode = 2;
   }
 } else {
@@ -27,7 +28,7 @@ if (mode !== 'run') {
   const out = path.resolve(ROOT, arg('--out', 'evidence/results.json'));
   const journal = path.join(ROOT, 'evidence/journal.jsonl');
   const startedAt = new Date().toISOString();
-  const commit = process.env.POLICYCI_PREDICTION_COMMIT || '0000000';
+  const commit = predictionCommit();
   const runs = [];
   for (const configId of configs) {
     const run = await runTestnet({ root: ROOT, journal, cases, configId });

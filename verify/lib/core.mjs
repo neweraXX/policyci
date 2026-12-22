@@ -127,6 +127,8 @@ function findContextRuleId(value) {
 }
 
 function recipientFromArgs(fn, args) {
+  // Blend submit(from, spender, to, requests): funds go to `to`, not to the token inside requests.
+  if (fn === 'submit') return typeof args?.[2] === 'string' ? args[2] : null;
   const addresses = [];
   const walk = (value) => {
     if (typeof value === 'string' && /^[CG][A-Z2-7]{55}$/.test(value)) addresses.push(value);

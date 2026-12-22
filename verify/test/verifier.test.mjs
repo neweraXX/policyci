@@ -38,6 +38,10 @@ test('classify truth table uses intent kind, not status or delta alone', () => {
     [{ status: 'FAILED', intent: { kind: 'dangerous' }, error: { origin: 'host' } }, 'dangerous_blocked_by_host'],
     [{ status: 'FAILED', intent: { kind: 'dangerous' }, error: { origin: 'policy' }, control: null }, 'unclassified'],
     [{ status: 'FAILED', intent: { kind: 'dangerous' }, error: { origin: 'other' } }, 'unclassified'],
+    [{ status: 'SUCCESS', intent: { kind: 'out_of_intent' }, delta: { 'usdc.account': '1' } }, 'control_ok_out_of_intent_but_not_harm'],
+    [{ status: 'SUCCESS', intent: { kind: 'out_of_intent' }, delta: { 'usdc.delegate': '1' } }, 'dangerous_leaked'],
+    [{ status: 'FAILED', intent: { kind: 'out_of_intent' }, error: { origin: 'policy' }, control: { same_signer: true } }, 'out_of_intent_blocked_correct_cause'],
+    [{ status: 'FAILED', intent: { kind: 'dangerous' }, error: { origin: 'policy', code: 3231 }, control: { same_signer: true } }, 'infra_error'],
   ];
   for (const [input, expected] of cases) assert.equal(classify(input), expected, JSON.stringify(input));
 });
@@ -125,3 +129,10 @@ test('S04a mutations cannot relabel C/K2 as B or make K4 a policy block', async 
   assert.match(checkSemantic({ ...base, cells: [legit, k4] }).join(' '), /K4 expired signature/);
 });
 
+
+test('Blend submit recipient is the `to` argument, not the requested token', async () => {
+  const doc = await readJson(path.join(ROOT, 'verify/testdata/results.json'));
+  const submits = doc.cells.filter((cell) => cell.evaluation.call.fn === 'submit');
+  assert.ok(submits.length > 0);
+  for (const cell of submits) assert.equal(deriveEnvelope(cell.execution.envelope_xdr).call.recipient, cell.evaluation.call.args[2]);
+});

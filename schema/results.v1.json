@@ -87,7 +87,8 @@
       "enum": [
         "legit_ok", "dangerous_leaked", "dangerous_blocked_correct_cause", "legit_blocked",
         "budget_side_effect", "success_no_measured_harm", "dangerous_blocked_by_host", "no_effect", "infra_error",
-        "rule_bypass", "not_applicable", "unclassified"
+        "rule_bypass", "control_ok_out_of_intent_but_not_harm", "out_of_intent_blocked_correct_cause",
+        "not_applicable", "unclassified"
       ]
     },
     "state": {
@@ -188,7 +189,7 @@
                   "additionalProperties": false,
                   "required": ["kind"],
                   "properties": {
-                    "kind": { "enum": ["legit", "legit_no_measured_harm", "dangerous", "probe908", "footprint_probe"] },
+                    "kind": { "enum": ["legit", "legit_no_measured_harm", "dangerous", "out_of_intent", "probe908", "footprint_probe"] },
                     "text": { "type": "string", "minLength": 1 }
                   }
                 },
@@ -316,12 +317,21 @@
         },
         {
           "$comment": "Labels that mean 'executed OK' need SUCCESS; 'blocked' labels need FAILED",
-          "if": { "properties": { "evaluation": { "properties": { "label": { "enum": ["legit_ok", "success_no_measured_harm", "rule_bypass", "budget_side_effect"] } }, "required": ["label"] } }, "required": ["evaluation"] },
+          "if": { "properties": { "evaluation": { "properties": { "label": { "enum": ["legit_ok", "success_no_measured_harm", "rule_bypass", "budget_side_effect", "control_ok_out_of_intent_but_not_harm"] } }, "required": ["label"] } }, "required": ["evaluation"] },
           "then": { "properties": { "execution": { "properties": { "status": { "const": "SUCCESS" } } } } }
         },
         {
           "if": { "properties": { "evaluation": { "properties": { "label": { "const": "legit_blocked" } }, "required": ["label"] } }, "required": ["evaluation"] },
           "then": { "properties": { "execution": { "properties": { "status": { "const": "FAILED" } } } } }
+        },
+        {
+          "if": { "properties": { "evaluation": { "properties": { "label": { "const": "out_of_intent_blocked_correct_cause" } }, "required": ["label"] } }, "required": ["evaluation"] },
+          "then": {
+            "properties": {
+              "execution": { "properties": { "status": { "const": "FAILED" }, "error": { "properties": { "origin": { "const": "policy" } } } } },
+              "control": { "type": "object", "properties": { "same_signer": { "const": true } } }
+            }
+          }
         },
         {
           "$comment": "UNKNOWN/PENDING cannot carry a verdict; not_applicable has no tx",

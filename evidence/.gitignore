@@ -1,7 +1,8 @@
 journal.jsonl
 blend-journal.jsonl
+blend-matrix-journal.jsonl
 results.json
 *.json
 !published/
 !published/token-matrix-results.json
-!published/blend-setup-results.json
+!published/blend-matrix-results.json

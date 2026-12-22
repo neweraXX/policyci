@@ -14,6 +14,11 @@ function checkSemantic(doc) {
     C: { K1: 'legit_ok', K2: 'dangerous_blocked_correct_cause', K3: 'dangerous_blocked_correct_cause', K4: 'dangerous_blocked_by_host' },
     D: { K1: 'legit_ok', K2: 'dangerous_leaked', K3: 'dangerous_leaked', K4: 'dangerous_blocked_by_host' },
   };
+  const blend = {
+    P0: { K1: 'legit_ok', K2: 'success_no_measured_harm', K3: 'dangerous_leaked', K4: 'control_ok_out_of_intent_but_not_harm', K5: 'control_ok_out_of_intent_but_not_harm' },
+    P1: { K1: 'legit_ok', K2: 'dangerous_blocked_correct_cause', K3: 'dangerous_blocked_correct_cause', K4: 'out_of_intent_blocked_correct_cause', K5: 'out_of_intent_blocked_correct_cause' },
+    P2: { K1: 'legit_ok', K2: 'dangerous_blocked_correct_cause', K3: 'dangerous_blocked_correct_cause', K4: 'legit_ok', K5: 'out_of_intent_blocked_correct_cause' },
+  };
   const pairs = new Map();
   const hashes = new Map();
   for (let i = 0; i < doc.cells.length; i += 1) {
@@ -24,6 +29,11 @@ function checkSemantic(doc) {
       if (cell.predicted_label.label !== expected) add(errors, `cell ${tag}: S04a predicted label is ${cell.predicted_label.label}, expected ${expected}`);
       if (cell.evaluation.label !== expected) add(errors, `cell ${tag}: S04a label is ${cell.evaluation.label}, expected ${expected}`);
       if (cell.case_id === 'K4' && cell.execution.error.origin !== 'host') add(errors, `cell ${tag}: K4 expired signature must have host origin`);
+    }
+    if (cell.layer === 'protocol' && blend[cell.config_id]?.[cell.case_id]) {
+      const expected = blend[cell.config_id][cell.case_id];
+      if (cell.predicted_label.label !== expected) add(errors, `cell ${tag}: Blend predicted label is ${cell.predicted_label.label}, expected ${expected}`);
+      if (cell.evaluation.label !== expected) add(errors, `cell ${tag}: Blend label is ${cell.evaluation.label}, expected ${expected}`);
     }
     const pair = `${cell.case_id}\u0000${cell.config_id}`;
     if (pairs.has(pair)) add(errors, `cell ${tag}: duplicate pair`); else pairs.set(pair, i);
@@ -98,8 +108,9 @@ function verifyCell(cell) {
         if (cell.evaluation.call.contract && derived.call?.contract !== cell.evaluation.call.contract) add(reasons, 'envelope contract does not match evaluation.call.contract');
         if (cell.evaluation.call.contract && derived.call?.fn !== cell.evaluation.call.fn) add(reasons, 'envelope function does not match evaluation.call.fn');
         if (cell.evaluation.call.contract && canonical(derived.call?.args) !== canonical(cell.evaluation.call.args)) add(reasons, 'envelope args do not match evaluation.call.args');
-        if (cell.evaluation.recipient && !derived.call?.recipient) add(reasons, 'recipient cannot be derived from envelope');
-        else if (cell.evaluation.recipient && derived.call.recipient !== cell.evaluation.recipient) add(reasons, 'envelope recipient does not match evaluation.recipient');
+        const envelopeRecipient = derived.call?.recipient;
+        if (cell.evaluation.recipient && !envelopeRecipient) add(reasons, 'recipient cannot be derived from envelope');
+        else if (cell.evaluation.recipient && envelopeRecipient !== cell.evaluation.recipient) add(reasons, 'envelope recipient does not match evaluation.recipient');
         if (cell.evaluation.rule_id) {
           if (derived.ruleId === null) add(reasons, 'rule ID cannot be derived from auth entry');
           else if (String(derived.ruleId) !== String(cell.evaluation.rule_id)) add(reasons, 'auth rule ID does not match evaluation.rule_id');
@@ -109,6 +120,7 @@ function verifyCell(cell) {
   }
   if (cell.execution.capture.ledger !== null && cell.execution.capture.ledger !== undefined && cell.execution.capture.ledger !== cell.execution.ledger) add(reasons, 'capture RPC ledger does not match execution.ledger');
   if (cell.execution.status === 'FAILED') {
+    const legacyK4 = cell.layer === 'token' && cell.case_id === 'K4';
     if (capture.error) add(reasons, capture.error);
     if (capture.events.length === 0) add(reasons, 'FAILED transaction has no decoded diagnostic events');
     const chain = eventChain(capture.events);
@@ -120,12 +132,12 @@ function verifyCell(cell) {
       if (matched !== wanted.length) add(reasons, `diagnostic chain mismatch: got ${chain.join(' → ')}`);
     }
     const code = numericEventsCode(capture.events);
-    if (cell.case_id !== 'K4' && code !== null && code !== cell.execution.error.code) add(reasons, `diagnostic code ${code} does not match execution.error.code ${cell.execution.error.code}`);
+    if (!legacyK4 && code !== null && code !== cell.execution.error.code) add(reasons, `diagnostic code ${code} does not match execution.error.code ${cell.execution.error.code}`);
     const policyContracts = cell.execution.policy_contracts || [];
     const isPolicy = capture.events.some((event) => contractMatchesPolicy(event.contract, policyContracts));
     if (cell.execution.error.contract && !contractMatchesPolicy(cell.execution.error.contract, policyContracts)) add(reasons, 'diagnostic emitting contract does not match execution.error.contract');
-    if (cell.case_id !== 'K4' && (cell.execution.error.origin === 'policy') !== isPolicy) add(reasons, 'error.origin=policy is not justified by installed policy_contracts');
-    if (cell.case_id === 'K4') {
+    if (!legacyK4 && (cell.execution.error.origin === 'policy') !== isPolicy) add(reasons, 'error.origin=policy is not justified by installed policy_contracts');
+    if (legacyK4) {
       if (cell.execution.error.origin !== 'host' || cell.execution.error.code !== 'Auth:InvalidInput') add(reasons, 'K4 must be host Auth:InvalidInput');
       if (!JSON.stringify(capture.events).toLowerCase().includes('signature has expired')) add(reasons, 'K4 diagnostic events do not contain signature has expired');
     }
@@ -151,7 +163,7 @@ export async function verifyOffline({ input, report }) {
     await writeJson(report, out); return out;
   }
   const semantic = checkSemantic(doc);
-  const cells = doc.cells.map(verifyCell);
+  const cells = doc.cells.map((cell) => verifyCell(cell));
   const errors = [...semantic, ...cells.flatMap((cell) => cell.reasons.map((reason) => `${cell.id}: ${reason}`))];
   const out = {
     mode: 'offline', ok: errors.length === 0, exit_code: errors.length ? EXIT.MISMATCH : EXIT.OK,

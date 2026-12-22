@@ -15,7 +15,8 @@ Schemas in `schema/` (JSON Schema draft 2020-12, local `urn:policyci:schema:*` i
 - `evaluation`: `label`, `intent{kind: legit|legit_no_measured_harm|dangerous|probe908|footprint_probe, text}`, `call{contract,fn,args}`, `state_before`/`state_after` (`{ledger, values}`), `harm{asset, amount, position_delta, recipient_delta, budget_delta}`. `legit_no_measured_harm` is used when an intended Blend claim succeeds but no reward delta is measurable. Legacy S01 intent strings remain schema-compatible; new converted results use the object form.
 - `evaluation.rule_id` and `evaluation.recipient` make the claims explicit. Optional `integrity.claims_sha256` is an internal tamper signal for fields that are not independently confirmed by the network; it is never treated as network proof.
 - Label `dangerous_blocked_by_host`: a dangerous action refused by the host's own check (expired signature, `Auth:InvalidInput`), `error.origin = host`. It is a real block but it is NOT credit for any policy: never counted as `dangerous_blocked_correct_cause`.
-- `predicted_label`: `{label, commit_of_prediction}`: the prediction is committed before the run.
+- Blend's `out_of_intent` controls use `control_ok_out_of_intent_but_not_harm` on SUCCESS (or `dangerous_leaked` if the delegate gained any balance) and `out_of_intent_blocked_correct_cause` on a same-signer policy block. They are not legitimate intent cells and therefore do not satisfy I6's legitimate-side requirement.
+- `predicted_label`: `{label, commit_of_prediction}`: the prediction is committed before the run. The runner refuses to start without that commit, and it must not be all zeros.
 - `control`: `{hash, relation same_function|approximate, note, same_signer}` or null. `approximate` needs a note.
 - `cost`: `{cpu_sim, fee_charged, first_run}`; `first_run` keeps state-creating runs out of steady-state cost.
 - `provenance`: `direct | stored_snapshot_only | unreadable`.

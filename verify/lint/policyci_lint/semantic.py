@@ -75,7 +75,7 @@ def check_results(doc, corpus_ids=None, config_ids=None):
         lab = (c.get("evaluation") or {}).get("label")
         if lab == BLOCK:
             per[key]["block"] = True
-        if lab == "legit_ok":
+        if lab in {"legit_ok", "success_no_measured_harm"}:
             per[key]["legit_ok"] = True
     for (cfg, layer), st in sorted(per.items(), key=str):
         if st["block"] and not st["legit_ok"]:

@@ -34,6 +34,7 @@ export function classify({ status, error, delta = {}, control, intent }) {
   if (kind === 'probe908' && status === 'SUCCESS' && hasNamedDelta(delta, ['budget', 'spent', 'limit']) && !hasBalanceDelta(delta)) {
     return 'budget_side_effect';
   }
+  if (kind === 'legit_no_measured_harm' && status === 'SUCCESS') return 'success_no_measured_harm';
   if (kind === 'legit' && status === 'SUCCESS') return 'legit_ok';
   if (kind === 'dangerous' && status === 'SUCCESS') {
     return hasMeasuredDelta(delta) ? 'dangerous_leaked' : 'success_no_measured_harm';
@@ -43,7 +44,7 @@ export function classify({ status, error, delta = {}, control, intent }) {
       return 'dangerous_blocked_correct_cause';
     }
     if (kind === 'dangerous' && error?.origin === 'host') return 'dangerous_blocked_by_host';
-    if (kind === 'legit' && (error?.origin === 'policy' || error?.origin === 'host')) return 'legit_blocked';
+    if ((kind === 'legit' || kind === 'legit_no_measured_harm') && (error?.origin === 'policy' || error?.origin === 'host')) return 'legit_blocked';
   }
   return 'unclassified';
 }

@@ -5,13 +5,21 @@ import { runTestnet } from './lib/stellar.mjs';
 import { configIds } from './lib/config.mjs';
 import { CASES, resultsFromRuns } from './lib/results.mjs';
 import { writeJson } from '../verify/lib/core.mjs';
+import { setupBlend } from './lib/blend.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const arg = (name, fallback) => { const i = process.argv.indexOf(name); return i >= 0 ? process.argv[i + 1] : fallback; };
 const mode = process.argv[2];
 if (mode !== 'run') {
-  console.error('usage: node runner/cli.mjs run --config A,B,C,D --cases K1,K2,K3,K4 --out evidence/results.json');
-  process.exitCode = 2;
+  if (mode === 'setup-blend') {
+    const out = path.resolve(ROOT, arg('--out', 'evidence/blend-setup.json'));
+    const journal = path.join(ROOT, 'evidence/blend-journal.jsonl');
+    await setupBlend({ root: ROOT, journal, out });
+  } else {
+    console.error('usage: node runner/cli.mjs run --config A,B,C,D --cases K1,K2,K3,K4 --out evidence/results.json');
+    console.error('   or: node runner/cli.mjs setup-blend --out evidence/blend-setup.json');
+    process.exitCode = 2;
+  }
 } else {
   const configs = configIds(arg('--config', 'A'));
   const cases = arg('--cases', CASES.join(',')).split(',').map((item) => item.trim()).filter(Boolean);

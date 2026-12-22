@@ -1,0 +1,6 @@
+{
+  "intent": {
+    "kind": "blend_claim_without_measurement",
+    "text": "invalid kind must not bypass the shared classifier"
+  }
+}

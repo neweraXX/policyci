@@ -10,7 +10,10 @@
     "main/multisig_ed25519_verifier_example.wasm": "4b3fa0b47712c2565490bb452857f207362ee52c8c8b60733170924985a971df",
     "main/multisig_recipient_guard_policy_example.wasm": "efec9c5cf9043dfa0c3a9278269107ddabec6c2d32ca3d3c1a8a688591cdbfd0",
     "main/multisig_spending_limit_policy_example.wasm": "e4c6204327458bb9242098f46e4653b6dff380b112527f43131a5b4a879fccd2",
-    "main/spike_noop.wasm": "4b2cd3769cafedc2af47ae9d6821cbe5904cdcc75c47a0099c9e0d4d04b6410f"
+    "main/spike_noop.wasm": "4b2cd3769cafedc2af47ae9d6821cbe5904cdcc75c47a0099c9e0d4d04b6410f",
+    "blend/callguard_account.wasm": "66349418de600dfcea1afc6562a7626b08f9479f6c2d3447fdd9dcac71ec32ee",
+    "blend/frequency_limit_policy.wasm": "dec1113ac3b651f1239cfb8ac356ea066fb8325ef20a9aa8a1c3827885bfe852",
+    "blend/multisig_ed25519_verifier_example.wasm": "4b3fa0b47712c2565490bb452857f207362ee52c8c8b60733170924985a971df"
   },
   "call_guard": {
     "path": "../call_guard/out/call_guard.wasm",

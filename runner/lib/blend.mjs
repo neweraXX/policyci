@@ -4,7 +4,7 @@ import path from 'node:path';
 import {
   Address, Asset, Keypair, Operation, StrKey, TransactionBuilder, hash, nativeToScVal, rpc, scValToNative, xdr,
 } from '@stellar/stellar-sdk';
-import { claimsDigest, decodeDiagnosticEvent, numericEventsCode, readJson, writeJson } from '../../verify/lib/core.mjs';
+import { claimsDigest, decodeDiagnosticEvent, numericEventsCode, readJson, rejectingPolicy, writeJson } from '../../verify/lib/core.mjs';
 import { classify, stateDelta } from '../../verify/lib/classify.mjs';
 import { TESTNET, RPC_URL, buildRaw, friendbot, makeServers, signedEntry, submitSoroban } from './stellar.mjs';
 import { retryBeforeSubmit } from './journal.mjs';
@@ -221,10 +221,10 @@ function cellFromAction({ action, before, after, account, delegate, pool, policy
   const result = action.result;
   const eventsXdr = result?.diagnosticEventsXdr || result?.diagnostic_events_xdr || [];
   const events = decodedEvents(result);
-  const policyEvent = events.find((event) => policyContracts.includes(event.contract));
+  const rejectedBy = rejectingPolicy(events, policyContracts);
   const status = resultStatus(result);
   const error = status === 'FAILED'
-    ? { code: numericEventsCode(events), origin: policyEvent ? 'policy' : 'host', contract: policyEvent?.contract || null }
+    ? { code: numericEventsCode(events), origin: rejectedBy ? 'policy' : 'host', contract: rejectedBy }
     : { code: null, origin: null, contract: null };
   const cell = {
     case_id: action.caseId, config_id: configId, layer: 'protocol',

@@ -227,6 +227,13 @@ export function eventChain(events) {
   return events.flatMap((event) => event.topics.filter((topic) => typeof topic === 'string'));
 }
 
+// The policy that rejected the call: the first installed policy to emit an `error` diagnostic.
+// Other policies on the same rule also appear in the trace, because they ran and passed.
+export function rejectingPolicy(events, policyContracts = []) {
+  const event = events.find((item) => item.topics[0] === 'error' && contractMatchesPolicy(item.contract, policyContracts));
+  return event?.contract ?? null;
+}
+
 export function contractMatchesPolicy(contract, policyContracts = []) {
   return Boolean(contract && policyContracts.includes(contract));
 }

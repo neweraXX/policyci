@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { canonical, decodeCapture, claimsDigest, contractMatchesPolicy, deriveEnvelope, eventChain, formatAjvErrors, makeValidator, numericEventsCode, readJson, txHashFromEnvelope, writeJson } from './core.mjs';
+import { canonical, decodeCapture, claimsDigest, deriveEnvelope, eventChain, formatAjvErrors, makeValidator, numericEventsCode, readJson, rejectingPolicy, txHashFromEnvelope, writeJson } from './core.mjs';
 import { classify, hasMeasuredDelta, stateDelta } from './classify.mjs';
 
 export const EXIT = { OK: 0, MISMATCH: 1, UNREADABLE: 2, INFRA: 3 };
@@ -134,9 +134,9 @@ function verifyCell(cell) {
     const code = numericEventsCode(capture.events);
     if (!legacyK4 && code !== null && code !== cell.execution.error.code) add(reasons, `diagnostic code ${code} does not match execution.error.code ${cell.execution.error.code}`);
     const policyContracts = cell.execution.policy_contracts || [];
-    const isPolicy = capture.events.some((event) => contractMatchesPolicy(event.contract, policyContracts));
-    if (cell.execution.error.contract && !contractMatchesPolicy(cell.execution.error.contract, policyContracts)) add(reasons, 'diagnostic emitting contract does not match execution.error.contract');
-    if (!legacyK4 && (cell.execution.error.origin === 'policy') !== isPolicy) add(reasons, 'error.origin=policy is not justified by installed policy_contracts');
+    const rejectedBy = rejectingPolicy(capture.events, policyContracts);
+    if (!legacyK4 && (cell.execution.error.origin === 'policy') !== (rejectedBy !== null)) add(reasons, 'error.origin=policy is not justified by an error event from an installed policy');
+    if (!legacyK4 && cell.execution.error.contract !== rejectedBy) add(reasons, `diagnostic emitting contract ${rejectedBy} does not match execution.error.contract ${cell.execution.error.contract}`);
     if (legacyK4) {
       if (cell.execution.error.origin !== 'host' || cell.execution.error.code !== 'Auth:InvalidInput') add(reasons, 'K4 must be host Auth:InvalidInput');
       if (!JSON.stringify(capture.events).toLowerCase().includes('signature has expired')) add(reasons, 'K4 diagnostic events do not contain signature has expired');

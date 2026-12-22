@@ -11,6 +11,7 @@ import { checkSemantic } from '../lib/verifier.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const FIXTURE = path.join(ROOT, 'verify/testdata/results.json');
+const PUBLISHED_BLEND = path.join(ROOT, 'evidence/published/blend-matrix-results.json');
 const CLI = path.join(ROOT, 'verify/cli.mjs');
 
 async function run(doc) {
@@ -78,6 +79,18 @@ test('every declared mutation fails for the intended evidence reason', async () 
     assert.notEqual(result.status, 0, `${name} unexpectedly passed`);
     assert.match(`${result.output.errors.join(' ')} ${result.stderr}`, new RegExp(expected, 'i'), `${name} had no useful reason`);
   }
+});
+
+test('naming a policy that ran but did not reject is caught even with a recomputed checksum', async () => {
+  const doc = await readJson(PUBLISHED_BLEND);
+  const cell = doc.cells.find((c) => c.config_id === 'P1' && c.case_id === 'K3');
+  const other = cell.execution.policy_contracts.find((contract) => contract !== cell.execution.error.contract);
+  assert.ok(other, 'the P1 rule must carry two policies');
+  cell.execution.error.contract = other;
+  cell.integrity.claims_sha256 = claimsDigest(cell);
+  const result = await run(doc);
+  assert.notEqual(result.status, 0);
+  assert.match(result.output.errors.join(' '), /emitting contract/i);
 });
 
 test('recomputed checksum cannot hide envelope claim mutations', async () => {

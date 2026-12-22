@@ -7,10 +7,10 @@ NODE  ?= node
 PYTHON ?= python
 LINT  := $(RUN) python -m policyci_lint
 
-.PHONY: build test lint verify verify-online reset demo clean clean-clone-check help
+.PHONY: build test lint verify verify-online report reset demo clean clean-clone-check help
 
 help:
-	@echo "targets: build demo test lint verify verify-online reset clean clean-clone-check  (see README.md)"
+	@echo "targets: build demo test lint verify verify-online report reset clean clean-clone-check  (see README.md)"
 
 build:
 	docker build -q -t $(IMAGE) docker
@@ -18,7 +18,11 @@ build:
 
 test:
 	$(NODE_RUN) node --test verify/test/*.test.mjs runner/test/*.test.mjs
+	$(NODE_RUN) node --test report/test/*.test.mjs
 	$(RUN) $(PYTHON) -m unittest discover -s verify/lint/tests -v
+
+report:
+	$(NODE_RUN) node report/build.mjs
 
 # schema validity + examples + corpus/ + configs/ lint + scan of tree AND git history for
 # personal machine paths, keys/secrets and non-neutral commit identity

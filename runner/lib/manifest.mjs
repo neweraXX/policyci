@@ -10,5 +10,10 @@ export async function verifyManifest(root) {
     const actual = crypto.createHash('sha256').update(await fs.readFile(file)).digest('hex');
     if (actual !== expected) throw new Error(`WASM sha256 mismatch for ${relative}: expected ${expected}, got ${actual}`);
   }
+  if (manifest.call_guard?.path && manifest.call_guard?.sha256) {
+    const file = path.resolve(root, 'contracts/prebuilt', manifest.call_guard.path);
+    const actual = crypto.createHash('sha256').update(await fs.readFile(file)).digest('hex');
+    if (actual !== manifest.call_guard.sha256) throw new Error(`WASM sha256 mismatch for call_guard: expected ${manifest.call_guard.sha256}, got ${actual}`);
+  }
   return manifest;
 }

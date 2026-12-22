@@ -69,7 +69,7 @@ function checkSemantic(doc) {
     const key = `${cell.config_id}/${cell.layer}`;
     const state = matrix.get(key) || { block: false, legit: false };
     state.block ||= cell.evaluation.label === 'dangerous_blocked_correct_cause';
-    state.legit ||= cell.evaluation.label === 'legit_ok';
+    state.legit ||= cell.evaluation.label === 'legit_ok' || (cell.evaluation.label === 'success_no_measured_harm' && cell.evaluation.intent?.kind === 'legit_no_measured_harm');
     matrix.set(key, state);
   }
   for (const [key, state] of matrix) if (state.block && !state.legit) add(errors, `I6: ${key} has a block but no legit_ok cell`);

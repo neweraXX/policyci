@@ -75,7 +75,12 @@ def check_results(doc, corpus_ids=None, config_ids=None):
         lab = (c.get("evaluation") or {}).get("label")
         if lab == BLOCK:
             per[key]["block"] = True
-        if lab == "legit_ok":
+        ev = c.get("evaluation") or {}
+        intent = ev.get("intent")
+        kind = intent.get("kind") if isinstance(intent, dict) else intent
+        # success_no_measured_harm only counts as the legit cell when the case
+        # itself is declared legit (e.g. a reward claim whose reward is unmeasurable).
+        if lab == "legit_ok" or (lab == "success_no_measured_harm" and kind == "legit_no_measured_harm"):
             per[key]["legit_ok"] = True
     for (cfg, layer), st in sorted(per.items(), key=str):
         if st["block"] and not st["legit_ok"]:

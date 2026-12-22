@@ -18,6 +18,8 @@ Each link is a real transaction. `call_guard` is a policy contract written in th
 
 ¹ The bot has no trustline for the reward token, so its reward balance could not be recorded.
 
+The claim calls passed, but the pool returned 0 rewards. They show that the permission lets the call through, not that rewards arrived.
+
 ## Check it yourself
 
 Needs Docker, `make` and `git`.
@@ -37,12 +39,13 @@ make verify-online  # re-reads the same 31 transactions from Horizon and Soroban
 | Blend | 3 configurations × 5 cases, ledgers 6383149-6383205 | the table above, plus P2, which also allows withdrawal to the account itself | [json](evidence/published/blend-matrix-results.json) |
 | Token | 4 configurations × 4 cases, ledgers 6383128-6383217 | a spending limit alone still lets 20 XLM go to an attacker; adding a recipient guard blocks it (`#3245`) | [json](evidence/published/token-matrix-results.json) |
 
-The expected label of every cell was committed before the run; each cell names that commit. A block counts for a policy only if that policy's contract emitted the error in that transaction, and another call with the same bot key succeeded under the same configuration.
+The expected label of every cell was committed before the run; each cell names that commit. A block counts for a policy only if that policy's contract emitted the error in that transaction, and an allowed call succeeded under the same configuration.
 
 ## Limits
 
-- `call_guard` is **unaudited**. It checks the function name, pinned address arguments and Blend request types. It does not check amounts or the token inside a request, and it does not support muxed addresses.
+- `call_guard` is **unaudited**. It checks the function name, pinned address arguments and Blend request types. It does not check amounts or the token inside a request (so P2 lets the bot withdraw any amount to the account), and it does not support muxed addresses.
 - A rule guards only calls made through that rule. If the same signer also has an unguarded rule, the guard is bypassed.
+- In this run all three Blend permissions sat on one test account, so the bot still had the unguarded one available.
 - Testnet only. No outside developer has reviewed or used this yet.
 - `make demo` proves only that the saved evidence is consistent. `make verify-online` confirms each transaction's status, hash, ledger and call on the network, and its events while the RPC still keeps them (about a week). Balances before and after a call are our own saved measurements.
 - The verifier compares the fee payer of the two calls, not the bot key inside the authorization. The runner uses one bot key per account.

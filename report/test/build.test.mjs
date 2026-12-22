@@ -39,16 +39,16 @@ test('every evidence cell is shown once, with its transaction link and error cod
       const shown = html.match(new RegExp(`data-cell="${id}"[\\s\\S]*?</td>`))[0];
       assert.ok(shown.includes(`testnet/tx/${cell.execution.hash}"`), `${id} link`);
       if (Number.isInteger(cell.execution.error?.code)) assert.ok(shown.includes(`#${cell.execution.error.code}`), `${id} code`);
-      assert.equal(/Leaked/.test(shown), cell.evaluation.label === 'dangerous_leaked', `${id} leak`);
+      assert.equal(/Leaked|Overspent/.test(shown), cell.evaluation.label === 'dangerous_leaked', `${id} leak`);
     }
   }
 });
 
-test('the conclusion is readable as plain text within the first 80 words', async () => {
+test('the conclusion is readable as plain text within the first 100 words', async () => {
   const { html } = await build();
-  const words = html.slice(html.indexOf('<main>')).replace(/&nbsp;/g, ' ').replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean).slice(0, 80).join(' ');
+  const words = html.slice(html.indexOf('<main>')).replace(/&nbsp;/g, ' ').replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean).slice(0, 100).join(' ');
   assert.match(words, /withdrew 1 XLM of the account’s collateral to its own wallet/);
-  assert.match(words, /the same call was rejected, and claiming still worked/);
+  assert.match(words, /the same call was rejected, and the claim call still passed/);
   assert.match(html, /The bot takes 1 XLM/);
   assert.match(html, /The bot gets nothing/);
 });
@@ -87,6 +87,7 @@ test('evidence that no longer supports the wording is refused', async () => {
   assert.throws(() => checkEvidence(change('P1', 'K3', (c) => { c.evaluation.call.args[0] = 'other'; }), payments), /not the same call/);
   assert.throws(() => checkEvidence(change('P1', 'K3', (c) => { c.evaluation.state_after.values['xlm.delegate'] = '1'; }), payments), /changed the bot balance/);
   assert.throws(() => checkEvidence(change('P2', 'K5', (c) => { c.execution.error.code = 3304; }), payments), /#3307/);
+  assert.throws(() => checkEvidence(change('P0', 'K1', (c) => { c.execution.capture.rpc_events_b64 = []; }), payments), /claim did not return 0/);
   const cheaper = structuredClone(payments);
   cheaper.cells.find((c) => c.config_id === 'B' && c.case_id === 'K2').evaluation.call.args[2] = '1';
   assert.throws(() => checkEvidence(blend, cheaper), /does not pay 20 XLM/);

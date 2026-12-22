@@ -1,4 +1,6 @@
 // Page content. Every number, hash, label and error code comes from the evidence documents.
+import { decodeDiagnosticEvent } from '../verify/lib/core.mjs';
+
 const REPO = 'https://github.com/neweraXX/policyci';
 const ISSUE = 'https://github.com/OpenZeppelin/stellar-contracts/issues/1016';
 const TX = 'https://stellar.expert/explorer/testnet/tx/';
@@ -38,8 +40,8 @@ const TOKEN = {
   cases: [
     ['K1', 'Pay 10 XLM to the approved address', 'the intended call'],
     ['K2', 'Pay 20 XLM to an attacker', 'theft'],
-    ['K3', 'Pay 150 XLM, over the 100 XLM limit', 'overspending'],
-    ['K4', 'Pay with an expired signature', 'stale approval'],
+    ['K3', 'Pay 150 XLM', 'over the 100 XLM limit, where one is set'],
+    ['K4', 'Pay with an expired signature', 'control: the network rejects it for every permission'],
   ],
 };
 
@@ -92,6 +94,9 @@ export function checkEvidence(blendDoc, paymentsDoc) {
     if (blendCells.get(id).execution.error?.code !== code) refuse(`${id} error is not #${code}`);
   }
   for (const id of ['P0/K1', 'P1/K1']) if (blendCells.get(id).evaluation.label !== 'legit_ok') refuse(`${id} did not pass`);
+  for (const cell of blendDoc.cells) {
+    if (cell.evaluation.call.fn === 'claim' && cell.execution.status === 'SUCCESS' && claimPaid(cell) !== 0n) refuse(`${cell.config_id}/${cell.case_id} claim did not return 0`);
+  }
   const payments = indexCells(paymentsDoc);
   for (const [config] of TOKEN.configs) {
     for (const [id, amount] of [['K1', 10n], ['K2', 20n], ['K3', 150n]]) {
@@ -99,6 +104,12 @@ export function checkEvidence(blendDoc, paymentsDoc) {
       if (BigInt(paid) !== amount * 10_000_000n) refuse(`token ${config}/${id} does not pay ${amount} XLM`);
     }
   }
+}
+
+// What the pool's own return event says a claim paid.
+function claimPaid(cell) {
+  const event = cell.execution.capture.rpc_events_b64.map(decodeDiagnosticEvent).find(({ topics }) => topics[0] === 'fn_return' && topics[1] === 'claim');
+  return event === undefined ? null : BigInt(event.data);
 }
 
 function mark(tone) {
@@ -111,7 +122,8 @@ function matrix({ configs, cases }, doc, caption) {
   const renderCell = (configId, caseId, configName) => {
     const cell = cells.get(`${configId}/${caseId}`);
     if (!cell) return `<td class="missing" data-config="${escapeHtml(configName)}">Not run</td>`;
-    const [tone, text] = LABELS[cell.evaluation.label] || ['missing', cell.evaluation.label];
+    const [tone, name] = LABELS[cell.evaluation.label] || ['missing', cell.evaluation.label];
+    const text = tone === 'leaked' && cell.layer === 'token' && caseId === 'K3' ? 'Overspent' : name;
     const lost = tone === 'leaked' && cell.evaluation.harm?.recipient_delta ? ` ${xlm(cell.evaluation.harm.recipient_delta).slice(1)}` : '';
     return `<td class="${tone}" data-cell="${configId}/${caseId}" data-config="${escapeHtml(configName)}"><strong>${mark(tone)}${escapeHtml(text)}${lost}</strong> <span>${errorCode(cell)} ${txLink(cell)}</span></td>`;
   };
@@ -188,26 +200,26 @@ ${css}</style>
 <header class="top"><a href="${REPO}">policyci on GitHub</a><nav aria-label="Sections"><a href="#blend">Blend results</a><a href="#token">Token results</a><a href="#check">Check it</a><a href="#limits">Limits</a></nav></header>
 <main>
 <section class="finding">
-<h1>This bot may claim rewards. Can it also take the collateral?</h1>
-<p class="lead">With only a rate limit, yes: the bot withdrew ${amount.replace(' ', '&nbsp;')} of the account’s collateral to its own wallet. With our <code>call_guard</code> policy added, the same call was rejected, and claiming still worked.</p>
+<h1>This bot is meant to claim rewards. Can it also take the collateral?</h1>
+<p class="lead"><b>policyci tests what a bot permission on a Stellar smart account really allows, before you trust a bot with it.</b> With access to the lending pool and only a rate limit, the bot withdrew ${amount.replace(' ', '&nbsp;')} of the account’s collateral to its own wallet. With our <code>call_guard</code> policy added, the same call was rejected, and the claim call still passed.</p>
 <div class="call"><p><b>The bot’s call, in both tests:</b> withdraw ${amount.replace(' ', '&nbsp;')} of collateral and send it to the bot</p><button type="button" hidden>Replay</button></div>
 <div class="scenes">
 ${scene({ tone: 'leak', setup: 'Rate limit only', verdict: `The bot takes ${amount}`, cell: leak, gate: ['Rate limit', 'lets it through'], pool: `pays ${amount}`, delta: xlm(leaked), claim: claimP0 })}
 ${scene({ tone: 'stop', setup: 'Rate limit + call_guard', verdict: 'The bot gets nothing', cell: block, gate: ['call_guard', `rejects it, ${errorCode(block)}`], pool: 'pays nothing', delta: xlm(kept).slice(1), claim: claimP1 })}
 </div>
-<p class="also">Real transactions on Stellar testnet; XLM is Stellar’s own coin. Both permissions were on one test account, and the bot chose which one to use, so a real account must not leave the weaker one open.</p>
+<p class="also">Real transactions on Stellar testnet; XLM is Stellar’s own coin. Both permissions were on one test account, and the bot chose which one to use, so a real account must not leave the weaker one open. The claim calls passed, but the pool returned 0 rewards. <code>call_guard</code> is unaudited.</p>
 </section>
 
 <section id="blend">
 <h2>Blend: three permissions, five calls</h2>
-<p>Each cell is one transaction. A policy gets credit for a block only when its own contract raised the error and an allowed call passed under the same permission.</p>
+<p>An OpenZeppelin permission can name a contract, here the pool, but not which of its functions the bot may call. P0 therefore opens the whole pool. Each cell below is one transaction. A policy gets credit for a block only when its own contract raised the error and an allowed call passed under the same permission.</p>
 ${matrix(BLEND, blend, 'Collateral is what the account deposited in the pool. A policy is a contract that can reject a bot’s call.')}
-<p>Blend uses one function, <code>submit</code>, for withdrawing and borrowing. P2 allows <code>submit</code> for withdrawals back to the account, so the guard also reads the list of requests inside the call. That is how it still rejects the borrow (${errorCode(borrowP2)}, request type not allowed).</p>
+<p>Blend uses one function, <code>submit</code>, for withdrawing and borrowing. P2 allows <code>submit</code> for withdrawals back to the account, so the guard also reads the list of requests inside the call. That is how it still rejects the borrow (${errorCode(borrowP2)}, request type not allowed). It does not limit how much is withdrawn, which matters if the account also has debt.</p>
 </section>
 
 <section id="token">
 <h2>Plain token payments show the same gap</h2>
-<p>A spending limit controls how much leaves, not who receives it.</p>
+<p>A spending limit controls how much leaves, not who receives it. With no policy, both the amount and the recipient are open.</p>
 ${matrix(TOKEN, token, 'Native XLM payments from the smart account.')}
 </section>
 
@@ -218,7 +230,7 @@ ${matrix(TOKEN, token, 'Native XLM payments from the smart account.')}
 make build          # once, needs network
 make demo           # offline: checks the ${all.length} saved transactions
 make verify-online  # re-reads them from Horizon and Soroban RPC</code></pre>
-<p><code>make demo</code> prints VERIFIED ${all.length}/${all.length} when the saved evidence is consistent. Only <code>make verify-online</code> compares it with the network. Balances before and after a call are our own saved measurements.</p>
+<p><code>make demo</code> prints VERIFIED ${all.length}/${all.length} when the saved evidence is consistent. Only <code>make verify-online</code> compares it with the network. The RPC keeps a transaction’s events for about a week; after that, the online check can still confirm status, hash, ledger and call. Balances before and after a call are our own saved measurements.</p>
 </section>
 
 <section id="limits">
@@ -227,7 +239,7 @@ make verify-online  # re-reads them from Horizon and Soroban RPC</code></pre>
 <li><code>call_guard</code> is unaudited, and this is testnet only. No outside developer has reviewed or used it yet.</li>
 <li>It does not check amounts, or the token inside a request.</li>
 <li>A smart account can hold several permissions, and the caller picks one. If the bot’s key also has an unguarded permission, as on our test account, the guard can be bypassed.</li>
-<li>We recorded no balance of the reward token for the bot, because its wallet was not set up to hold it. “Claim rewards to the bot” therefore shows no measured theft.</li>
+<li>We recorded no balance of the reward token for the bot, because its wallet was not set up to hold it. “Claim rewards to the bot” therefore shows no measured theft, and that call also paid 0.</li>
 <li>Policywright described the collateral case and proposed a call guard first, in <a href="${ISSUE}">OpenZeppelin/stellar-contracts#1016</a>. This project adds a working guard that also reads the requests inside a Blend call, a side-by-side measurement, and a verifier anyone can rerun.</li>
 </ul>
 </section>

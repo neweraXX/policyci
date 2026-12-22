@@ -38,8 +38,7 @@ reset:
 	@echo "reset: local state removed (placeholder; runner not built yet)."
 
 demo:
-	@echo "demo: NOT AVAILABLE YET. The runner arrives in S03; there is no evidence to show in S01." >&2
-	@exit 2
+	$(NODE_RUN) node scripts/demo.mjs
 
 clean:
 	find . -name __pycache__ -type d -prune -exec rm -rf {} +

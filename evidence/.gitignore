@@ -1,3 +1,5 @@
 journal.jsonl
 results.json
 *.json
+!published/
+!published/token-matrix-results.json

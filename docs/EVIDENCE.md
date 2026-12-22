@@ -1,6 +1,10 @@
 # Evidence
 
-**Current state (S03a review):** `verify/testdata/results.json` remains the 41-cell S02 stored fixture. The S03a runner writes `evidence/journal.jsonl` (gitignored) before every broadcast, but has not yet produced an accepted `evidence/results.json`: testnet setup reaches WASM upload, then the prebuilt account constructor returns `InvalidAction` while policy installation reads an uninitialized account instance. This is not reported as a policy block.
+**Current state (S12a-lite):** `evidence/published/token-matrix-results.json` is the checked-in 16-cell token-layer snapshot: configurations A-D × cases K1-K4 on Stellar testnet, ledgers 6362815-6362893. It is the saved output of the runner. `make demo` verifies and displays these cells offline. The cells are `stored_snapshot_only`; this is not an online ledger re-check.
+
+`verify/testdata/results.json` remains a separate 41-cell stored call_guard fixture from the earlier spike. It is retained for verifier tests and is not part of the 16-cell count.
+
+The S03a runner still writes `evidence/journal.jsonl` (gitignored) before broadcasts. Its earlier account-constructor failure is historical runner status, not a policy block.
 
 `spike-matrix/results.json` has 32 real rows, but supplies no envelope/auth entry or capture RPC response. The converter can retain them as `results-matrix.json` with `UNKNOWN/unreadable`; it does not invent terminal evidence. Therefore the 10 XLM legit rows (A-D K1) are documented as non-derivable from that source, not silently promoted to `legit_ok`.
 

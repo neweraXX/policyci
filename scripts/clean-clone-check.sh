@@ -1,5 +1,5 @@
 #!/bin/sh
-# Clone the committed HEAD into a temp dir, run `make build test lint verify` there (Docker), log one line to docs/DAILY-VERIFY.md.
+# Clone the committed HEAD into a temp dir, run `make build test lint verify demo` there (Docker), log one line to docs/DAILY-VERIFY.md.
 # Uses committed state only: uncommitted changes are NOT tested (by design).
 set -u
 SRC="$(cd "$(dirname "$0")/.." && pwd)"
@@ -8,14 +8,14 @@ trap 'rm -rf "$TMP"' EXIT
 git clone -q "$SRC" "$TMP/policyci" || { echo "clone failed"; exit 1; }
 HASH="$(git -C "$TMP/policyci" rev-parse --short=12 HEAD)"
 WHEN="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-if (cd "$TMP/policyci" && make build test lint verify) >"$TMP/log" 2>&1; then
+if (cd "$TMP/policyci" && make build test lint verify demo) >"$TMP/log" 2>&1; then
   RESULT=PASS; CODE=0
 else
   RESULT=FAIL; CODE=1
 fi
 tail -n 25 "$TMP/log"
 LOG="$SRC/docs/DAILY-VERIFY.md"
-[ -f "$LOG" ] || printf '# Daily clean-clone verify\n\nOne line per run of `make clean-clone-check` (clone of committed HEAD, then `make build test lint verify` in Docker).\n\n' > "$LOG"
-echo "- $WHEN | commit $HASH | $RESULT | make build test lint verify (S01: verify is a placeholder)" >> "$LOG"
+[ -f "$LOG" ] || printf '# Daily clean-clone verify\n\nOne line per run of `make clean-clone-check` (clone of committed HEAD, then `make build test lint verify demo` in Docker).\n\n' > "$LOG"
+echo "- $WHEN | commit $HASH | $RESULT | make build test lint verify demo" >> "$LOG"
 echo "clean-clone-check: $RESULT (commit $HASH)"
 exit $CODE

@@ -1,68 +1,62 @@
 #!/usr/bin/env node
+// Offline replay of the published testnet evidence. Optional args: token file, Blend file.
 import { readJson } from '../verify/lib/core.mjs';
 import { verifyOffline } from '../verify/lib/verifier.mjs';
 
-const input = process.argv[2] || 'evidence/published/token-matrix-results.json';
-const report = '/tmp/policyci-demo-report.json';
-const cases = ['K1', 'K2', 'K3', 'K4'];
-const blendInput = 'evidence/published/blend-setup-results.json';
-const blendReport = '/tmp/policyci-demo-blend-report.json';
+const MATRICES = [
+  {
+    title: 'Token layer: spending configurations A-D',
+    input: process.argv[2] || 'evidence/published/token-matrix-results.json',
+    configs: ['A', 'B', 'C', 'D'],
+    cases: { K1: 'legit pay', K2: 'pay attacker', K3: 'over limit', K4: 'expired sig' },
+  },
+  {
+    title: 'Blend: P0 frequency limit only | P1 + call_guard (claim only) | P2 + withdraw to own account',
+    input: process.argv[3] || 'evidence/published/blend-matrix-results.json',
+    configs: ['P0', 'P1', 'P2'],
+    cases: { K1: 'claim to account', K2: 'claim to delegate', K3: 'withdraw to delegate', K4: 'withdraw to account', K5: 'borrow to account' },
+  },
+];
 
-function shortHash(hash) {
-  return hash ? hash.slice(0, 8) : '--------';
+const SHORT = {
+  legit_ok: 'ok',
+  dangerous_leaked: 'LEAKED',
+  dangerous_blocked_correct_cause: 'blocked',
+  dangerous_blocked_by_host: 'blocked by host',
+  success_no_measured_harm: 'passed, no measured harm',
+  control_ok_out_of_intent_but_not_harm: 'passed, outside intent',
+  out_of_intent_blocked_correct_cause: 'blocked, outside intent',
+};
+
+function show(cell) {
+  if (!cell) return 'missing';
+  const code = Number.isInteger(cell.execution.error?.code) ? ` #${cell.execution.error.code}` : '';
+  return `${SHORT[cell.evaluation.label] || cell.evaluation.label}${code} (${cell.execution.hash.slice(0, 8)})`;
 }
 
-function printTable(doc) {
+let total = 0;
+for (const { title, input, configs, cases } of MATRICES) {
+  let doc;
+  let result;
+  try {
+    doc = await readJson(input);
+    result = await verifyOffline({ input, report: '/tmp/policyci-demo-report.json' });
+  } catch (error) {
+    console.error(`demo: cannot read ${input}: ${error.message}`);
+    process.exit(1);
+  }
+  if (!result.ok) {
+    console.error(`demo: offline replay failed for ${input}; stored evidence is inconsistent:`);
+    for (const error of result.errors || []) console.error(`- ${error}`);
+    process.exit(1);
+  }
   const cells = new Map(doc.cells.map((cell) => [`${cell.config_id}/${cell.case_id}`, cell]));
-  console.log('config | ' + cases.map((caseId) => `${caseId} (label tx)`).join(' | '));
-  for (const config of ['A', 'B', 'C', 'D']) {
-    const row = cases.map((caseId) => {
-      const cell = cells.get(`${config}/${caseId}`);
-      return `${cell.evaluation.label} ${shortHash(cell.execution.hash)}`;
-    });
-    console.log(`${config}      | ${row.join(' | ')}`);
-  }
-}
-
-let doc;
-try {
-  doc = await readJson(input);
-} catch (error) {
-  console.error(`demo: cannot read ${input}: ${error.message}`);
-  process.exitCode = 1;
-}
-
-async function showBlend() {
-  const blend = await readJson(blendInput);
-  const result = await verifyOffline({ input: blendInput, report: blendReport });
-  if (!result.ok) {
-    console.error('demo: Blend replay failed; stored evidence is inconsistent:');
-    for (const error of result.errors || []) console.error(`- ${error}`);
-    return null;
-  }
+  const rows = Object.entries(cases).map(([id, name]) => [`${id} ${name}`, ...configs.map((config) => show(cells.get(`${config}/${id}`)))]);
+  const table = [['case', ...configs], ...rows];
+  const widths = table[0].map((_, column) => Math.max(...table.map((row) => row[column].length)));
+  console.log(title);
+  for (const row of table) console.log(`  ${row.map((value, column) => value.padEnd(widths[column])).join('  ').trimEnd()}`);
   console.log('');
-  console.log('Blend (call_guard) cells: same withdraw-collateral-to-delegate call, rule P0 vs P1');
-  for (const cell of blend.cells) {
-    const code = cell.execution.error?.code ? ` #${cell.execution.error.code}` : '';
-    console.log(`${cell.case_id} | ${cell.execution.status}${code} | ${cell.evaluation.label} ${shortHash(cell.execution.hash)}`);
-  }
-  return blend.cells.length;
+  total += doc.cells.length;
 }
-
-if (doc) {
-  const result = await verifyOffline({ input, report });
-  if (!result.ok) {
-    console.error('demo: offline replay failed; stored evidence is inconsistent:');
-    for (const error of result.errors || []) console.error(`- ${error}`);
-    process.exitCode = 1;
-  } else {
-    printTable(doc);
-    const blendCount = await showBlend().catch((error) => { console.error(`demo: cannot read ${blendInput}: ${error.message}`); return null; });
-    if (blendCount === null) {
-      process.exitCode = 1;
-    } else {
-      const total = doc.cells.length + blendCount;
-      console.log(`VERIFIED ${total}/${total} stored cells (offline replay; run make verify-online to re-read the ledger)`);
-    }
-  }
-}
+console.log(`VERIFIED ${total}/${total} stored cells (offline replay; run make verify-online to re-read the ledger)`);

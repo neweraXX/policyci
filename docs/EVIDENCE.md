@@ -1,42 +1,39 @@
-# Evidence
+# How evidence is recorded and judged
 
-**Current state (S12a-lite):** `evidence/published/token-matrix-results.json` is the checked-in 16-cell token-layer snapshot: configurations A-D × cases K1-K4 on Stellar testnet, ledgers 6362815-6362893. It is the saved output of the runner. `make demo` verifies and displays these cells offline. The cells are `stored_snapshot_only`; this is not an online ledger re-check.
+Published evidence is two files: [`token-matrix-results.json`](../evidence/published/token-matrix-results.json) (16 cells) and [`blend-matrix-results.json`](../evidence/published/blend-matrix-results.json) (15 cells). Field definitions are in [SCHEMA.md](SCHEMA.md). `verify/testdata/results.json` is a separate 41-cell fixture from an earlier spike; it is used only to test the verifier and is not counted.
 
-`verify/testdata/results.json` remains a separate 41-cell stored call_guard fixture from the earlier spike. It is retained for verifier tests and is not part of the 16-cell count.
+## From prediction to label
 
-The S03a runner still writes `evidence/journal.jsonl` (gitignored) before broadcasts. Its earlier account-constructor failure is historical runner status, not a policy block.
+1. The expected label of each cell is in the code or configuration. The runner refuses to start without a commit that already contains it, and writes that commit into every cell.
+2. The runner writes the final transaction hash, nonce and expiry ledger to a journal before broadcasting. It polls that hash only; a timeout never creates a replacement transaction.
+3. It saves the envelope, result metadata and diagnostic events, plus state before and after the call.
+4. The label is derived from the outcome, never copied from the prediction. A cell that differs from its prediction is reported as different.
 
-`spike-matrix/results.json` has 32 real rows, but supplies no envelope/auth entry or capture RPC response. The converter can retain them as `results-matrix.json` with `UNKNOWN/unreadable`; it does not invent terminal evidence. Therefore the 10 XLM legit rows (A-D K1) are documented as non-derivable from that source, not silently promoted to `legit_ok`.
+## What counts
 
-How evidence will be recorded (contract: [SCHEMA.md](SCHEMA.md)):
+- **Blocked by a policy**: the transaction FAILED, that policy's contract emitted the first policy error in that transaction, and another call by the same signer succeeded under the same configuration. Other policies on the same rule also appear in the trace because they ran and passed; they get no credit.
+- **Leaked**: measured state changed against the account (balance, Blend position or recipient balance). SUCCESS alone is not a leak.
+- **Not a result**: network failures, and the rate limiter running out of calls (`#3231`), are infrastructure errors.
 
-| Provenance | Meaning | Strength |
-|---|---|---|
-| `direct` | the verifier re-read the transaction from Horizon (status, hash, ledger, envelope) and, while still retained, RPC (diagnostic events of that transaction) | independent re-check |
-| `stored_snapshot_only` | only our stored capture exists (RPC retention passed); a checksum of our own file proves nothing about the network | not independent |
-| `unreadable` | the required saved data cannot be decoded/read | no claim |
+## How strong each check is
 
-`result` is separate from provenance: a readable snapshot with a mismatch is `result: mismatch, provenance: stored_snapshot_only`; `unreadable` is reserved for unavailable/undecodable data.
+| Provenance | Meaning |
+|---|---|
+| `direct` | `make verify-online` re-read the transaction from Horizon (status, hash, ledger, envelope) and from Soroban RPC (diagnostic events) |
+| `stored_snapshot_only` | only the saved capture was read. This proves the file is consistent, not that the network agrees |
+| `unreadable` | the saved data could not be decoded; no claim is made |
 
-Rules:
-- Execution status (SUCCESS / FAILED / UNKNOWN / PENDING) is recorded separately from the evaluation label.
-- A policy is credited with a block only when the transaction FAILED, the error code comes from that policy contract in that transaction's own events, and a successful same-signer control exists.
-- A leak is claimed only with measured before/after state (balances, Blend position, recipient balance), never from SUCCESS alone.
-- RPC HTTP/network failure is `rpc_unreachable`/infrastructure (exit 3), never silently treated as retention expiry. `NOT_FOUND` is `expired` only when the transaction ledger is below the RPC's current `oldestLedger`; otherwise it is a mismatch/unreadable result.
-- Testnet transactions leave RPC retention according to the node's current boundary; the re-check uses `oldestLedger`, not a hard-coded age.
-- The report's claims SHA-256 detects changes to the stored cell but is not independent network confirmation.
+Soroban RPC drops old transactions, usually after about a week. After that, Horizon still confirms status, hash, ledger and envelope, but the events exist only in the saved capture.
 
-Mutation coverage:
+## What tampering the verifier catches
 
-| Mutation | Independent check | Checksum needed? |
-|---|---|---|
-| envelope byte / envelope hash | XDR decode or recomputed Stellar hash | no |
-| recipient or args, even after checksum recomputation | decoded `invokeHostFunction` call | no |
-| rule ID when present in auth entry | decoded auth invocation; absent IDs remain unclaimed | no |
-| capture event byte | diagnostic XDR decode/chain/origin | no |
-| execution/capture ledger | saved RPC ledger equality | no |
-| stored-only claim fields | claims digest | only as a secondary signal |
+| Change to the file | Caught by |
+|---|---|
+| envelope byte or transaction hash | XDR decoding and recomputed Stellar hash |
+| recipient, arguments or rule ID | the decoded call and its authorization entry |
+| event byte | XDR decoding of the event chain |
+| error code, or which policy rejected the call | the decoded error event |
+| ledger | the ledger saved with the RPC capture |
+| before/after state | only the file's own checksum: the verifier cannot re-read past state from the network |
 
-Evidence files will live in `evidence/` (S03 onward).
-
-The S03a journal records the final transaction hash, authorization nonce, expiry ledger, and `PENDING` before submission. After submission, polling always uses that same hash; a timeout does not create a replacement transaction. A raw JSON-RPC read is used for `getTransaction` because the pinned SDK parser rejects the current protocol-v30 response union before the saved XDR fields can be captured.
+These cases are tests in [`verify/test`](../verify/test).

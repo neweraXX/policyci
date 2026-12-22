@@ -30,6 +30,9 @@ export function classify({ status, error, delta = {}, control, intent }) {
   const kind = typeof intent === 'string' ? null : intent?.kind;
   if (status === 'PENDING') return 'not_applicable';
   if (status === 'UNKNOWN') return 'unclassified';
+  // #3231 is the frequency policy's own limit, not evidence that call_guard
+  // caused the block.
+  if (status === 'FAILED' && error?.code === 3231) return 'infra_error';
   if (kind === 'footprint_probe' && status === 'FAILED' && error?.origin === 'footprint') return 'infra_error';
   if (kind === 'probe908' && status === 'SUCCESS' && hasNamedDelta(delta, ['budget', 'spent', 'limit']) && !hasBalanceDelta(delta)) {
     return 'budget_side_effect';
@@ -39,11 +42,18 @@ export function classify({ status, error, delta = {}, control, intent }) {
   if (kind === 'dangerous' && status === 'SUCCESS') {
     return hasMeasuredDelta(delta) ? 'dangerous_leaked' : 'success_no_measured_harm';
   }
+  if (kind === 'out_of_intent' && status === 'SUCCESS') {
+    const delegateGain = Object.entries(delta).some(([key, value]) => key.endsWith('.delegate') && BigInt(value) > 0n);
+    return delegateGain ? 'dangerous_leaked' : 'control_ok_out_of_intent_but_not_harm';
+  }
   if (status === 'FAILED') {
     if (kind === 'dangerous' && error?.origin === 'policy' && control && control.same_signer === true) {
       return 'dangerous_blocked_correct_cause';
     }
     if (kind === 'dangerous' && error?.origin === 'host') return 'dangerous_blocked_by_host';
+    if (kind === 'out_of_intent' && error?.origin === 'policy' && control?.same_signer === true) {
+      return 'out_of_intent_blocked_correct_cause';
+    }
     if ((kind === 'legit' || kind === 'legit_no_measured_harm') && (error?.origin === 'policy' || error?.origin === 'host')) return 'legit_blocked';
   }
   return 'unclassified';

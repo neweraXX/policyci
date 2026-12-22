@@ -3,6 +3,7 @@
   "layer": "protocol",
   "title": "Blend TestnetV2 call guard setup",
   "oz_version": "c7e9cc8",
+  "pool": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF",
   "policies": [
     {"instance": "frequency_limit", "type": "frequency", "params": {"wasm": "blend/frequency_limit_policy.wasm", "window_secs": 3600, "max_calls": {"a": 3, "b": 3, "c": 6}}},
     {"instance": "call_guard", "type": "call_guard", "ours": true, "params": {"wasm": "contracts/call_guard/out/call_guard.wasm", "intent": "delegate may only claim, with destination equal to the account"}}
@@ -12,11 +13,11 @@
     {"id": "P0b", "context": {"type": "CallContract", "contract": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF"}, "policies": ["frequency_limit"]},
     {"id": "P0c", "context": {"type": "CallContract", "contract": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF"}, "policies": ["frequency_limit"]},
     {"id": "P1a", "context": {"type": "CallContract", "contract": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF"}, "policies": ["frequency_limit", "call_guard"]},
-    {"id": "P1b", "context": {"type": "CallContract", "contract": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4HGF"}, "policies": ["frequency_limit", "call_guard"]},
-    {"id": "P1c", "context": {"type": "CallContract", "contract": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4HGF"}, "policies": ["frequency_limit", "call_guard"]},
-    {"id": "P2a", "context": {"type": "CallContract", "contract": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4HGF"}, "policies": ["frequency_limit", "call_guard"]},
-    {"id": "P2b", "context": {"type": "CallContract", "contract": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4HGF"}, "policies": ["frequency_limit", "call_guard"]},
-    {"id": "P2c", "context": {"type": "CallContract", "contract": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4HGF"}, "policies": ["frequency_limit", "call_guard"]}
+    {"id": "P1b", "context": {"type": "CallContract", "contract": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF"}, "policies": ["frequency_limit", "call_guard"]},
+    {"id": "P1c", "context": {"type": "CallContract", "contract": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF"}, "policies": ["frequency_limit", "call_guard"]},
+    {"id": "P2a", "context": {"type": "CallContract", "contract": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF"}, "policies": ["frequency_limit", "call_guard"]},
+    {"id": "P2b", "context": {"type": "CallContract", "contract": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF"}, "policies": ["frequency_limit", "call_guard"]},
+    {"id": "P2c", "context": {"type": "CallContract", "contract": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF"}, "policies": ["frequency_limit", "call_guard"]}
   ],
   "signer": {"type": "delegated", "role": "delegate"}
 }

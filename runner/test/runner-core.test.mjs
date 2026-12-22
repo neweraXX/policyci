@@ -9,7 +9,8 @@ import { verifyManifest } from '../lib/manifest.mjs';
 import { deploymentPlan, loadConfig } from '../lib/config.mjs';
 import { CASES, PREDICTIONS } from '../lib/results.mjs';
 import { classify } from '../../verify/lib/classify.mjs';
-import { BLEND_ADDRESSES, claimArgs, blendRuleSpecs, submitWithdrawArgs } from '../lib/blend.mjs';
+import { BLEND_ADDRESSES, BLEND_MATRIX_PLAN, claimArgs, blendRuleSpecs, submitWithdrawArgs, validateBlendFrequencyPlan } from '../lib/blend.mjs';
+import { predictionCommit } from '../lib/prediction.mjs';
 import { makeValidator } from '../../verify/lib/core.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -27,6 +28,18 @@ test('Blend rule builders encode the three intended stacks and call shapes', () 
   assert.equal(claimArgs(account).length, 3);
   assert.equal(submitWithdrawArgs(account, delegate, BLEND_ADDRESSES.pool).length, 4);
   assert.deepEqual(Object.keys({ a: 3, b: 3, c: 6 }), ['a', 'b', 'c']);
+});
+
+test('every Blend config rule points at the canonical pool address', async () => {
+  const config = JSON.parse(await fs.readFile(path.join(ROOT, 'configs/blend.yaml'), 'utf8'));
+  assert.equal(config.pool, BLEND_ADDRESSES.pool);
+  assert.equal(config.rules.length, 9);
+  for (const rule of config.rules) assert.equal(rule.context.contract, BLEND_ADDRESSES.pool, rule.id);
+});
+
+test('Blend matrix plan keeps successful frequency use within each rule budget', () => {
+  assert.equal(BLEND_MATRIX_PLAN.length, 15);
+  assert.deepEqual(validateBlendFrequencyPlan(), { 'P0-a': 3, 'P0-b': 2, 'P1-b': 1, 'P2-a': 1, 'P2-b': 1 });
 });
 
 test('new Blend intent kind is schema-constrained', async () => {
@@ -73,4 +86,10 @@ test('call_guard manifest entry is checked before Blend deployment', async () =>
   bytes[0] ^= 1;
   await fs.writeFile(file, bytes);
   await assert.rejects(() => verifyManifest(dir), /WASM sha256 mismatch for call_guard/);
+});
+
+test('testnet runs refuse to start without a real prediction commit', () => {
+  assert.throws(() => predictionCommit({}), /POLICYCI_PREDICTION_COMMIT/);
+  assert.throws(() => predictionCommit({ POLICYCI_PREDICTION_COMMIT: '0000000' }), /POLICYCI_PREDICTION_COMMIT/);
+  assert.equal(predictionCommit({ POLICYCI_PREDICTION_COMMIT: 'd2c7e23' }), 'd2c7e23');
 });

@@ -127,6 +127,8 @@ function findContextRuleId(value) {
 }
 
 function recipientFromArgs(fn, args) {
+  // Blend submit(from, spender, to, requests): funds go to `to`, not to the token inside requests.
+  if (fn === 'submit') return typeof args?.[2] === 'string' ? args[2] : null;
   const addresses = [];
   const walk = (value) => {
     if (typeof value === 'string' && /^[CG][A-Z2-7]{55}$/.test(value)) addresses.push(value);
@@ -223,6 +225,13 @@ export function numericEventsCode(events) {
 
 export function eventChain(events) {
   return events.flatMap((event) => event.topics.filter((topic) => typeof topic === 'string'));
+}
+
+// The policy that rejected the call: the first installed policy to emit an `error` diagnostic.
+// Other policies on the same rule also appear in the trace, because they ran and passed.
+export function rejectingPolicy(events, policyContracts = []) {
+  const event = events.find((item) => item.topics[0] === 'error' && contractMatchesPolicy(item.contract, policyContracts));
+  return event?.contract ?? null;
 }
 
 export function contractMatchesPolicy(contract, policyContracts = []) {

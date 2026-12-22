@@ -1,12 +1,13 @@
-# STUB (S01), NOT RUN: no remote yet. S11 turns this into the daily check that every recorded
-# tx hash is still readable on Horizon and still matches its stored status.
+# Daily: re-read every published transaction from Horizon and Soroban RPC.
 name: watch
 on:
   schedule:
     - cron: "17 3 * * *"
   workflow_dispatch:
 jobs:
-  daily:
+  verify-online:
     runs-on: ubuntu-latest
     steps:
-      - run: echo "watch: stub. Horizon daily check arrives in S11. Nothing is verified by this job yet."
+      - uses: actions/checkout@v4
+      - run: make build
+      - run: make verify-online

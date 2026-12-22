@@ -6,6 +6,7 @@ from . import core
 
 BLOCK = "dangerous_blocked_correct_cause"
 LEAK = "dangerous_leaked"
+BLEND_POOL = "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF"
 
 
 def _cells(doc):
@@ -125,6 +126,11 @@ def check_configs(cfgs):
             for ref in r["policies"]:
                 if ref not in inst:
                     errs.append(f"{path}: rule {r['id']} references unknown policy instance {ref!r}")
+            if c["id"] == "blend" and r["context"].get("type") == "CallContract":
+                if c.get("pool") != BLEND_POOL:
+                    errs.append(f"{path}: blend pool must be {BLEND_POOL}")
+                if r["context"].get("contract") != c.get("pool"):
+                    errs.append(f"{path}: blend rule {r['id']} must point to declared pool {c.get('pool')!r}")
     return errs
 
 

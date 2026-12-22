@@ -1,4 +1,4 @@
-import { claimsDigest, decodeDiagnosticEvent, numericEventsCode } from '../../verify/lib/core.mjs';
+import { claimsDigest, decodeDiagnosticEvent, numericEventsCode, rejectingPolicy } from '../../verify/lib/core.mjs';
 import { classify, stateDelta } from '../../verify/lib/classify.mjs';
 
 export const CASES = Object.freeze(['K1', 'K2', 'K3', 'K4']);
@@ -42,10 +42,10 @@ function cellFromRun({ item, configId, policyContracts, commit, controlHash = nu
   const rpcResult = run.result;
   const eventsXdr = rpcResult?.diagnosticEventsXdr || rpcResult?.diagnostic_events_xdr || [];
   const events = decodedEvents(rpcResult);
-  const policyEvent = item.caseId === 'K4' ? null : events.find((event) => policyContracts.includes(event.contract));
+  const rejectedBy = item.caseId === 'K4' ? null : rejectingPolicy(events, policyContracts);
   const status = rpcResult?.status;
   const error = status === 'FAILED'
-    ? { code: item.caseId === 'K4' ? 'Auth:InvalidInput' : numericEventsCode(events), origin: policyEvent ? 'policy' : 'host', contract: policyEvent?.contract || null }
+    ? { code: item.caseId === 'K4' ? 'Auth:InvalidInput' : numericEventsCode(events), origin: rejectedBy ? 'policy' : 'host', contract: rejectedBy }
     : { code: null, origin: null, contract: null };
   const envelope = rpcResult?.envelopeXdr || rpcResult?.envelope_xdr || run.tx.toEnvelope().toXDR('base64');
   const ledger = Number(rpcResult?.ledger || run.afterAccount.ledger);

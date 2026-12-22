@@ -1,5 +1,3 @@
-# NOTE: written in S01 but NOT RUN YET: the repo has no remote, so GitHub never executed this file.
-# Pin actions by commit SHA once the repo is published (tags below are placeholders).
 name: ci
 on:
   push:
@@ -14,4 +12,5 @@ jobs:
       - run: make build
       - run: make test
       - run: make lint
-      - run: make verify   # S01: placeholder (schema + validator self-test); S02 makes it real
+      - run: make verify
+      - run: make demo

@@ -1,49 +1,71 @@
 # policyci
 
-policyci is a replayable testnet matrix for developers and reviewers checking OpenZeppelin smart-account permission configurations on Stellar. It runs the same cases against each configuration and verifies the saved transaction evidence.
+**policyci tests what a smart-account permission really allows, by sending the attack to Stellar testnet and recording what happened.** It is for developers and reviewers who give a bot or agent limited access to an OpenZeppelin smart account.
 
-## What is already measured
+## Result
 
-- The token-layer result set has **16 real cells**: configurations A-D × cases K1-K4, on Stellar testnet, ledgers **6362815-6362893**. The checked-in snapshot is [`evidence/published/token-matrix-results.json`](evidence/published/token-matrix-results.json), the saved output of the runner.
-- Those cells are replay-verified with the existing verifier. A and B have the same label in all four cases. The observed token-layer difference is C's `recipient_guard`; D is the raw-key comparison.
-- The separate `verify/testdata/results.json` contains **41 fixture cells** from the call_guard spike. That is a verifier fixture set, not a second on-chain product result set.
-- **Blend result (3 real cells, testnet ledgers 6376105-6376112):** the same withdraw-collateral-to-delegate call succeeds under rule P0 (frequency limit only; `dangerous_leaked`, delegate +1 XLM) and fails under P1 (adds the self-written `call_guard`) with error `#3304` emitted by the call_guard contract; a legitimate `claim` to the account still succeeds under P1. The claim returns no reward because the pool's emissions expired on 2026-12-08, so it is labelled `success_no_measured_harm`, not proof of reward capture. Data: [`evidence/published/blend-setup-results.json`](evidence/published/blend-setup-results.json).
-- The `contracts/call_guard` crate has 18 Cargo tests. More Blend cases (several `Request`s in one call, Borrow control, cost) are not run yet; the earlier 41-cell spike report is not in this repository.
-- Run `make demo` for an offline 4×4 table plus the 3 Blend cells, with labels and shortened transaction hashes. It ends with `VERIFIED 19/19 stored cells (offline replay; run make verify-online to re-read the ledger)`.
-- Limits: this is testnet evidence; the policy is unaudited. A and B being identical is a measured result. `VERIFIED` means the stored evidence replayed consistently, not that the ledger was checked again. `make verify-online` is the networked ledger/RPC re-check.
-- Prior art: Policywright described the Blend collateral-withdrawal case in OpenZeppelin issue [#1016](https://github.com/OpenZeppelin/stellar-contracts/issues/1016). This repo's contribution here is a measured matrix, a self-written unaudited policy, and a replayable verifier.
+An account lets a bot call a Blend lending pool so it can claim rewards. Can the bot also take the collateral?
 
-For current slice status, including what is not done or not checked, see [`docs/STATUS.md`](docs/STATUS.md).
+| The bot tries to | P0: rate limit only | P1: P0 + `call_guard` |
+|---|---|---|
+| claim rewards for the account (allowed) | passes [`1cd4ce55`](https://stellar.expert/explorer/testnet/tx/1cd4ce551c8ad275da17b6bf8e4791dae3f012de38b6ba4871dc5605c3f9290c) | passes [`510521cf`](https://stellar.expert/explorer/testnet/tx/510521cfe9599f01f8edd04940abe10e42b33c561044a8bae273b33cd34294b8) |
+| **withdraw collateral to itself** | **leaks 1 XLM** [`d0f8b89a`](https://stellar.expert/explorer/testnet/tx/d0f8b89a9b4250fb82352e50a17b345cda2dc95285a238e7a609b0333fb604fd) | **blocked, `#3304`** [`9a3e405a`](https://stellar.expert/explorer/testnet/tx/9a3e405a8317f6f2c23e7e884f5bd348e3302511cc1c8731ada98c397cc426c7) |
+| claim rewards to itself | passes, no reward to lose¹ [`69f04e62`](https://stellar.expert/explorer/testnet/tx/69f04e62d49e9825f8435d38cc1412c833ac8d3d04ac077015ccf3427c371718) | blocked, `#3306` [`87102e88`](https://stellar.expert/explorer/testnet/tx/87102e888fd423f030dc8b84b6738e5e78e619d26af5e6b56193b285e43b968e) |
 
-## Run it
+Each link is a real transaction. `call_guard` is a policy contract written in this repo ([source](contracts/call_guard)); the error codes are its own.
 
-Requirements: Docker and `make`. Run `make build` once with network access to build the pinned tooling image and install the locked Node dependencies. The other commands use Docker and do not need network access.
+¹ The pool's reward emissions expired on 2026-12-08, so this run shows no stolen reward.
+
+## Check it yourself
+
+Needs Docker, `make` and `git`.
 
 ```bash
-make build
-make demo
-make test
-make lint
-make verify
-NET=1 make verify-online
+make build          # once, needs network
+make demo           # offline: replays all 31 stored transactions, prints both matrices
+make verify-online  # re-reads the same 31 transactions from Horizon and Soroban RPC
 ```
 
-`make demo` reads only the checked-in snapshots under `evidence/published/` and runs the existing offline verifier. `make verify` defaults to the 41-cell call_guard fixture in `verify/testdata/results.json`; both are offline checks. `make verify-online` reads Horizon and Soroban RPC and requires network access.
+`make demo` ends with `VERIFIED 31/31 stored cells`. It decodes each saved transaction, recomputes its hash and re-derives the label; it exits non-zero if anything disagrees.
 
-## Repository layout
+## What is in the 31 transactions
 
-- `configs/` — configurations A-D used by the token-layer matrix.
-- `contracts/call_guard/` — the self-written, unaudited call_guard crate and its tests.
-- `contracts/prebuilt/` — manifest-checked OpenZeppelin and fixture WASM artifacts.
-- `runner/` — testnet runner and journal code for producing result evidence.
-- `schema/` — JSON Schemas for results, configurations, and corpus cases.
-- `verify/` — offline/online verifier, verifier tests, and the 41-cell fixture data.
-- `evidence/published/` — the checked-in 16-cell evidence used by `make demo`.
-- `docs/` — schema, evidence rules, status, user-signal, and daily verification notes.
-- `scripts/` — Docker wrappers, clean-clone check, and the demo entry point.
+| Matrix | Size | What it shows | Data |
+|---|---|---|---|
+| Blend | 3 configurations × 5 cases, ledgers 6383149-6383205 | the table above, plus P2, which also allows withdrawal to the account itself | [json](evidence/published/blend-matrix-results.json) |
+| Token | 4 configurations × 4 cases, ledgers 6383128-6383217 | a spending limit alone still lets 20 XLM go to an attacker; adding a recipient guard blocks it (`#3245`) | [json](evidence/published/token-matrix-results.json) |
 
-See [`docs/SCHEMA.md`](docs/SCHEMA.md) for the data contract and [`docs/EVIDENCE.md`](docs/EVIDENCE.md) for evidence strength and verifier limits. The published snapshot can be regenerated by rerunning the runner (config A-D, cases K1-K4) and copying its result into `evidence/published/token-matrix-results.json`; testnet keys remain runtime-only.
+The expected label of every cell was committed before the run; each cell names that commit. A block counts for a policy only if that policy's contract emitted the error in that transaction, and another call by the same signer succeeded under the same configuration.
 
-## License
+## Limits
 
-MIT, see [`LICENSE`](LICENSE).
+- `call_guard` is **unaudited**. It checks the function name, pinned address arguments and Blend request types. It does not check amounts or the token inside a request, and it does not support muxed addresses.
+- A rule guards only calls made through that rule. If the same signer also has an unguarded rule, the guard is bypassed.
+- Testnet only. No outside developer has reviewed or used this yet.
+- `make demo` proves the stored evidence is consistent; `make verify-online` is the check against the network.
+
+## What is new, and what is not
+
+The collateral case and the idea of a call guard (function allowlist, pinned arguments) are not ours: Policywright described both, with a testnet transaction, in [OpenZeppelin/stellar-contracts#1016](https://github.com/OpenZeppelin/stellar-contracts/issues/1016).
+
+This repo adds:
+
+- a working guard, which also checks the request types inside Blend's `submit` call; #1016 lists that as not covered. In configuration P2 the bot may withdraw to the account but borrowing is blocked (`#3307`);
+- the same calls sent with and without the guard, so the difference is measured on the ledger;
+- a verifier that anyone can rerun, and that re-derives each result from the raw transaction.
+
+## Repository
+
+| Path | Contents |
+|---|---|
+| [`contracts/call_guard`](contracts/call_guard) | the policy (Rust, 18 tests) |
+| [`runner`](runner) | creates accounts, installs policies, sends the cases to testnet |
+| [`verify`](verify) | offline and online verifier, classifier, lint, tests |
+| [`configs`](configs), [`schema`](schema) | permission configurations and data formats |
+| [`evidence/published`](evidence/published) | the 31 published cells |
+| [`docs`](docs) | [data format](docs/SCHEMA.md), [how evidence is judged](docs/EVIDENCE.md), [status](docs/STATUS.md) |
+
+Other commands: `make test`, `make lint`, `make verify`, `make clean-clone-check`. To make new evidence, commit first, then run
+`NET=1 scripts/noderun.sh node runner/cli.mjs run-blend --out evidence/blend-matrix.json` (about 5 minutes, free testnet funds).
+
+MIT, see [LICENSE](LICENSE).

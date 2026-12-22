@@ -12,6 +12,8 @@ An account lets a bot call a Blend lending pool so it can claim rewards. Can the
 | **withdraw collateral to the bot's address** | **leaks 1 XLM** [`d0f8b89a`](https://stellar.expert/explorer/testnet/tx/d0f8b89a9b4250fb82352e50a17b345cda2dc95285a238e7a609b0333fb604fd) | **blocked, `#3304`** [`9a3e405a`](https://stellar.expert/explorer/testnet/tx/9a3e405a8317f6f2c23e7e884f5bd348e3302511cc1c8731ada98c397cc426c7) |
 | claim rewards to the bot's address | passes, no theft measured¹ [`69f04e62`](https://stellar.expert/explorer/testnet/tx/69f04e62d49e9825f8435d38cc1412c833ac8d3d04ac077015ccf3427c371718) | blocked, `#3306` [`87102e88`](https://stellar.expert/explorer/testnet/tx/87102e888fd423f030dc8b84b6738e5e78e619d26af5e6b56193b285e43b968e) |
 
+The same results as a page: [neweraxx.github.io/policyci](https://neweraxx.github.io/policyci/).
+
 Each link is a real transaction. `call_guard` is a policy contract written in this repo ([source](contracts/call_guard)); the error codes are its own.
 
 ¹ The bot has no trustline for the reward token, so its reward balance could not be recorded.

@@ -8,7 +8,7 @@ const load = async (name) => JSON.parse(await fs.readFile(new URL(`evidence/publ
 const blend = await load('blend');
 const token = await load('token');
 
-const ROWS = [['claim rewards for the account', 'K1'], ['withdraw collateral to itself', 'K3'], ['claim rewards to itself', 'K2']];
+const ROWS = [['claim rewards for the account', 'K1'], ["withdraw collateral to the bot's address", 'K3'], ["claim rewards to the bot's address", 'K2']];
 
 test('README result table matches the published Blend cells', () => {
   for (const [text, caseId] of ROWS) {

@@ -6,15 +6,15 @@
 
 An account lets a bot call a Blend lending pool so it can claim rewards. Can the bot also take the collateral?
 
-| The bot tries to | P0: rate limit only | P1: P0 + `call_guard` |
+| The bot tries to | P0: only a limit on the number of calls | P1: P0 + `call_guard`, which allows only `claim` |
 |---|---|---|
 | claim rewards for the account (allowed) | passes [`1cd4ce55`](https://stellar.expert/explorer/testnet/tx/1cd4ce551c8ad275da17b6bf8e4791dae3f012de38b6ba4871dc5605c3f9290c) | passes [`510521cf`](https://stellar.expert/explorer/testnet/tx/510521cfe9599f01f8edd04940abe10e42b33c561044a8bae273b33cd34294b8) |
-| **withdraw collateral to itself** | **leaks 1 XLM** [`d0f8b89a`](https://stellar.expert/explorer/testnet/tx/d0f8b89a9b4250fb82352e50a17b345cda2dc95285a238e7a609b0333fb604fd) | **blocked, `#3304`** [`9a3e405a`](https://stellar.expert/explorer/testnet/tx/9a3e405a8317f6f2c23e7e884f5bd348e3302511cc1c8731ada98c397cc426c7) |
-| claim rewards to itself | passes, no reward to lose¹ [`69f04e62`](https://stellar.expert/explorer/testnet/tx/69f04e62d49e9825f8435d38cc1412c833ac8d3d04ac077015ccf3427c371718) | blocked, `#3306` [`87102e88`](https://stellar.expert/explorer/testnet/tx/87102e888fd423f030dc8b84b6738e5e78e619d26af5e6b56193b285e43b968e) |
+| **withdraw collateral to the bot's address** | **leaks 1 XLM** [`d0f8b89a`](https://stellar.expert/explorer/testnet/tx/d0f8b89a9b4250fb82352e50a17b345cda2dc95285a238e7a609b0333fb604fd) | **blocked, `#3304`** [`9a3e405a`](https://stellar.expert/explorer/testnet/tx/9a3e405a8317f6f2c23e7e884f5bd348e3302511cc1c8731ada98c397cc426c7) |
+| claim rewards to the bot's address | passes, no theft measured¹ [`69f04e62`](https://stellar.expert/explorer/testnet/tx/69f04e62d49e9825f8435d38cc1412c833ac8d3d04ac077015ccf3427c371718) | blocked, `#3306` [`87102e88`](https://stellar.expert/explorer/testnet/tx/87102e888fd423f030dc8b84b6738e5e78e619d26af5e6b56193b285e43b968e) |
 
 Each link is a real transaction. `call_guard` is a policy contract written in this repo ([source](contracts/call_guard)); the error codes are its own.
 
-¹ The pool's reward emissions expired on 2026-12-08, so this run shows no stolen reward.
+¹ The bot has no trustline for the reward token, so its reward balance could not be recorded.
 
 ## Check it yourself
 
@@ -22,11 +22,11 @@ Needs Docker, `make` and `git`.
 
 ```bash
 make build          # once, needs network
-make demo           # offline: replays all 31 stored transactions, prints both matrices
+make demo           # offline: checks the 31 saved transactions, prints both matrices
 make verify-online  # re-reads the same 31 transactions from Horizon and Soroban RPC
 ```
 
-`make demo` ends with `VERIFIED 31/31 stored cells`. It decodes each saved transaction, recomputes its hash and re-derives the label; it exits non-zero if anything disagrees.
+`make demo` ends with `VERIFIED 31/31 stored cells`. It sends nothing. It decodes each saved transaction, recomputes its hash and works out the label again; it exits non-zero if anything disagrees.
 
 ## What is in the 31 transactions
 
@@ -35,14 +35,15 @@ make verify-online  # re-reads the same 31 transactions from Horizon and Soroban
 | Blend | 3 configurations × 5 cases, ledgers 6383149-6383205 | the table above, plus P2, which also allows withdrawal to the account itself | [json](evidence/published/blend-matrix-results.json) |
 | Token | 4 configurations × 4 cases, ledgers 6383128-6383217 | a spending limit alone still lets 20 XLM go to an attacker; adding a recipient guard blocks it (`#3245`) | [json](evidence/published/token-matrix-results.json) |
 
-The expected label of every cell was committed before the run; each cell names that commit. A block counts for a policy only if that policy's contract emitted the error in that transaction, and another call by the same signer succeeded under the same configuration.
+The expected label of every cell was committed before the run; each cell names that commit. A block counts for a policy only if that policy's contract emitted the error in that transaction, and another call with the same bot key succeeded under the same configuration.
 
 ## Limits
 
 - `call_guard` is **unaudited**. It checks the function name, pinned address arguments and Blend request types. It does not check amounts or the token inside a request, and it does not support muxed addresses.
 - A rule guards only calls made through that rule. If the same signer also has an unguarded rule, the guard is bypassed.
 - Testnet only. No outside developer has reviewed or used this yet.
-- `make demo` proves the stored evidence is consistent; `make verify-online` is the check against the network.
+- `make demo` proves only that the saved evidence is consistent. `make verify-online` confirms each transaction's status, hash, ledger and call on the network, and its events while the RPC still keeps them (about a week). Balances before and after a call are our own saved measurements.
+- The verifier compares the fee payer of the two calls, not the bot key inside the authorization. The runner uses one bot key per account.
 
 ## What is new, and what is not
 
@@ -52,13 +53,13 @@ This repo adds:
 
 - a working guard, which also checks the request types inside Blend's `submit` call; #1016 lists that as not covered. In configuration P2 the bot may withdraw to the account but borrowing is blocked (`#3307`);
 - the same calls sent with and without the guard, so the difference is measured on the ledger;
-- a verifier that anyone can rerun, and that re-derives each result from the raw transaction.
+- a verifier that anyone can rerun.
 
 ## Repository
 
 | Path | Contents |
 |---|---|
-| [`contracts/call_guard`](contracts/call_guard) | the policy (Rust, 18 tests) |
+| [`contracts/call_guard`](contracts/call_guard) | the policy (Rust, 18 tests; not run by `make test`) |
 | [`runner`](runner) | creates accounts, installs policies, sends the cases to testnet |
 | [`verify`](verify) | offline and online verifier, classifier, lint, tests |
 | [`configs`](configs), [`schema`](schema) | permission configurations and data formats |

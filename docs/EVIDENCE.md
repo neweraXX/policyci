@@ -1,6 +1,6 @@
 # How evidence is recorded and judged
 
-Published evidence is two files: [`token-matrix-results.json`](../evidence/published/token-matrix-results.json) (16 cells) and [`blend-matrix-results.json`](../evidence/published/blend-matrix-results.json) (15 cells). Field definitions are in [SCHEMA.md](SCHEMA.md). `verify/testdata/results.json` is a separate 41-cell fixture from an earlier spike; it is used only to test the verifier and is not counted.
+Published evidence is three files: [`token-matrix-results.json`](../evidence/published/token-matrix-results.json) (16 cells), [`blend-matrix-results.json`](../evidence/published/blend-matrix-results.json) (15 cells) and [`blend-extra-results.json`](../evidence/published/blend-extra-results.json) (20 cells). Field definitions are in [SCHEMA.md](SCHEMA.md). `verify/testdata/results.json` is a separate 41-cell fixture from an earlier spike; it is used only to test the verifier and is not counted.
 
 ## From prediction to label
 
@@ -13,6 +13,7 @@ Published evidence is two files: [`token-matrix-results.json`](../evidence/publi
 
 - **Blocked by a policy**: the transaction FAILED, that policy's contract emitted the first policy error in that transaction, and another call by the same signer succeeded under the same configuration. Other policies on the same rule also appear in the trace because they ran and passed; they get no credit.
 - **Leaked**: measured state changed against the account (balance, Blend position or recipient balance). SUCCESS alone is not a leak.
+- **Guard bypassed** (`rule_bypass`): the identical call by the same signer was blocked by a policy under one rule and succeeded, paying the bot, under another.
 - **Not a result**: network failures, and the rate limiter running out of calls (`#3231`), are infrastructure errors.
 
 ## How strong each check is

@@ -29,7 +29,7 @@ report:
 lint:
 	$(LINT) lint
 
-PUBLISHED := evidence/published/token-matrix-results.json evidence/published/blend-matrix-results.json
+PUBLISHED := evidence/published/token-matrix-results.json evidence/published/blend-matrix-results.json evidence/published/blend-extra-results.json
 
 # offline: the published evidence, then the 41-cell verifier fixture
 verify:

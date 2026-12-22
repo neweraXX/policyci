@@ -6,12 +6,14 @@
 - Token matrix: configurations A-D × cases K1-K4, 16 cells.
 - `contracts/call_guard` with 18 Rust tests and a prebuilt WASM.
 - Blend matrix: P0/P1/P2 × cases K1-K5, 15 cells.
-- `make demo`, `make verify-online` over all 31 published cells; both workflows run on GitHub (`ci` on push, `watch` daily).
+- Blend extra: several requests in one call, rule bypass and repeated cost measurements, 20 cells.
+- Public report page, built only from verified cells.
+- `make demo`, `make verify-online` over all 51 published cells; both workflows run on GitHub (`ci` on push, `watch` daily).
 
 ## Not done
 
-- Blend: several requests in one call, and repeated cost measurements.
-- Public report page and an agent driving the delegate key.
+- An agent driving the delegate key.
+- A guided setup for protecting an existing account.
 - No mainnet or production deployment is in scope.
 
 ## Known gaps

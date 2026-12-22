@@ -26,17 +26,18 @@ Needs Docker, `make` and `git`.
 
 ```bash
 make build          # once, needs network
-make demo           # offline: checks the 31 saved transactions, prints both matrices
-make verify-online  # re-reads the same 31 transactions from Horizon and Soroban RPC
+make demo           # offline: checks the 51 saved transactions, prints the matrices
+make verify-online  # re-reads the same 51 transactions from Horizon and Soroban RPC
 ```
 
-`make demo` ends with `VERIFIED 31/31 stored cells`. It sends nothing. It decodes each saved transaction, recomputes its hash and works out the label again; it exits non-zero if anything disagrees.
+`make demo` ends with `VERIFIED 51/51 stored cells`. It sends nothing. It decodes each saved transaction, recomputes its hash and works out the label again; it exits non-zero if anything disagrees.
 
-## What is in the 31 transactions
+## What is in the 51 transactions
 
 | Matrix | Size | What it shows | Data |
 |---|---|---|---|
 | Blend | 3 configurations × 5 cases, ledgers 6383149-6383205 | the table above, plus P2, which also allows withdrawal to the account itself | [json](evidence/published/blend-matrix-results.json) |
+| Blend, harder calls | 20 cells, ledgers 6384055-6384139 | two requests in one call: the guard reads each one and still blocks the borrow (`#3307`) and the theft (`#3304`, `#3306`); the bypass described under Limits; three repeats each to measure cost | [json](evidence/published/blend-extra-results.json) |
 | Token | 4 configurations × 4 cases, ledgers 6383128-6383217 | a spending limit alone still lets 20 XLM go to an attacker; adding a recipient guard blocks it (`#3245`) | [json](evidence/published/token-matrix-results.json) |
 
 The expected label of every cell was committed before the run; each cell names that commit. A block counts for a policy only if that policy's contract emitted the error in that transaction, and an allowed call succeeded under the same configuration.
@@ -44,8 +45,9 @@ The expected label of every cell was committed before the run; each cell names t
 ## Limits
 
 - `call_guard` is **unaudited**. It checks the function name, pinned address arguments and Blend request types. It does not check amounts or the token inside a request (so P2 lets the bot withdraw any amount to the account), and it does not support muxed addresses.
-- A rule guards only calls made through that rule. If the same signer also has an unguarded rule, the guard is bypassed.
+- A rule guards only calls made through that rule. If the same signer also has an unguarded rule, the guard is bypassed. We tested this: the call blocked under P1 [`cefbad18`](https://stellar.expert/explorer/testnet/tx/cefbad18f252ac56c1a24771cefa0a3a994250656b99004cc8ad884c51e4d88d) took 1 XLM when the bot named the P0 rule instead [`ae9499ae`](https://stellar.expert/explorer/testnet/tx/ae9499aeba68abf6835d41f9833b3abffd0f98a54641c4cad89a6f6fb6f1c4f7).
 - In this run all three Blend permissions sat on one test account, so the bot still had the unguarded one available.
+- Cost: the guard adds about 14-16% simulated CPU per call (median of 3; one claim and one withdrawal). The CPU number comes from our simulation, and the verifier cannot re-read it from the ledger.
 - Testnet only. No outside developer has reviewed or used this yet.
 - `make demo` proves only that the saved evidence is consistent. `make verify-online` confirms each transaction's status, hash, ledger and call on the network, and its events while the RPC still keeps them (about a week). Balances before and after a call are our own saved measurements.
 - The verifier compares the fee payer of the two calls, not the bot key inside the authorization. The runner uses one bot key per account.
@@ -68,7 +70,7 @@ This repo adds:
 | [`runner`](runner) | creates accounts, installs policies, sends the cases to testnet |
 | [`verify`](verify) | offline and online verifier, classifier, lint, tests |
 | [`configs`](configs), [`schema`](schema) | permission configurations and data formats |
-| [`evidence/published`](evidence/published) | the 31 published cells |
+| [`evidence/published`](evidence/published) | the 51 published cells |
 | [`docs`](docs) | [data format](docs/SCHEMA.md), [how evidence is judged](docs/EVIDENCE.md), [status](docs/STATUS.md) |
 
 Other commands: `make test`, `make lint`, `make verify`, `make clean-clone-check`. To make new evidence, commit first, then run

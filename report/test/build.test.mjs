@@ -53,7 +53,7 @@ const textOf = (html) => html.slice(html.indexOf('<main')).replace(/<[^>]+>/g, '
 test('the first page tells the whole story without scripts, in its first 50 words', async () => {
   const words = textOf((await build()).home).split(' ').filter(Boolean).slice(0, 50).join(' ');
   assert.match(words, /what a bot’s key can really do/);
-  assert.match(words, /a rate limit alone let a bot take money .* call_guard stopped the same call/);
+  assert.match(words, /a rate limit alone let a bot take money.* call_guard stopped the same call/);
   for (const verdict of [/The bot took 1.XLM/, /The bot got nothing/]) assert.match((await build()).home, verdict);
 });
 

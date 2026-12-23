@@ -34,19 +34,19 @@ async function transaction(name, args, auth = []) {
     .addOperation(Operation.invokeContractFunction({ contract: account, function: name, args, auth })).setTimeout(60).build();
 }
 
-const [name, args] = changeFor();
-const draft = await server.simulateTransaction(await transaction(name, args));
-if (draft.error) throw new Error(draft.error.split('\n')[0]);
-const entry = signAuthorization(sdk, {
-  account, verifier: await ownerVerifier(), ruleId: OWNER_PERMISSION, key: owner, root: draft.result.auth[0].rootInvocation(), expires: draft.latestLedger + 60,
-});
-const prepared = await server.prepareTransaction(await transaction(name, args, [entry]));
-prepared.sign(owner);
-const sent = await server.sendTransaction(prepared);
-console.log(`${action === 'add' ? 'adding a guarded permission' : `removing permission ${subject}`}: ${sent.hash}`);
-const status = await finalStatus(sent.hash);
-console.log(status === 'SUCCESS' ? `done. Next: make check ACCOUNT=${account}` : `failed: ${status}`);
-process.exitCode = status === 'SUCCESS' ? 0 : 1;
+async function change() {
+  const [name, args] = changeFor();
+  const draft = await server.simulateTransaction(await transaction(name, args));
+  if (draft.error) throw new Error(draft.error.split('\n')[0]);
+  const entry = signAuthorization(sdk, {
+    account, verifier: await ownerVerifier(), ruleId: OWNER_PERMISSION, key: owner, root: draft.result.auth[0].rootInvocation(), expires: draft.latestLedger + 60,
+  });
+  const prepared = await server.prepareTransaction(await transaction(name, args, [entry]));
+  prepared.sign(owner);
+  const { hash } = await server.sendTransaction(prepared);
+  console.log(`${action === 'add' ? 'adding a guarded permission' : `removing permission ${subject}`}: ${hash}`);
+  return { hash, status: await finalStatus(hash) };
+}
 
 /** The verifier contract through which permission 0 lists the owner's key. */
 async function ownerVerifier() {
@@ -63,5 +63,19 @@ async function finalStatus(hash) {
     if (status !== 'NOT_FOUND') return status;
     await new Promise((resolve) => { setTimeout(resolve, 1500); });
   }
-  return 'not confirmed after 45 seconds';
+  return 'UNKNOWN';
+}
+
+try {
+  const { hash, status } = await change();
+  const next = `make check ACCOUNT=${account}`;
+  if (status === 'SUCCESS') console.log(`done. Next: ${next}`);
+  else if (status === 'UNKNOWN') console.error(`not confirmed yet. Do not run this again before you know: ${next}, or look up ${hash}`);
+  else console.error(`the network refused it: ${status}. Nothing changed.`);
+  process.exitCode = status === 'SUCCESS' ? 0 : 1;
+} catch (error) {
+  // SDK 13 cannot parse an answer that first needs an archived entry restored.
+  const archived = /union switch/.test(error.message);
+  console.error(archived ? `part of this account is archived. Restore it first: stellar contract restore --id ${account} --network testnet` : error.message);
+  process.exitCode = 1;
 }

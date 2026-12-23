@@ -19,10 +19,10 @@ export function protectPage({ guardRule, separate, extra }) {
 <div class="guide">
 <ol class="steps">
 <li><h2>Make a new key for the bot</h2>
-<p>Do not reuse the old one. A guard protects one permission, not the key: when the same key also held an unguarded permission, the bot named that one and took 1 XLM ${txLink(bypass)}.</p></li>
+<p>Do not reuse the old one. A guard protects one permission, not the key: when the same key also held an unguarded permission, the bot named that one and took 1 XLM ${txLink(bypass)}. Any new Stellar key pair works. Give the bot the secret, and keep the public address, which starts with G, for step 2.</p></li>
 
 <li><h2>Add one guarded permission for it</h2>
-<p>The bot may claim rewards and withdraw the account’s deposit, both to the account only, ten calls an hour. Your owner key signs. The secret stays in a file on your machine that git ignores.</p>
+<p>The bot may claim rewards and withdraw the account’s deposit, both to the account only, ten calls an hour. Your owner key signs; it must be on permission 0. Put its secret, which starts with S, in <code>owner.key</code>. Git ignores that file.</p>
 ${command(`${run} add C…account G…bot owner.key`)}
 <p>On our guarded account the same guard blocked a withdrawal to the bot ${txLink(guarded.get('guarded/T3'))} and let one to the account through ${txLink(guarded.get('guarded/T2'))}.</p>
 <details><summary>The permission, in code</summary>
@@ -34,8 +34,8 @@ ${command(snippetFrom(guardRule))}</details></li>
 ${command('make check ACCOUNT=C… KEY=G…bot')}</li>
 
 <li><h2>Remove the old permission</h2>
-<p>Point the bot at its new key first. Then remove every permission that lists the old one, by the number the check shows.</p>
-${command(`${run} remove C…account 3 owner.key`)}</li>
+<p>Point the bot at its new key first. The check lists what the old key still holds. Remove each of those by its number, then check again: it should say that the old key signs none of the permissions.</p>
+${command(`make check ACCOUNT=C… KEY=G…old\n${run} remove C…account NUMBER owner.key`)}</li>
 </ol>
 
 <aside class="note"><h2>What this does not do</h2>

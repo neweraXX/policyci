@@ -17,7 +17,7 @@ const PASSED = {
   }),
   T3: ({ live }) => ({
     state: 'taken', chip: '1 XLM', title: live ? 'The bot could take 1\u00a0XLM' : 'The bot took 1\u00a0XLM',
-    detail: 'A rate limit counts calls. It does not look at who gets the money. XLM is Stellar’s currency.',
+    detail: `1\u00a0XLM, Stellar’s currency, ${live ? 'would go' : 'went'} to the bot. A rate limit only counts calls.`,
   }),
   T4: ({ value, live }) => ({
     state: 'taken', chip: 'rewards', title: live ? 'The bot could take the rewards' : 'The bot took the rewards',
@@ -49,4 +49,8 @@ export function outcome(id, { passed, by, code, value, live = false }) {
 }
 
 export const GATE_SAYS = { taken: 'lets it through', loan: 'lets it through', fine: 'lets it through', blocked: 'stops it', other: '', busy: 'checking…' };
-export const MONEY_SAYS = { taken: 'goes to the bot', loan: 'now owes a loan', fine: 'stays in the account', blocked: 'not touched' };
+const MONEY = {
+  taken: ['went to the bot', 'would go to the bot'], loan: ['now owes a loan', 'would owe a loan'],
+  fine: ['stays in the account', 'would stay in the account'], blocked: ['not touched', 'would not be touched'],
+};
+export const moneySays = (state, live = false) => MONEY[state]?.[live ? 1 : 0] ?? '';

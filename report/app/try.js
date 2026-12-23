@@ -1,7 +1,7 @@
 // Five calls, two accounts. Choosing a call shows what was recorded; "Run it live" signs it with the public demo key and simulates it.
 import { simulateCall } from '../live/attack.mjs';
 import { el, reason, runner, txLink } from './dom.js';
-import { GATE_SAYS, MONEY_SAYS, outcome } from './outcomes.js';
+import { GATE_SAYS, moneySays, outcome } from './outcomes.js';
 
 const sdk = window.StellarSdk;
 const demo = JSON.parse(document.getElementById('demo').textContent);
@@ -9,7 +9,7 @@ const form = document.getElementById('try');
 const names = Object.keys(demo.accounts);
 let shown = 0; // a newer choice makes answers to an older one void
 
-function show(name, { state, title, detail, chip = '' }, ...source) {
+function show(name, { state, title, detail, chip = '', live = false }, ...source) {
   const scene = document.getElementById(name);
   const set = (selector, text) => { scene.querySelector(selector).textContent = text; };
   scene.dataset.state = 'still';
@@ -17,7 +17,7 @@ function show(name, { state, title, detail, chip = '' }, ...source) {
   scene.dataset.state = state;
   set('.coin', chip);
   set('.gate span', GATE_SAYS[state] ?? '');
-  set('.vault span', MONEY_SAYS[state] ?? '');
+  set('.vault span', moneySays(state, live));
   set('.verdict', title);
   set('.detail', detail);
   scene.querySelector('.source').replaceChildren(...source);
@@ -45,7 +45,7 @@ async function runLive(name, id, server, isCurrent) {
     if (!isCurrent()) return;
     const live = { ...result, by: refusedBy(contract, account), live: true };
     const same = live.passed === recorded.passed && (live.passed || live.code === recorded.code);
-    show(name, outcome(id, live), el('b', { class: 'live' }, 'Live'), ' ', el('span', {}, `simulated at ledger ${live.ledger.toLocaleString('en-US')}, nothing sent, ${same ? 'same outcome as' : 'different outcome from'} `, txLink(recorded.hash)));
+    show(name, { ...outcome(id, live), live: true }, el('b', { class: 'live' }, 'Live'), ' ', el('span', {}, `simulated at ledger ${live.ledger.toLocaleString('en-US')}, nothing sent, ${same ? 'same outcome as' : 'different outcome from'} `, txLink(recorded.hash)));
   } catch (error) {
     if (isCurrent()) showRecorded(name, id, el('span', { class: 'failed' }, `Could not run it live: ${reason(error)}.`));
   }

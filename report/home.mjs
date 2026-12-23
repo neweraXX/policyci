@@ -1,5 +1,5 @@
 // The first page: one bot, two accounts, five calls. Recorded results first, the same calls live, then a check of any account.
-import { GATE_SAYS, GROUPS, MONEY_SAYS, outcome } from './app/outcomes.js';
+import { GATE_SAYS, GROUPS, moneySays, outcome } from './app/outcomes.js';
 import { escapeHtml, indexCells, page, REPO, txLink } from './shell.mjs';
 
 const ACCOUNTS = [
@@ -48,7 +48,7 @@ function scene({ name, title, note, gate, icon: picture }, data) {
 <div class="stage" aria-hidden="true"><i class="wire"></i><i class="wire back"></i><i class="rest"></i><i class="coin">${chip}</i><ol>
 ${node('bot', 'bot', 'Bot', 'makes the call')}
 ${node('gate', picture, gate, GATE_SAYS[state])}
-${node('vault', 'vault', 'Account’s money', MONEY_SAYS[state])}
+${node('vault', 'vault', 'Account’s money', moneySays(state))}
 </ol></div>
 <p class="verdict">${verdict}</p>
 <p class="detail">${escapeHtml(detail)}</p>

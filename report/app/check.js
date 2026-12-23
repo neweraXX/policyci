@@ -40,12 +40,12 @@ const run = runner(form.querySelector('button'), 'Checking…');
 function check(account, { share = true } = {}) {
   form.elements.account.value = account;
   for (const button of samples) button.setAttribute('aria-pressed', String(button.dataset.account === account));
-  if (!sdk.StrKey.isValidContract(account)) {
-    report.replaceChildren(el('h3', {}, 'That is not a contract address'), el('p', {}, 'A smart account address starts with C and has 56 characters.'));
-    return;
-  }
-  if (share) history.replaceState(null, '', `?account=${account}`);
   run(async (isCurrent) => {
+    if (!sdk.StrKey.isValidContract(account)) {
+      report.replaceChildren(el('h3', {}, 'That is not a contract address'), el('p', {}, 'A smart account address starts with C and has 56 characters.'));
+      return;
+    }
+    if (share) history.replaceState(null, '', `?account=${account}`);
     report.replaceChildren(el('p', {}, 'Reading every permission from testnet…'));
     try {
       const state = await readAccount(new sdk.rpc.Server('https://soroban-testnet.stellar.org'), sdk, account);

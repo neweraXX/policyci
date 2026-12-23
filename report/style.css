@@ -201,6 +201,7 @@ footer { margin-top: 56px; padding: 22px 0 40px; border-top: 1px solid var(--lin
 .steps p { max-width: 72ch; margin-top: 8px; }
 .steps pre { margin-top: 14px; }
 details { margin-top: 16px; }
+details pre { font-size: 14px; }
 summary { width: fit-content; padding: 6px 0; font-weight: 600; color: var(--link); cursor: pointer; }
 .guide { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 64px; align-items: start; }
 .note { position: sticky; top: 24px; padding: 20px 22px; font-size: 15px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
@@ -209,6 +210,7 @@ summary { width: fit-content; padding: 6px 0; font-weight: 600; color: var(--lin
 
 /* Evidence */
 main > section:not([class]) { margin-top: 56px; }
+main > .intro + section:not([class]) { margin-top: 24px; }
 main > section:not([class]) > p, #limits ul { max-width: 76ch; margin-top: 10px; }
 #limits ul { padding-left: 20px; }
 #limits li { margin-top: 8px; }
@@ -266,7 +268,7 @@ section:not(.ci) > pre { margin-top: 16px; }
   [data-state="taken"] .back { top: 27px; left: calc(var(--half) + var(--edge) + 5px); right: calc(var(--half) + var(--edge)); }
   [data-state="blocked"] .wire, [data-state="busy"] .wire { right: calc(50% + var(--edge) + 5px); }
   .coin { top: -10px; left: calc(100% - 14px); font-size: 12px; line-height: 18px; padding: 0 7px; }
-  [data-state="taken"] .coin { left: 42px; }
+  [data-state="taken"] .coin { left: 32px; top: -14px; }
   .verdict { margin-top: 14px; font-size: 22px; min-height: 2.3em; }
   .detail { min-height: 0; font-size: 14px; }
   .source { line-height: 1.45; }
@@ -275,6 +277,7 @@ section:not(.ci) > pre { margin-top: 16px; }
   .row { flex-wrap: nowrap; margin-inline: -16px; padding: 3px 16px; overflow-x: auto; scrollbar-width: none; }
   .row label { flex: none; }
   .steps { gap: 32px; }
+  .steps li > pre code { white-space: pre-wrap; overflow-wrap: anywhere; }
   .steps li { padding-left: 0; }
   .steps li::before { position: static; margin-bottom: 10px; }
   .steps li:not(:last-child)::after { display: none; }

@@ -105,11 +105,11 @@ async function run() {
 }
 
 // The RPC keeps a transaction's events for about a week; after that only status and ledger can be compared.
-async function sameEffect(rpc, step) {
+async function compareEffect(rpc, step) {
   const found = await rpc._getTransaction(step.hash);
-  if (found.status === 'NOT_FOUND') return true;
+  if (found.status === 'NOT_FOUND') return 'gone';
   const { paid_to: paidTo, paid, refused_by: refusedBy, error } = step;
-  return JSON.stringify(effectOf(found)) === JSON.stringify(JSON.parse(JSON.stringify({ paid_to: paidTo, paid, refused_by: refusedBy, error })));
+  return JSON.stringify(effectOf(found)) === JSON.stringify({ paid_to: paidTo, paid, refused_by: refusedBy, error }) ? 'same' : 'different';
 }
 
 async function verify() {
@@ -121,9 +121,10 @@ async function verify() {
     const response = await fetch(`${HORIZON}/transactions/${hash}`);
     if (!response.ok) throw new Error(`Horizon: HTTP ${response.status} for ${hash}`);
     const transaction = await response.json();
-    const same = transaction.successful === (status === 'SUCCESS') && transaction.ledger === ledger && await sameEffect(rpc, item);
+    const effect = await compareEffect(rpc, item);
+    const same = transaction.successful === (status === 'SUCCESS') && transaction.ledger === ledger && effect !== 'different';
     if (!same) problems.push(step);
-    console.log(`${same ? 'ok  ' : 'FAIL'} ${step}: ${status} ${hash.slice(0, 8)}`);
+    console.log(`${same ? 'ok  ' : 'FAIL'} ${step}: ${status} ${hash.slice(0, 8)}${effect === 'gone' ? ' (the RPC no longer keeps its events: status and ledger only)' : ''}`);
   }
   const last = steps.at(-1);
   for (const [name, key] of [['old_key', oldKey], ['new_key', newKey]]) {

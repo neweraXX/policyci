@@ -182,4 +182,6 @@ test('the Protect page shows every step of the recorded repair, and only the las
   assert.deepEqual(checks.at(-1).old_key.permissions, []);
   assert.deepEqual(checks.at(-1).new_key.problems, []);
   assert.deepEqual(steps.filter(({ status }) => status === 'FAILED').map(({ error }) => error), [3306]);
+  const blocked = steps.findIndex(({ status }) => status === 'FAILED');
+  assert.ok(steps[blocked - 1].paid === '10000000', 'the same key withdrew to the account just before it was blocked');
 });

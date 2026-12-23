@@ -44,16 +44,17 @@ function instance(owner, nextId) {
 
 const answer = (value) => ({ results: [{ xdr: value.toXDR('base64') }] });
 
-function server({ rules, nextId = 4, count = Object.keys(rules).length, guard = CLAIM, added = null }) {
+function server({ rules, nextId = 4, count = Object.keys(rules).length, guard = CLAIM, added = null, edited = rules }) {
+  let current = rules;
   const counts = [count].flat();
   return {
     getLatestLedger: async () => ({ sequence: 50 }),
     _simulateTransaction: async (transaction) => {
       const call = transaction.operations[0].func.invokeContract();
       if (call.functionName().toString() === 'get_context_rules_count') return answer(u32(counts.length > 1 ? counts.shift() : counts[0]));
-      if (call.functionName().toString() === 'add_context_rule') return answer(added);
+      if (call.functionName().toString() === 'add_context_rule') { current = edited; return answer(added); }
       if (call.functionName().toString() === 'remove_context_rule') return answer(xdr.ScVal.scvVoid());
-      const retval = rules[call.args()[0].u32()];
+      const retval = current[call.args()[0].u32()];
       return retval ? answer(retval) : { error: 'HostError: Error(Contract, #3000)\nEvent log' };
     },
     getLedgerEntries: async (key) => {
@@ -113,7 +114,8 @@ test('removing a permission leaves the others as they are', async () => {
 for (const [name, change, options, reason] of [
   ['a policy it does not know is installed', add(rule(4, { target: BLEND_POOL, policies: [STRANGER] }), [[STRANGER, u32(1)]]), {}, /does when it is installed is not known/],
   ['a policy it does not know is removed', { account: ACCOUNT, fn: 'remove_context_rule', args: [u32(5)] }, { rules: { 0: rule(0), 5: rule(5, { target: BLEND_POOL, policies: [STRANGER] }) }, nextId: 6 }, /does when it is removed is not known/],
-  ['the account changes in between', add(rule(4)), { count: [2, 2, 3] }, /changed while the change was being previewed/],
+  ['a permission is added in between', add(rule(4)), { count: [2, 2, 3], edited: { ...rules, 1: rule(1) } }, /changed while the change was being previewed/],
+  ['a policy is taken off in between, which leaves the count alone', add(rule(4)), { edited: { 0: rule(0), 3: rule(3, { target: BLEND_POOL }) } }, /changed while the change was being previewed/],
   ['the new permission gets an unexpected number', add(rule(9)), {}, /would be number 9, not 4/],
   ['the settings of a guard are not in the call', add(rule(4, { target: BLEND_POOL, policies: [GUARD] }), [[GUARD, struct({})]]), {}, /settings of call_guard on permission 4 could not be read/],
 ]) test(`a preview is incomplete when ${name}`, async () => assert.match((await after(change, options)).after.missing.join('\n'), reason));

@@ -169,6 +169,8 @@ const INSTALLED_SETTINGS = {
   frequency_limit: (settings) => settings, spending_limit: (settings) => settings, recipient_guard: ({ recipients }) => recipients,
 };
 
+const plainRules = ({ rules }) => JSON.stringify(rules, (_, value) => (typeof value === 'bigint' ? String(value) : value));
+
 /**
  * The account as it would be after a permission is added or removed, from the arguments of that call.
  * The network simulates the call, so a change it would refuse now throws, and the new permission gets its real number.
@@ -178,8 +180,10 @@ export async function readAfter(server, sdk, { account, fn, args }) {
   const chain = reader(server, sdk);
   const missing = [...before.missing];
   const result = await chain.call(account, fn, ...args);
-  const size = await readSize(chain, account);
-  if (size.count !== before.count || size.nextId !== before.nextId) missing.push('the account changed while the change was being previewed');
+  // Read it all again: an edited signer, policy or expiry leaves the number of permissions as it was.
+  const again = await readAccount(server, sdk, account);
+  missing.push(...again.missing);
+  if (plainRules(again) !== plainRules(before) || again.nextId !== before.nextId) missing.push('the account changed while the change was being previewed');
   const adds = fn === 'add_context_rule';
   const id = Number(adds ? result.id : sdk.scValToNative(args[0]));
   let rule = before.rules.find((item) => item.id === id);

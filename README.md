@@ -67,7 +67,10 @@ This repo adds:
 
 - a working guard, which also checks the request types inside Blend's `submit` call; #1016 lists that as not covered. In configuration P2 the bot may withdraw to the account but borrowing is blocked (`#3307`);
 - the same calls sent with and without the guard, so the difference is measured on the ledger;
-- a verifier that anyone can rerun.
+- a verifier that anyone can rerun;
+- `make check`, which reads an account that already exists.
+
+Two funded projects create permissions: [Policywright](https://github.com/NectarLabsio/policywright) and Untangled's [OZ Policy Builder](https://github.com/untangledfinance/oz-policy-builder). Both turn a recorded transaction into a minimal policy. The OZ Policy Builder also reads an account's existing rules when it installs a new one, and refuses if a shared key could go around it, which is a deeper check than ours for that case. Its docs say no tool of theirs lists an account's rules on request; that is the gap `make check` fills.
 
 ## Repository
 

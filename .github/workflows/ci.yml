@@ -21,3 +21,12 @@ jobs:
       - uses: actions/checkout@v4
       - run: make test-contract
       - run: make build-contract
+  # re-reads every published transaction from the network and leaves a dated public log
+  verify-online:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # prediction commits are checked against history
+      - run: make build
+      - run: make verify-online

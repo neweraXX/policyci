@@ -32,6 +32,14 @@ make verify-online  # re-reads the same 59 transactions from Horizon and Soroban
 
 `make demo` ends with `VERIFIED 59/59 stored cells`. It sends nothing. It decodes each saved transaction, recomputes its hash and works out the label again; it exits non-zero if anything disagrees.
 
+## Check your own account
+
+```bash
+make check ACCOUNT=C…            # add KEY=<bot key> to ask about one key
+```
+
+It reads every permission of an OpenZeppelin smart account on testnet, says what each key may do, and fails when it finds a problem: a key that can call a whole contract, a way around a guard, a guard that pins too little, or a "two signers" permission that one signer can use alone. It signs and sends nothing. [What it checks, and what it cannot](docs/CHECK.md).
+
 ## What is in the 59 transactions
 
 | Matrix | Size | What it shows | Data |
@@ -68,6 +76,7 @@ This repo adds:
 | [`contracts/call_guard`](contracts/call_guard) | the policy (Rust, 24 tests; run by `make test-contract`) |
 | [`contracts/fixtures`](contracts/fixtures), [`contracts/prebuilt`](contracts/prebuilt) | the accounts and policies the experiments run against, with sources; `scripts/rebuild-prebuilt.sh` rebuilds them |
 | [`runner`](runner) | creates accounts, installs policies, sends the cases to testnet |
+| [`live`](live) | reads and judges the permissions of any testnet account (`make check`) |
 | [`verify`](verify) | offline and online verifier, facts/labels, lint, tests |
 | [`configs`](configs), [`schema`](schema) | permission configurations and data formats |
 | [`evidence/published`](evidence/published) | the 59 published cells |

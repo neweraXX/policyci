@@ -7,10 +7,11 @@ NODE  ?= node
 PYTHON ?= python
 LINT  := $(RUN) python -m policyci_lint
 
-.PHONY: build test test-contract build-contract lint verify verify-online report reset demo clean clean-clone-check help
+.PHONY: build test test-contract build-contract lint verify verify-online report reset demo clean clean-clone-check check help
 
 help:
-	@echo "targets: build demo test test-contract build-contract lint verify verify-online report reset clean clean-clone-check  (see README.md)"
+	@echo "targets: build demo check test test-contract build-contract lint verify verify-online report reset"
+	@echo "        clean clean-clone-check help (see README.md)"
 
 build:
 	docker build -q -t $(IMAGE) docker
@@ -19,7 +20,13 @@ build:
 test:
 	$(NODE_RUN) node --test verify/test/*.test.mjs runner/test/*.test.mjs
 	$(NODE_RUN) node --test report/test/*.test.mjs
+	$(NODE_RUN) node --test live/test/*.test.mjs
 	$(RUN) $(PYTHON) -m unittest discover -s verify/lint/tests -v
+
+# what each key may do on a testnet smart account; fails when it finds a problem
+check:
+	@test -n "$(ACCOUNT)" || { echo "usage: make check ACCOUNT=C... [KEY=...] [JSON=1]"; exit 2; }
+	@NET=1 $(NODE_RUN) node live/cli.mjs check "$(ACCOUNT)" $(if $(KEY),--key "$(KEY)") $(if $(JSON),--json)
 
 # needs network on the first run, to download Rust and the crates
 test-contract:
@@ -37,7 +44,8 @@ report:
 lint:
 	$(LINT) lint
 
-PUBLISHED := evidence/published/token-matrix-results.json evidence/published/blend-matrix-results.json evidence/published/blend-extra-results.json
+PUBLISHED := evidence/published/token-matrix-results.json \
+	evidence/published/blend-matrix-results.json evidence/published/blend-extra-results.json
 
 # offline: the published evidence
 verify:
@@ -46,7 +54,7 @@ verify:
 
 # network: re-reads every published transaction from Horizon and Soroban RPC
 verify-online:
-	@set -e; for f in $(PUBLISHED); do echo "== $$f"; NET=1 $(NODE_RUN) node verify/cli.mjs verify-online --input $$f; done
+	@scripts/verify-online.sh
 
 # removes local state only; every runner invocation creates new testnet accounts
 reset:

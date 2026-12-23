@@ -142,7 +142,7 @@ function findContextRuleId(value) {
   return null;
 }
 
-function recipientFromArgs(fn, args) {
+export function recipientFromArgs(fn, args) {
   // Blend submit(from, spender, to, requests): funds go to `to`, not to the token inside requests.
   if (fn === 'submit') return typeof args?.[2] === 'string' ? args[2] : null;
   const addresses = [];
@@ -221,10 +221,3 @@ export function decodeCapture(capture) {
   }
   return { events, error: events.length ? null : 'capture has no diagnostic events' };
 }
-
-export function cloneWithoutIntegrity(cell) {
-  const copy = structuredClone(cell);
-  delete copy.integrity;
-  return copy;
-}
-

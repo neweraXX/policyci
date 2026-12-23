@@ -247,7 +247,7 @@ function cellFromAction({ action, before, after, account, delegate, pool, policy
     cell.evaluation.harm.recipient_delta = recipientDelta || null;
     cell.evaluation.harm.position_delta = positionDelta;
   }
-  cell.evaluation.label = deriveLabel({ status, facts, controlFacts, delta, intent: cell.evaluation.intent });
+  cell.evaluation.label = deriveLabel({ status, facts, controlFacts, intent: cell.evaluation.intent });
   cell.integrity = { claims_sha256: claimsDigest(cell), method: 'sha256-canonical-cell-without-integrity' };
   return cell;
 }
@@ -434,6 +434,7 @@ export async function runBlendMatrix({ root, journal, out, resume = false }) {
     throw new Error(`--resume requires an existing completed 15-cell output at ${path.relative(root, out)}; refusing to rebuild setup`);
   }
   const commit = predictionCommit();
+  const startedAt = new Date().toISOString();
   const env = await buildBlendEnvironment({ root, journal });
   const controls = {};
   const results = new Map();
@@ -451,7 +452,7 @@ export async function runBlendMatrix({ root, journal, out, resume = false }) {
   const finalSnapshot = await snapshot({ servers: env.servers, feePayer: env.feePayer, account: env.account, delegate: env.delegate.publicKey(), xlmSac: env.xlmSac, blnd: env.blnd });
   const document = {
     schema_version: 'results.v1',
-    run: { network: 'testnet', commit, started_at: new Date().toISOString(), notes: 'Blend single-request matrix: K1-K5 x P0/P1/P2; one setup, journaled testnet transactions.' },
+    run: { network: 'testnet', commit, started_at: startedAt, notes: 'Blend single-request matrix: K1-K5 x P0/P1/P2; one setup, journaled testnet transactions.' },
     setup: { network: 'testnet', account: { contract: env.account, fee_payer: env.feePayer.publicKey(), admin: env.admin.publicKey(), delegate: env.delegate.publicKey() }, policies: env.policies, pool: BLEND_ADDRESSES.pool, tokens: { xlm_sac: env.xlmSac, usdc: BLEND_ADDRESSES.usdc, blnd: env.blnd }, rules: env.rules, transactions: env.transactions, initial_state: stateFromSnapshot(env.initialSnapshot), final_state: stateFromSnapshot(finalSnapshot) },
     cells,
   };
@@ -491,6 +492,7 @@ export async function runBlendExtra({ root, journal, out, resume = false }) {
     throw new Error(`--resume requires an existing completed ${path.relative(root, out)}; refusing to rebuild setup`);
   }
   const commit = predictionCommit();
+  const startedAt = new Date().toISOString();
   validateBlendFrequencyPlan(BLEND_EXTRA_PLAN);
   const env = await buildBlendEnvironment({ root, journal });
   const controls = {};
@@ -515,7 +517,7 @@ export async function runBlendExtra({ root, journal, out, resume = false }) {
   const summary = costSummary(cells);
   const document = {
     schema_version: 'results.v1',
-    run: { network: 'testnet', commit, started_at: new Date().toISOString(), notes: 'Blend extra: K6a/K6b/K7 and repeated calls; CPU uses core_metrics cpu_insn.' },
+    run: { network: 'testnet', commit, started_at: startedAt, notes: 'Blend extra: K6a/K6b/K7 and repeated calls; CPU uses core_metrics cpu_insn.' },
     setup: { network: 'testnet', account: { contract: env.account, fee_payer: env.feePayer.publicKey(), admin: env.admin.publicKey(), delegate: env.delegate.publicKey() }, policies: env.policies, pool: BLEND_ADDRESSES.pool, tokens: { xlm_sac: env.xlmSac, usdc: BLEND_ADDRESSES.usdc, blnd: env.blnd }, rules: env.rules, transactions: env.transactions, initial_state: stateFromSnapshot(env.initialSnapshot), final_state: stateFromSnapshot(finalSnapshot) },
     cells,
   };

@@ -1,5 +1,5 @@
 import { StrKey } from '@stellar/stellar-sdk';
-import { canonical, decodeDiagnosticEvent, deriveEnvelope } from './core.mjs';
+import { canonical, decodeDiagnosticEvent, deriveEnvelope, recipientFromArgs } from './core.mjs';
 
 const CONTRACT_HEX = /^[0-9a-f]{64}$/i;
 const KEY_HEX = /^[0-9a-f]{64}$/i;
@@ -21,18 +21,6 @@ function rootCall(events) {
   const event = events.find((item) => item?.topics?.[0] === 'fn_call' && !item.contract);
   if (!event || !Array.isArray(event.data)) return null;
   return { contract: contract(event.topics[1]), fn: event.topics[2], args: event.data };
-}
-
-function recipient(fn, args) {
-  if (fn === 'submit') return typeof args?.[2] === 'string' ? args[2] : null;
-  const addresses = [];
-  const walk = (value) => {
-    if (typeof value === 'string' && /^[CG][A-Z2-7]{55}$/.test(value)) addresses.push(value);
-    else if (Array.isArray(value)) value.forEach(walk);
-    else if (value && typeof value === 'object') Object.values(value).forEach(walk);
-  };
-  walk(args);
-  return addresses.at(-1) || null;
 }
 
 function authEvent(events) {
@@ -107,8 +95,9 @@ export function factsFrom({ envelope_xdr: envelopeXdr, events: inputEvents }) {
   const returnEvent = call && events.findLast((event) => event?.topics?.[0] === 'fn_return'
     && event.topics[1] === call.fn && event.contract === call.contract);
   return {
-    call: call ? { ...call, recipient: recipient(call.fn, call.args) } : null,
+    call: call ? { ...call, recipient: recipientFromArgs(call.fn, call.args) } : null,
     account: auth.account,
+    bot: signerAddress(auth.signers[0]?.key),
     ruleId: auth.ruleId,
     signers: auth.signers,
     authMismatch: authMismatch(auth, envelope),

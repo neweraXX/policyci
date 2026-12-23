@@ -1,6 +1,6 @@
 import { claimsDigest, decodeDiagnosticEvent } from '../../verify/lib/core.mjs';
 import { factsFrom } from '../../verify/lib/facts.mjs';
-import { deriveLabel, stateDelta } from '../../verify/lib/label.mjs';
+import { deriveLabel } from '../../verify/lib/label.mjs';
 import { experimentPlan } from './plan.mjs';
 
 export const CASES = Object.freeze(['K1', 'K2', 'K3', 'K4']);
@@ -69,7 +69,7 @@ function cellFromRun({ item, configId, policyContracts, commit, controlHash = nu
     predicted_label: { label: plan.expected, commit_of_prediction: commit }, control,
     cost: { fee_charged: null, first_run: false }, provenance: 'direct',
   };
-  cell.evaluation.label = deriveLabel({ status, facts, delta: stateDelta(cell), intent: cell.evaluation.intent });
+  cell.evaluation.label = deriveLabel({ status, facts, intent: cell.evaluation.intent });
   if (status === 'SUCCESS' && item.caseId === 'K1') cell.evaluation.harm = { asset: 'native XLM', amount: null, position_delta: null, recipient_delta: null, budget_delta: null };
   cell.integrity = { claims_sha256: claimsDigest(cell), method: 'sha256-canonical-cell-without-integrity' };
   return cell;

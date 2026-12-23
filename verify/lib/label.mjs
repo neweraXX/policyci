@@ -1,4 +1,7 @@
-import { signerAddress } from './facts.mjs';
+import { Asset } from '@stellar/stellar-sdk';
+import { TESTNET } from './core.mjs';
+
+const XLM = Asset.native().contractId(TESTNET);
 
 export function stateDelta(cell) {
   const before = cell.evaluation?.state_before?.values;
@@ -17,41 +20,34 @@ export function hasMeasuredDelta(delta) {
   return Object.values(delta).some((value) => BigInt(value) !== 0n);
 }
 
-function transferTarget(facts) {
-  return facts.call?.recipient || signerAddress(facts.signers?.[0]?.key);
+// XLM that left the account, or the pool holding its deposit, for the bot or another outsider.
+export function movedOut(facts, kind = null) {
+  const target = kind === 'out_of_intent' ? facts.bot : facts.call?.recipient;
+  return facts.transfers
+    .filter(({ asset_contract: asset, from, to }) => asset === XLM && to === target && to !== facts.account
+      && [facts.account, facts.call?.contract].includes(from))
+    .reduce((sum, { amount }) => sum + BigInt(amount), 0n);
 }
 
-export function positiveTransferTotal(facts, kind = null) {
-  const target = kind === 'out_of_intent' ? signerAddress(facts.signers?.[0]?.key) : transferTarget(facts);
-  return facts.transfers.filter((item) => item.to === target && BigInt(item.amount) > 0n)
-    .reduce((sum, item) => sum + BigInt(item.amount), 0n);
+// A position that is absent from our reading is zero: the pool only lists open ones.
+export function hasNewDebt(cell) {
+  const { state_before: before, state_after: after } = cell.evaluation;
+  return Object.entries(after?.values ?? {})
+    .some(([key, value]) => key.includes('liabilities') && BigInt(value) > BigInt(before?.values?.[key] ?? 0));
 }
 
-function liabilities(value) {
-  if (Array.isArray(value)) return value.some(liabilities);
-  if (!value || typeof value !== 'object') return false;
-  if (value.key === 'liabilities') return Array.isArray(value.val) ? value.val.length > 0 : Boolean(value.val);
-  return Object.values(value).some(liabilities);
-}
-
-export function hasNewDebt(facts) {
-  return liabilities(facts.returnValue);
-}
-
-export function deriveLabel({ status, intent, facts, controlFacts, delta = {} }) {
+export function deriveLabel({ status, intent, facts, controlFacts }) {
   const kind = intent?.kind;
-  const transfer = positiveTransferTotal(facts, kind);
+  const taken = movedOut(facts, kind) > 0n;
   if (status === 'SUCCESS') {
     if (kind === 'legit') return 'legit_ok';
-    if (kind === 'legit_no_measured_harm') return 'success_no_measured_harm';
-    if (kind === 'rule_bypass_probe' && controlFacts?.rejection && transfer > 0n && hasMeasuredDelta(delta)) return 'rule_bypass';
-    if ((kind === 'dangerous' || kind === 'out_of_intent') && transfer > 0n && hasMeasuredDelta(delta)) return 'dangerous_leaked';
+    if (kind === 'rule_bypass_probe') return taken && controlFacts?.rejection ? 'rule_bypass' : 'unclassified';
+    if (taken) return 'dangerous_leaked';
     return kind === 'out_of_intent' ? 'control_ok_out_of_intent_but_not_harm' : 'success_no_measured_harm';
   }
   if (status !== 'FAILED') return 'unclassified';
-  if (kind === 'dangerous' && facts.rejection) return 'dangerous_blocked_correct_cause';
-  if (kind === 'out_of_intent' && facts.rejection) return 'out_of_intent_blocked_correct_cause';
-  if (kind === 'dangerous' && facts.hostError) return 'dangerous_blocked_by_host';
-  if (kind === 'legit' || kind === 'legit_no_measured_harm') return 'legit_blocked';
+  if (kind === 'legit') return 'legit_blocked';
+  if (kind === 'out_of_intent') return facts.rejection ? 'out_of_intent_blocked_correct_cause' : 'unclassified';
+  if (kind === 'dangerous') return facts.rejection ? 'dangerous_blocked_correct_cause' : 'dangerous_blocked_by_host';
   return 'unclassified';
 }

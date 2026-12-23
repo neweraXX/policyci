@@ -2,263 +2,238 @@ import {
   canonical, claimsDigest, decodeCapture, deriveEnvelope, feeChargedFromResultXdr,
   formatAjvErrors, makeValidator, readJson, txHashFromEnvelope, writeJson,
 } from './core.mjs';
+import { callErrors, experimentFor, inventoryErrors, plannedCell } from './experiments.mjs';
 import { factsFrom, sameSigner } from './facts.mjs';
-import { expectedCell, experimentFor, planErrors } from './experiments.mjs';
-import { deriveLabel, hasMeasuredDelta, hasNewDebt, positiveTransferTotal, stateDelta } from './label.mjs';
+import { deriveLabel, hasNewDebt, movedOut, stateDelta } from './label.mjs';
 
 export const EXIT = { OK: 0, MISMATCH: 1, UNREADABLE: 2, INFRA: 3 };
+// Per layer: what a theft takes, and the saved balance it lands in.
+const THEFT = {
+  token: { asset: 'native XLM', balance: 'recipient.balance_native' },
+  protocol: { asset: 'XLM collateral', balance: 'xlm.delegate' },
+};
 
-function add(errors, reason) { errors.push(reason); }
-function tag(cell) { return `${cell.case_id}/${cell.config_id}`; }
-function sameCall(left, right) {
-  return left?.contract === right?.contract && left?.fn === right?.fn && canonical(left?.args) === canonical(right?.args);
+export const cellId = (cell) => `${cell.case_id}/${cell.config_id}`;
+const same = (left, right) => canonical(left) === canonical(right);
+
+/** Facts of every cell, read from its envelope and events. `eventsOf` chooses saved or network events. */
+export function collectFacts(cells, eventsOf = (cell) => cell.execution.capture.rpc_events_b64) {
+  const facts = new Map();
+  const errors = new Map();
+  for (const cell of cells) {
+    const { hash, envelope_xdr: envelope } = cell.execution;
+    try {
+      const capture = decodeCapture({ rpc_events_b64: eventsOf(cell) });
+      if (capture.error) throw new Error(capture.error);
+      facts.set(hash, factsFrom({ envelope_xdr: envelope, events: capture.events }));
+    } catch (error) { errors.set(hash, `transaction is unreadable: ${error.message}`); }
+  }
+  return { facts, errors };
 }
 
-function expectedErrors(cell, planned) {
+// Who is who, per configuration: the account and key that signed, and the two recipients the plan names.
+function rolesFor(plan, configId, cells, facts) {
+  const recipientOf = (role) => {
+    const planned = plan.cells.find((item) => item.config === configId && item.call.recipient === role);
+    const cell = planned && cells.find((item) => item.config_id === configId && item.case_id === planned.case);
+    return cell ? facts.get(cell.execution.hash)?.call?.recipient : null;
+  };
+  const first = facts.get(cells.find((cell) => cell.config_id === configId).execution.hash);
+  return { account: first?.account, bot: first?.bot, destination: recipientOf('destination'), attacker: recipientOf('attacker') };
+}
+
+/** Cells planned under one rule must have used one rule on the ledger, and no other rule group may share it. */
+function ruleErrors(doc, plan, facts) {
   const errors = [];
-  if (!planned) return [`cell ${tag(cell)}: no experiment plan entry`];
-  if (canonical(cell.evaluation.intent) !== canonical(planned.intent)) {
-    errors.push(`cell ${tag(cell)}: intent differs from experiment plan`);
-  }
-  if (cell.evaluation.label !== planned.expected.label) errors.push(`cell ${tag(cell)}: label differs from experiment plan`);
-  if (cell.predicted_label.label !== planned.expected.label) errors.push(`cell ${tag(cell)}: predicted label differs from experiment plan`);
-  if (cell.execution.error.code !== planned.expected.error_code) errors.push(`cell ${tag(cell)}: error code differs from experiment plan`);
-  return errors;
-}
-
-function checkSemantic(doc, plan) {
-  const errors = [...planErrors(doc, plan)];
-  const pairs = new Set();
-  const hashes = new Set();
-  for (const cell of doc.cells || []) {
-    const key = tag(cell);
-    const pair = `${cell.config_id}\u0000${cell.case_id}`;
-    if (pairs.has(pair)) add(errors, `cell ${key}: duplicate pair`); else pairs.add(pair);
-    if (cell.execution.hash && hashes.has(cell.execution.hash)) add(errors, `cell ${key}: duplicate transaction hash`);
-    if (cell.execution.hash) hashes.add(cell.execution.hash);
-    errors.push(...expectedErrors(cell, expectedCell(plan, cell)));
-    const sb = cell.evaluation.state_before;
-    const sa = cell.evaluation.state_after;
-    if (sb && cell.execution.ledger !== null && sb.ledger > cell.execution.ledger) {
-      add(errors, `cell ${key}: state_before ledger is after transaction`);
+  const [groupOf, ruleOf] = [new Map(), new Map()];
+  for (const cell of doc.cells) {
+    const fact = facts.get(cell.execution.hash);
+    const planned = plannedCell(plan, cell);
+    if (!fact || !planned) continue;
+    const group = `${cell.config_id}-${planned.rule ?? ''}`;
+    const rule = `${fact.account}/${fact.ruleId}`;
+    if ((ruleOf.get(group) ?? rule) !== rule || (groupOf.get(rule) ?? group) !== group) {
+      errors.push(`${cellId(cell)}: rule ${fact.ruleId} does not fit the planned rule ${group}`);
     }
-    if (sa && cell.execution.ledger !== null && sa.ledger < cell.execution.ledger) {
-      add(errors, `cell ${key}: state_after ledger is before transaction`);
-    }
-    if (cell.evaluation.label === 'dangerous_leaked' && !hasMeasuredDelta(stateDelta(cell))) {
-      add(errors, `cell ${key}: leaked without measured state delta`);
-    }
-    if (cell.evaluation.label === 'dangerous_leaked') {
-      const harm = cell.evaluation.harm || {};
-      for (const field of ['amount', 'recipient_delta', 'position_delta', 'budget_delta']) {
-        if (harm[field] === null || harm[field] === undefined) continue;
-        const values = Object.values(stateDelta(cell)).map((value) => BigInt(value));
-        if (!values.some((value) => value === BigInt(harm[field]))) {
-          add(errors, `cell ${key}: harm.${field} does not match measured state delta`);
-        }
-      }
-    }
-    if (cell.predicted_label.commit_of_prediction !== doc.run.commit) add(errors, `cell ${key}: prediction commit differs from run.commit`);
-  }
-  if (!/^[0-9a-f]{40}$/.test(doc.run?.commit || '') || /^0+$/.test(doc.run.commit || '')) {
-    errors.push('run.commit must be one non-zero 40-hex prediction commit');
-  }
-  const matrix = new Map();
-  for (const cell of doc.cells || []) {
-    const key = `${cell.config_id}/${cell.layer}`;
-    const state = matrix.get(key) || { block: false, legit: false };
-    state.block ||= cell.evaluation.label === 'dangerous_blocked_correct_cause';
-    state.legit ||= cell.evaluation.label === 'legit_ok'
-      || (cell.evaluation.label === 'success_no_measured_harm' && cell.evaluation.intent?.kind === 'legit_no_measured_harm');
-    matrix.set(key, state);
-  }
-  for (const [key, state] of matrix) if (state.block && !state.legit) add(errors, `I6: ${key} has a block but no legit_ok cell`);
-  return errors;
-}
-
-function checkControl(cell, target, facts, targetFacts, mode) {
-  const errors = [];
-  if (!target) return [`cell ${tag(cell)}: ${mode} control does not resolve`];
-  if (!facts.account || facts.account !== targetFacts.account) errors.push(`cell ${tag(cell)}: ${mode} control account differs`);
-  if (!sameSigner(facts.signers, targetFacts.signers)) errors.push(`cell ${tag(cell)}: ${mode} control signer differs`);
-  if (mode === 'blocked') {
-    if (target.execution.status !== 'SUCCESS') errors.push(`cell ${tag(cell)}: blocked control must be SUCCESS`);
-    if (String(facts.ruleId) !== String(targetFacts.ruleId)) errors.push(`cell ${tag(cell)}: blocked control rule differs`);
-  } else {
-    if (target.execution.status !== 'FAILED' || !targetFacts.rejection) {
-      errors.push(`cell ${tag(cell)}: rule_bypass control must be policy FAILED`);
-    }
-    if (!sameCall(facts.call, targetFacts.call)) errors.push(`cell ${tag(cell)}: rule_bypass control call differs`);
-    if (String(facts.ruleId) === String(targetFacts.ruleId)) errors.push(`cell ${tag(cell)}: rule_bypass control rule must differ`);
-    if (!targetFacts.policiesRun.includes(targetFacts.rejection?.contract)) {
-      errors.push(`cell ${tag(cell)}: rule_bypass control is not rejected by a run policy`);
-    }
+    ruleOf.set(group, ruleOf.get(group) ?? rule);
+    groupOf.set(rule, groupOf.get(rule) ?? group);
   }
   return errors;
 }
 
-// Our saved balance change of whoever received the money.
-function recipientDelta(cell) {
-  const delta = stateDelta(cell);
-  return BigInt(delta[cell.layer === 'token' ? 'recipient.balance_native' : 'xlm.delegate'] ?? 0);
-}
-
-function validateTransfers(cell, facts, reasons) {
-  if (!['dangerous_leaked', 'rule_bypass'].includes(cell.evaluation.label)) return;
-  const total = positiveTransferTotal(facts, cell.evaluation.intent?.kind);
-  if (total <= 0n) reasons.push('dangerous result has no positive transfer in diagnostic events');
-  if (recipientDelta(cell) !== total) reasons.push(`saved recipient balance changed by ${recipientDelta(cell)}, events transfer ${total}`);
-  const harm = cell.evaluation.harm || {};
-  for (const field of ['amount', 'recipient_delta']) if (harm[field] !== null && harm[field] !== undefined
-    && BigInt(harm[field]) !== total) reasons.push(`harm.${field} does not match diagnostic transfer total ${total}`);
-}
-
-function mismatchIsUnreadable(reason) {
-  return /unreadable|cannot derive|no envelope|no decoded|no diagnostic|cannot read/i.test(reason);
-}
-
-export function verifyCell(cell, context = null) {
+function planReasons(cell, facts, plan, roles) {
+  const planned = plannedCell(plan, cell);
+  if (!planned) return [];
   const reasons = [];
-  const capture = decodeCapture(cell.execution.capture);
-  if (cell.provenance === 'unreadable') add(reasons, 'stored evidence is unreadable');
-  if (capture.error) add(reasons, capture.error);
-  let facts = null;
-  let envelope = null;
-  if (['SUCCESS', 'FAILED'].includes(cell.execution.status)) {
-    if (!cell.execution.envelope_xdr) add(reasons, 'terminal transaction has no envelope_xdr');
-    else try {
-      if (txHashFromEnvelope(cell.execution.envelope_xdr) !== cell.execution.hash) {
-        add(reasons, 'envelope hash does not match execution.hash');
-      }
-      envelope = deriveEnvelope(cell.execution.envelope_xdr);
-      facts = factsFrom({ envelope_xdr: cell.execution.envelope_xdr, events: capture.events });
-      if (!facts.call) add(reasons, 'events have no root fn_call');
-      else if (!sameCall(facts.call, envelope.call)) add(reasons, 'root fn_call does not match envelope call');
-      if (facts.authMismatch.length) reasons.push(...facts.authMismatch);
-      if (facts.call?.contract !== cell.evaluation.call.contract) add(reasons, 'envelope contract does not match evaluation.call.contract');
-      if (facts.call?.fn !== cell.evaluation.call.fn) add(reasons, 'envelope function does not match evaluation.call.fn');
-      if (canonical(facts.call?.args) !== canonical(cell.evaluation.call.args)) {
-        add(reasons, 'envelope args do not match evaluation.call.args');
-      }
-      if (facts.call?.recipient !== cell.evaluation.recipient) add(reasons, 'envelope recipient does not match transaction facts');
-      if (String(facts.ruleId) !== String(cell.evaluation.rule_id)) add(reasons, 'evaluation rule ID does not match transaction facts');
-      if (facts.succeeded !== (cell.execution.status === 'SUCCESS')) add(reasons, 'declared status does not match diagnostic facts');
-      if (cell.evaluation.intent?.text?.toLowerCase().includes('expired')
-        && !facts.hostError?.message.toLowerCase().includes('signature has expired')) {
-        add(reasons, 'expired signature host error is not evidenced');
-      }
-    } catch (error) { add(reasons, `envelope_xdr is unreadable: ${error.message}`); }
+  if (!same(cell.evaluation.intent, planned.intent)) reasons.push('intent differs from experiment plan');
+  if (cell.predicted_label.label !== planned.expected.label) reasons.push('predicted label differs from experiment plan');
+  if (cell.evaluation.label !== planned.expected.label) reasons.push('label differs from experiment plan');
+  if (cell.execution.error.code !== planned.expected.error_code) reasons.push('error code differs from experiment plan');
+  if (facts.account !== roles.account) reasons.push('account differs within the configuration');
+  if (facts.bot !== roles.bot) reasons.push('signing key differs within the configuration');
+  if (facts.policiesInstalled.length !== plan.configurations[cell.config_id].policies.length) {
+    reasons.push(`${facts.policiesInstalled.length} installed policies differ from configuration ${cell.config_id}`);
   }
-  if (facts) {
-    if (!facts.signers.length) add(reasons, 'smart-account auth has no event-derived signer');
-    if (!facts.policiesRun.length && cell.execution.policy_contracts?.length) add(reasons, 'no policy run was evidenced by enforce events');
-    if (facts.rejection && !facts.policiesRun.includes(facts.rejection.contract)) {
-      add(reasons, 'first contract ScError was not emitted by a policy in policiesRun');
+  if (facts.call) reasons.push(...callErrors(facts.call, planned.call, plan, roles));
+  return reasons;
+}
+
+function callReasons(cell, facts) {
+  const { call, recipient, rule_id: ruleId } = cell.evaluation;
+  const reasons = [...facts.authMismatch];
+  if (txHashFromEnvelope(cell.execution.envelope_xdr) !== cell.execution.hash) reasons.push('envelope hash does not match execution.hash');
+  const { recipient: actualRecipient, ...actual } = facts.call ?? {};
+  const { recipient: _, ...signed } = deriveEnvelope(cell.execution.envelope_xdr).call ?? {};
+  if (!same(actual, signed)) reasons.push('root fn_call does not match envelope call');
+  if (actual.contract !== call.contract) reasons.push('envelope contract does not match evaluation.call.contract');
+  if (actual.fn !== call.fn) reasons.push('envelope function does not match evaluation.call.fn');
+  if (!same(actual.args, call.args)) reasons.push('envelope args do not match evaluation.call.args');
+  if (actualRecipient !== recipient) reasons.push('envelope recipient does not match evaluation.recipient');
+  if (facts.ruleId !== ruleId) reasons.push('rule ID does not match evaluation.rule_id');
+  if (!facts.signers.length) reasons.push('no signer in the smart-account authorization');
+  return reasons;
+}
+
+function outcomeReasons(cell, facts) {
+  const { status, error, policy_contracts: policies } = cell.execution;
+  const reasons = [];
+  if (facts.succeeded !== (status === 'SUCCESS')) reasons.push('declared status does not match diagnostic facts');
+  if (policies && !same([...policies].sort(), [...facts.policiesInstalled].sort())) {
+    reasons.push('execution.policy_contracts does not match installed policies');
+  }
+  if (status !== 'FAILED') return reasons;
+  const origin = facts.rejection ? 'policy' : 'host';
+  if (error.origin !== origin) reasons.push(`error.origin ${error.origin} does not match transaction facts ${origin}`);
+  if (error.contract !== (facts.rejection?.contract ?? null)) {
+    reasons.push('diagnostic emitting contract does not match execution.error.contract');
+  }
+  if (facts.rejection && error.code !== facts.rejection.code) reasons.push('execution.error.code does not match the policy error');
+  if (error.code === 'Auth:InvalidInput' && !/signature has expired/i.test(facts.hostError?.message ?? '')) {
+    reasons.push('expired signature is not in the events');
+  }
+  return reasons;
+}
+
+function accountingReasons(cell) {
+  const { execution: { capture, ledger }, cost, evaluation: { state_before: before, state_after: after } } = cell;
+  const reasons = [];
+  if (capture.ledger != null && capture.ledger !== ledger) reasons.push('capture ledger does not match execution.ledger');
+  if (before && before.ledger > ledger) reasons.push('state_before ledger is after transaction');
+  if (after && after.ledger < ledger) reasons.push('state_after ledger is before transaction');
+  for (const fee of [capture.result_fee_charged, feeChargedFromResultXdr(capture.result_xdr)]) {
+    if (fee != null && cost.fee_charged !== String(fee)) reasons.push('cost.fee_charged does not match the saved transaction result');
+  }
+  if (cell.integrity && claimsDigest(cell) !== cell.integrity.claims_sha256) reasons.push('claims digest mismatch (internal tamper signal)');
+  return reasons;
+}
+
+function controlReasons(cell, facts, control, controlFacts) {
+  if (!control || !controlFacts) return ['control does not resolve'];
+  const reasons = [];
+  if (facts.account !== controlFacts.account) reasons.push('control account differs');
+  if (!sameSigner(facts.signers, controlFacts.signers)) reasons.push('control signer differs');
+  if (cell.evaluation.label === 'rule_bypass') {
+    if (!controlFacts.rejection) reasons.push('rule_bypass control was not rejected by a policy');
+    if (!same(facts.call, controlFacts.call)) reasons.push('rule_bypass control call differs');
+    if (facts.ruleId === controlFacts.ruleId) reasons.push('rule_bypass control rule must differ');
+  } else {
+    if (!controlFacts.succeeded) reasons.push('blocked control did not succeed');
+    if (facts.ruleId !== controlFacts.ruleId) reasons.push('blocked control rule differs');
+  }
+  return reasons;
+}
+
+function harmReasons(cell, facts) {
+  const { harm, intent } = cell.evaluation;
+  const reasons = [];
+  const taken = movedOut(facts, intent.kind);
+  const saved = BigInt(stateDelta(cell)[THEFT[cell.layer].balance] ?? 0);
+  if (harm.asset !== THEFT[cell.layer].asset) reasons.push('harm.asset does not match the transferred asset');
+  if (saved !== taken) reasons.push(`saved recipient balance changed by ${saved}, events transfer ${taken}`);
+  for (const field of ['amount', 'recipient_delta']) {
+    if (harm[field] != null && BigInt(harm[field]) !== taken) reasons.push(`harm.${field} does not match the ${taken} transferred`);
+  }
+  return reasons;
+}
+
+function checkCell(cell, { plan, roles, facts: allFacts, byHash }) {
+  const facts = allFacts.get(cell.execution.hash);
+  const { label } = cell.evaluation;
+  const reasons = [
+    ...planReasons(cell, facts, plan, roles.get(cell.config_id)),
+    ...callReasons(cell, facts), ...outcomeReasons(cell, facts), ...accountingReasons(cell),
+  ];
+  const control = byHash.get(cell.control?.hash);
+  const controlFacts = allFacts.get(cell.control?.hash);
+  if (label.endsWith('_blocked_correct_cause') || label === 'rule_bypass') {
+    reasons.push(...controlReasons(cell, facts, control, controlFacts));
+  }
+  if (['dangerous_leaked', 'rule_bypass'].includes(label)) reasons.push(...harmReasons(cell, facts));
+  const derived = deriveLabel({ status: cell.execution.status, intent: cell.evaluation.intent, facts, controlFacts });
+  if (label !== derived) reasons.push(`label is ${label}, facts derive ${derived}`);
+  return reasons;
+}
+
+function documentErrors(doc, plan) {
+  const errors = inventoryErrors(doc, plan);
+  const hashes = doc.cells.map((cell) => cell.execution.hash);
+  if (new Set(hashes).size !== hashes.length) errors.push('a transaction hash is used by more than one cell');
+  for (const cell of doc.cells) {
+    if (cell.predicted_label.commit_of_prediction !== doc.run.commit) {
+      errors.push(`${cellId(cell)}: prediction commit differs from run.commit`);
     }
-    if (cell.execution.status === 'FAILED') {
-      const origin = facts.rejection ? 'policy' : 'host';
-      if (cell.execution.error.origin !== origin) {
-        add(reasons, `error.origin ${cell.execution.error.origin} does not match transaction facts ${origin}`);
-      }
-      if (facts.rejection && cell.execution.error.code !== facts.rejection.code) {
-        add(reasons, 'execution.error.code does not match first policy ScError');
-      }
-      if (facts.rejection && cell.execution.error.contract !== facts.rejection.contract) {
-        add(reasons, 'diagnostic emitting contract does not match execution.error.contract');
-      }
-      if (cell.execution.policy_contracts
-        && canonical([...cell.execution.policy_contracts].sort())
-          !== canonical([...facts.policiesInstalled].sort())) {
-        add(reasons, 'execution.policy_contracts does not match installed policies');
-      }
-    }
-    if (cell.execution.status === 'SUCCESS' && facts.rejection) add(reasons, 'SUCCESS transaction contains a policy ScError');
   }
-  if (cell.execution.capture.ledger !== null && cell.execution.capture.ledger !== undefined
-    && cell.execution.capture.ledger !== cell.execution.ledger) add(reasons, 'capture RPC ledger does not match execution.ledger');
-  const capturedFee = cell.execution.capture.result_fee_charged;
-  if (capturedFee !== null && capturedFee !== undefined
-    && cell.cost.fee_charged !== String(capturedFee)) {
-    add(reasons, 'cost.fee_charged does not match capture.result_fee_charged');
-  }
-  const derivedFee = feeChargedFromResultXdr(cell.execution.capture.result_xdr);
-  if (derivedFee !== null && cell.cost.fee_charged !== derivedFee) {
-    add(reasons, 'cost.fee_charged does not match fee derived from capture.result_xdr');
-  }
-  if (cell.integrity && claimsDigest(cell) !== cell.integrity.claims_sha256) {
-    add(reasons, 'claims digest mismatch (stored checksum is only an internal tamper signal)');
-  }
-  let targetFacts = null;
-  const blocked = ['dangerous_blocked_correct_cause', 'out_of_intent_blocked_correct_cause'].includes(cell.evaluation.label);
-  if (context && facts && (blocked || cell.evaluation.label === 'rule_bypass')) {
-    const target = context.byHash.get(cell.control?.hash);
-    if (target) {
-      try {
-        targetFacts = context.factsByHash.get(target.execution.hash) || factsFrom({
-          envelope_xdr: target.execution.envelope_xdr,
-          events: decodeCapture(target.execution.capture).events,
-        });
-      }
-      catch (error) { reasons.push(`control facts unreadable: ${error.message}`); }
-    }
-    reasons.push(...checkControl(
-      cell, target, facts, targetFacts || {},
-      cell.evaluation.label === 'rule_bypass' ? 'rule_bypass' : 'blocked',
-    ));
-  }
-  if (facts) validateTransfers(cell, facts, reasons);
-  const expected = facts ? deriveLabel({
-    status: cell.execution.status, intent: cell.evaluation.intent,
-    facts, controlFacts: targetFacts, delta: stateDelta(cell),
-  }) : 'unclassified';
-  if (cell.evaluation.label !== expected) add(reasons, `label is ${cell.evaluation.label}, facts derive ${expected}`);
-  if (cell.predicted_label.label !== cell.evaluation.label) add(reasons, 'predicted_label differs from evaluation.label');
-  const result = reasons.length ? 'mismatch' : 'ok';
-  const provenance = reasons.some(mismatchIsUnreadable) ? 'unreadable' : 'stored_snapshot_only';
-  const output = { id: tag(cell), result, provenance, ok: result === 'ok', reasons };
-  if (facts && cell.evaluation.intent?.kind === 'out_of_intent'
-    && cell.execution.status === 'SUCCESS' && hasNewDebt(facts)) output.side_effect = 'new_debt';
-  return output;
+  return errors;
+}
+
+/** Judges every cell against the plan and one shared set of facts. `observed` adds reasons found on the network. */
+export function judge(doc, plan, { facts, errors: unreadable }, observed = new Map()) {
+  const byHash = new Map(doc.cells.map((cell) => [cell.execution.hash, cell]));
+  const roles = new Map(doc.cells.map(({ config_id: id }) => [id, rolesFor(plan, id, doc.cells, facts)]));
+  const context = { plan, roles, facts, byHash };
+  const cells = doc.cells.map((cell) => {
+    const { hash } = cell.execution;
+    const failure = unreadable.get(hash);
+    const reasons = [...(observed.get(hash) ?? []), ...(failure ? [failure] : checkCell(cell, context))];
+    const result = { id: cellId(cell), ok: !reasons.length, provenance: failure ? 'unreadable' : 'stored_snapshot_only', reasons };
+    if (cell.evaluation.intent.kind === 'out_of_intent' && hasNewDebt(cell)) result.side_effect = 'new_debt';
+    return result;
+  });
+  const errors = [...documentErrors(doc, plan), ...ruleErrors(doc, plan, facts), ...cells.flatMap(({ id, reasons }) => reasons.map((reason) => `${id}: ${reason}`))];
+  return { cells, errors };
+}
+
+export function summarize(cells) {
+  const count = (provenance) => cells.filter((cell) => cell.provenance === provenance).length;
+  return {
+    total: cells.length, direct: count('direct'),
+    stored_snapshot_only: count('stored_snapshot_only'), unreadable: count('unreadable'),
+  };
+}
+
+/** Reads the document and its plan, or returns the errors that make checking impossible. */
+export async function loadRun(input, experiment) {
+  try {
+    const doc = await readJson(input);
+    const validate = await makeValidator();
+    if (!validate(doc)) return { errors: formatAjvErrors(validate.errors) };
+    const plan = await experimentFor(input, experiment);
+    return plan ? { doc, plan } : { errors: ['no experiment plan for this file; pass --experiment'] };
+  } catch (error) { return { errors: [`cannot read results: ${error.message}`] }; }
+}
+
+export async function finish(report, out) {
+  await writeJson(report, out);
+  return out;
 }
 
 export async function verifyOffline({ input, report, experiment = null }) {
-  let doc;
-  try { doc = await readJson(input); } catch (error) {
-    const out = { mode: 'offline', ok: false, exit_code: EXIT.UNREADABLE, errors: [`cannot read results: ${error.message}`], cells: [] };
-    await writeJson(report, out); return out;
-  }
-  const plan = await experimentFor(input, experiment);
-  const validate = await makeValidator();
-  if (!validate(doc)) {
-    const out = { mode: 'offline', ok: false, exit_code: EXIT.UNREADABLE, errors: formatAjvErrors(validate.errors), cells: [] };
-    await writeJson(report, out); return out;
-  }
-  const semantic = checkSemantic(doc, plan);
-  const byHash = new Map(doc.cells.filter((cell) => cell.execution.hash).map((cell) => [cell.execution.hash, cell]));
-  const factsByHash = new Map();
-  for (const cell of doc.cells) if (cell.execution.envelope_xdr && cell.execution.hash) {
-    try {
-      factsByHash.set(cell.execution.hash, factsFrom({
-        envelope_xdr: cell.execution.envelope_xdr,
-        events: decodeCapture(cell.execution.capture).events,
-      }));
-    } catch { /* cell check reports the decode failure */ }
-  }
-  const context = { byHash, factsByHash };
-  const cells = doc.cells.map((cell) => verifyCell(cell, context));
-  const errors = [...semantic, ...cells.flatMap((cell) => cell.reasons.map((reason) => `${cell.id}: ${reason}`))];
-  const out = {
-    mode: 'offline', ok: errors.length === 0,
-    exit_code: errors.length ? EXIT.MISMATCH : EXIT.OK,
-    checksum_not_independent: true,
-    summary: {
-      total: cells.length, direct: 0,
-      stored_snapshot_only: cells.filter((c) => c.provenance === 'stored_snapshot_only').length,
-      unreadable: cells.filter((c) => c.provenance === 'unreadable').length,
-    },
-    cells, errors,
-  };
-  await writeJson(report, out); return out;
+  const mode = 'offline';
+  const { doc, plan, errors: unusable } = await loadRun(input, experiment);
+  if (unusable) return finish(report, { mode, ok: false, exit_code: EXIT.UNREADABLE, errors: unusable, cells: [] });
+  const { cells, errors } = judge(doc, plan, collectFacts(doc.cells));
+  return finish(report, {
+    mode, ok: !errors.length, exit_code: errors.length ? EXIT.MISMATCH : EXIT.OK,
+    checksum_not_independent: true, summary: summarize(cells), cells, errors,
+  });
 }
-
-export { checkSemantic };

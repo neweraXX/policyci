@@ -1,5 +1,8 @@
+// The committed plan: which calls each experiment makes, under which policies, with which expected result.
 import path from 'node:path';
-import { ROOT, readJson } from './core.mjs';
+import { canonical, ROOT, readJson } from './core.mjs';
+
+const REQUEST_TYPES = Object.freeze({ SupplyCollateral: 2, WithdrawCollateral: 3, Borrow: 4 });
 
 export async function readExperiments() {
   return (await readJson(path.join(ROOT, 'configs/experiments.json'))).experiments;
@@ -7,31 +10,55 @@ export async function readExperiments() {
 
 export async function experimentFor(input, name = null) {
   const plans = await readExperiments();
-  if (name) {
-    if (!plans[name]) throw new Error(`unknown experiment: ${name}`);
-    return { name, ...plans[name] };
-  }
-  const absolute = path.resolve(input);
-  const found = Object.entries(plans).find(([, plan]) => path.resolve(ROOT, plan.file) === absolute);
-  return found ? { name: found[0], ...found[1] } : null;
+  const found = name ?? Object.keys(plans).find((key) => path.resolve(ROOT, plans[key].file) === path.resolve(input));
+  if (name && !plans[name]) throw new Error(`unknown experiment: ${name}`);
+  return found ? { name: found, ...plans[found] } : null;
 }
 
-export function planErrors(doc, plan) {
-  if (!plan) return ['no experiment plan for input; pass --experiment'];
-  const expected = new Map(plan.cells.map((cell) => [`${cell.config}/${cell.case}`, cell]));
-  const actual = new Map();
+export function plannedCell(plan, cell) {
+  return plan.cells.find((item) => item.config === cell.config_id && item.case === cell.case_id) ?? null;
+}
+
+export function inventoryErrors(doc, plan) {
   const errors = [];
-  for (const cell of doc.cells || []) {
+  const expected = new Set(plan.cells.map((cell) => `${cell.config}/${cell.case}`));
+  const seen = new Set();
+  for (const cell of doc.cells) {
     const key = `${cell.config_id}/${cell.case_id}`;
-    if (actual.has(key)) errors.push(`cell ${key}: duplicate plan pair`);
-    actual.set(key, cell);
-    if (!expected.has(key)) errors.push(`cell ${key}: not in ${plan.name || 'experiment'}`);
+    if (seen.has(key)) errors.push(`cell ${key}: appears twice`);
+    if (!expected.has(key)) errors.push(`cell ${key}: not in ${plan.name}`);
+    seen.add(key);
   }
-  for (const key of expected.keys()) if (!actual.has(key)) errors.push(`cell ${key}: missing from results`);
-  if (doc.cells?.length !== expected.size) errors.push(`results has ${doc.cells?.length || 0} cells; expected ${expected.size}`);
+  for (const key of expected) if (!seen.has(key)) errors.push(`cell ${key}: missing from results`);
   return errors;
 }
 
-export function expectedCell(plan, cell) {
-  return plan?.cells.find((item) => item.config === cell.config_id && item.case === cell.case_id) || null;
+function requestsOf(value) {
+  return (value ?? []).map((entries) => {
+    const field = (name) => entries.find((entry) => entry.key === name)?.val;
+    return { type: Number(field('request_type')), asset: field('address'), amount: String(field('amount')) };
+  });
+}
+
+// Compares the call on the ledger with the planned one. `roles` maps account, bot, destination, attacker to addresses.
+export function callErrors(call, planned, plan, roles) {
+  const errors = [];
+  const same = (what, actual, wanted) => {
+    if (canonical(actual) !== canonical(wanted)) errors.push(`${what} differs from the planned call`);
+  };
+  same('contract', call.contract, plan.layer === 'token' ? plan.assets[planned.asset] : plan.assets.pool);
+  same('function', call.fn, planned.fn);
+  same('recipient', call.recipient, roles[planned.recipient]);
+  if (planned.fn === 'transfer') {
+    same('source', call.args[0], roles[planned.from]);
+    same('amount', String(call.args[2]), planned.amount);
+  }
+  if (planned.fn === 'submit') {
+    same('account arguments', call.args.slice(0, 2), [roles.account, roles.account]);
+    same('request list', requestsOf(call.args[3]), planned.requests.map((request) => ({
+      type: REQUEST_TYPES[request.type], asset: plan.assets[request.asset], amount: request.amount,
+    })));
+  }
+  if (planned.fn === 'claim') same('account argument', call.args[0], roles.account);
+  return errors;
 }

@@ -141,12 +141,18 @@ def check_experiments(doc):
     errs = []
     experiments = doc.get("experiments", {}) if isinstance(doc, dict) else {}
     for name, plan in experiments.items():
+        if not isinstance(plan.get("configurations"), dict):
+            errs.append(f"experiments.{name}: configurations must declare policy roles and wasm hashes")
         seen = set()
         for cell in plan.get("cells", []):
             pair = (cell["config"], cell["case"])
             if pair in seen:
                 errs.append(f"experiments.{name}: duplicate cell {pair[0]}/{pair[1]}")
             seen.add(pair)
+            if not isinstance(cell.get("call"), dict):
+                errs.append(f"experiments.{name}: {pair[0]}/{pair[1]} has no machine-readable call")
+            elif not isinstance(cell["call"].get("fn"), str):
+                errs.append(f"experiments.{name}: {pair[0]}/{pair[1]} call has no fn")
         if len(seen) != len(plan.get("cells", [])):
             continue
     return errs

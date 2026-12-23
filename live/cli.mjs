@@ -1,0 +1,62 @@
+#!/usr/bin/env node
+import * as sdk from '@stellar/stellar-sdk';
+import { audit } from './audit.mjs';
+import { NotAnAccount, readAccount } from './chain.mjs';
+
+const USAGE = 'usage: node live/cli.mjs check <C… account> [--key <hex or G…>] [--json] [--rpc <url>]';
+const EXIT = { CLEAN: 0, PROBLEM: 1, INCOMPLETE: 2, NETWORK: 3 };
+// Permission names are chosen by strangers: drop control characters before they reach a terminal.
+const plain = (value) => String(value).replace(/\p{Cc}/gu, '');
+
+class UsageError extends Error {}
+
+function parse([command, account, ...rest]) {
+  const options = { account, key: null, json: false, rpc: 'https://soroban-testnet.stellar.org' };
+  for (let i = 0; i < rest.length; i += 1) {
+    if (rest[i] === '--json') options.json = true;
+    else if (['--key', '--rpc'].includes(rest[i]) && rest[i + 1]) { options[rest[i].slice(2)] = rest[i + 1]; i += 1; } else throw new UsageError(USAGE);
+  }
+  if (command !== 'check' || !sdk.StrKey.isValidContract(account ?? '')) throw new UsageError(USAGE);
+  return { ...options, key: options.key && publicKeyHex(options.key) };
+}
+
+function publicKeyHex(key) {
+  if (/^[0-9a-f]{64}$/i.test(key)) return key.toLowerCase();
+  if (sdk.StrKey.isValidEd25519PublicKey(key)) return sdk.StrKey.decodeEd25519PublicKey(key).toString('hex');
+  throw new UsageError('--key must be 64 hex characters or a G… address');
+}
+
+function permissionLine(item) {
+  const signing = item.alone ? 'this key alone' : `with all ${item.signers} signers`;
+  const parts = [`may ${item.may}${item.on ? ` on ${item.on}` : ''}`, item.limit, signing, item.expired && 'EXPIRED'];
+  return `  permission ${item.id} "${plain(item.name)}": ${parts.filter(Boolean).join(', ')}`;
+}
+
+function print({ findings, unknown, keys, permissions, ledgers }) {
+  const headline = findings.length ? `${findings.length} problem${findings.length === 1 ? '' : 's'} found` : 'No problem found by these checks';
+  console.log(unknown.length ? `${headline}; the check is incomplete` : headline);
+  console.log(`Read ${permissions.read} of ${permissions.total} permissions, ledgers ${ledgers.from}-${ledgers.to}`);
+  for (const { text } of findings) console.log(`\n! ${text}`);
+  for (const text of unknown) console.log(`\n? Not judged: ${plain(text)}`);
+  for (const key of keys) {
+    console.log(`\nkey ${key.key}`);
+    for (const item of key.permissions) console.log(permissionLine(item));
+  }
+  console.log('\nThis lists what these checks cover, not whether the account is secure. See docs/CHECK.md.');
+}
+
+async function main() {
+  const options = parse(process.argv.slice(2));
+  const state = await readAccount(new sdk.rpc.Server(options.rpc, { allowHttp: true }), sdk, options.account);
+  const result = audit(state, { key: options.key });
+  if (options.key && !result.keys.length) result.unknown.push('this key signs none of the permissions that were read');
+  if (options.json) console.log(JSON.stringify(result, (_, value) => (typeof value === 'bigint' ? String(value) : value), 2));
+  else print(result);
+  if (result.unknown.length) return EXIT.INCOMPLETE;
+  return result.findings.length ? EXIT.PROBLEM : EXIT.CLEAN;
+}
+
+try { process.exitCode = await main(); } catch (error) {
+  console.error(plain(error.message));
+  process.exitCode = error instanceof NotAnAccount || error instanceof UsageError ? EXIT.INCOMPLETE : EXIT.NETWORK;
+}

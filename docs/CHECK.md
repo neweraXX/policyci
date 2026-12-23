@@ -26,11 +26,13 @@ It does not look at contract code, amounts, or how the keys are stored. "No prob
 
 ## Exit codes
 
+These are the codes of `scripts/noderun.sh node live/cli.mjs check …`. `make check` succeeds only on 0 and turns every other code into its own 2, so call the script when you need to tell them apart.
+
 | Code | Meaning |
 |---|---|
 | 0 | complete, no problem found |
 | 1 | complete, at least one problem |
-| 2 | incomplete, or not an account it can read. Problems found so far are still printed |
+| 2 | incomplete, not an account it can read, or wrong arguments. Problems found so far are still printed |
 | 3 | the network could not be read |
 
 ## In CI

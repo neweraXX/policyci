@@ -23,7 +23,7 @@ test:
 	$(NODE_RUN) node --test live/test/*.test.mjs
 	$(RUN) $(PYTHON) -m unittest discover -s verify/lint/tests -v
 
-# what each key may do on a testnet smart account; exits 1 when it finds a problem
+# what each key may do on a testnet smart account; fails when it finds a problem
 check:
 	@test -n "$(ACCOUNT)" || { echo "usage: make check ACCOUNT=C... [KEY=...] [JSON=1]"; exit 2; }
 	@NET=1 $(NODE_RUN) node live/cli.mjs check "$(ACCOUNT)" $(if $(KEY),--key "$(KEY)") $(if $(JSON),--json)

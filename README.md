@@ -38,7 +38,7 @@ make verify-online  # re-reads the same 59 transactions from Horizon and Soroban
 make check ACCOUNT=C…            # add KEY=<bot key> to ask about one key
 ```
 
-It reads every permission of an OpenZeppelin smart account on testnet, says what each key may do, and exits 1 when it finds a problem: a key that can call a whole contract, a way around a guard, a guard that pins too little, or a "two signers" permission that one signer can use alone. It signs and sends nothing. [What it checks, and what it cannot](docs/CHECK.md).
+It reads every permission of an OpenZeppelin smart account on testnet, says what each key may do, and fails when it finds a problem: a key that can call a whole contract, a way around a guard, a guard that pins too little, or a "two signers" permission that one signer can use alone. It signs and sends nothing. [What it checks, and what it cannot](docs/CHECK.md).
 
 ## What is in the 59 transactions
 

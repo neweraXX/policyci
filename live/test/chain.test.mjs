@@ -41,15 +41,17 @@ function instance(owner, nextId) {
   }));
 }
 
+const answer = (value) => ({ results: [{ xdr: value.toXDR('base64') }] });
+
 function server({ rules, nextId = 4, count = Object.keys(rules).length, guard = CLAIM }) {
   const counts = [count].flat();
   return {
     getLatestLedger: async () => ({ sequence: 50 }),
-    simulateTransaction: async (transaction) => {
+    _simulateTransaction: async (transaction) => {
       const call = transaction.operations[0].func.invokeContract();
-      if (call.functionName().toString() === 'get_context_rules_count') return { result: { retval: u32(counts.length > 1 ? counts.shift() : counts[0]) } };
+      if (call.functionName().toString() === 'get_context_rules_count') return answer(u32(counts.length > 1 ? counts.shift() : counts[0]));
       const retval = rules[call.args()[0].u32()];
-      return retval ? { result: { retval } } : { error: 'HostError: Error(Contract, #3000)\nEvent log' };
+      return retval ? answer(retval) : { error: 'HostError: Error(Contract, #3000)\nEvent log' };
     },
     getLedgerEntries: async (key) => {
       const data = key.contractData();
@@ -86,6 +88,6 @@ test('a delegated G account is recognised as the same key as its external form',
 });
 
 test('an address that is not an account is refused', async () => {
-  const other = { ...server({ rules }), simulateTransaction: async () => ({ error: 'HostError: Error(WasmVm, MissingValue)' }) };
+  const other = { ...server({ rules }), _simulateTransaction: async () => ({ error: 'HostError: Error(WasmVm, MissingValue)' }) };
   await assert.rejects(readAccount(other, sdk, BLEND_POOL), NotAnAccount);
 });

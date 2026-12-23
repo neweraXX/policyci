@@ -64,15 +64,23 @@ function scopeOf(rule, account) {
   return { kind: 'contract', may: `call every function${rule.contract === BLEND_POOL ? ', withdrawals to anyone included,' : ''}` };
 }
 
-// With a policy on the permission the account leaves signatures to it, and no known policy counts them.
-const signsAlone = (rule) => rule.signers.length === 1 || rule.policies.length > 0;
+// How many signatures a permission takes. With a policy the account leaves that to the policy, and only a threshold counts them.
+function signaturesNeeded(rule) {
+  if (!rule.policies.length) return rule.signers.length;
+  return Math.max(1, ...rule.policies.filter(({ kind }) => kind === 'threshold').map(({ settings }) => Number(settings ?? 1)));
+}
 
-function permission(rule, state) {
+const keyOf = ({ publicKey, address }) => publicKey ?? address;
+
+function permission(rule, state, key) {
+  const needed = signaturesNeeded(rule);
+  const held = rule.signers.filter((signer) => keyOf(signer) === key).length; // one key can be listed through two verifiers
   const frequency = policy(rule, 'frequency_limit')?.settings;
   const scope = scopeOf(rule, state.account);
   return {
     id: rule.id, name: rule.name, contract: rule.contract, on: rule.contract && contractName(rule.contract),
-    may: scope.may, scope, alone: signsAlone(rule), signers: rule.signers.length, hasPolicy: rule.policies.length > 0,
+    may: scope.may, scope, needed, held, alone: held >= needed, signers: rule.signers.length,
+    uncounted: rule.policies.length > 0 && !policy(rule, 'threshold'),
     limit: frequency ? `at most ${frequency.max_calls} calls every ${frequency.window_secs} seconds` : null,
     expired: rule.validUntil !== null && rule.validUntil < state.ledgers.to,
   };
@@ -82,11 +90,10 @@ function permission(rule, state) {
 function groupByKey(state) {
   const keys = new Map();
   for (const rule of state.rules) {
-    for (const { publicKey, address } of rule.signers) {
-      const key = publicKey ?? address;
+    for (const key of rule.signers.map(keyOf)) {
       if (!keys.has(key)) keys.set(key, { key, permissions: [] });
       const { permissions } = keys.get(key);
-      if (!permissions.some(({ id }) => id === rule.id)) permissions.push(permission(rule, state));
+      if (!permissions.some(({ id }) => id === rule.id)) permissions.push(permission(rule, state, key));
     }
   }
   return [...keys.values()];
@@ -115,11 +122,17 @@ function keyFindings(key, chosen) {
         text: `Permission ${item.id} is guarded, but its rule for ${name} does not keep the money in this account.`,
       });
     }
-    if (item.signers > 1 && item.hasPolicy && item.scope.kind !== 'unknown') {
+    if (item.signers > 1 && item.uncounted && item.scope.kind !== 'unknown') {
       findings.push({
         id: 'one-signer-is-enough', permissions: [item.id],
         text: `Permission ${item.id} lists ${item.signers} signers, but any one of them can use it alone: `
           + 'once a permission has a policy, the account no longer asks for every signature, and none of these policies count them.',
+      });
+    }
+    if (item.needed > 1 && item.alone) {
+      findings.push({
+        id: 'one-signer-is-enough', permissions: [item.id],
+        text: `Permission ${item.id} asks for ${item.needed} signatures, but this one key is listed ${item.held} times and can give them all.`,
       });
     }
   }
@@ -156,7 +169,7 @@ export function audit(state, { key = null } = {}) {
   return {
     account: state.account, ledgers: state.ledgers, permissions: { read: state.rules.length, total: state.count },
     keys: keys.map(({ key: publicKey, permissions }) => ({
-      key: publicKey, permissions: permissions.map(({ scope, hasPolicy, ...item }) => ({ ...item, reach: scope.kind })),
+      key: publicKey, permissions: permissions.map(({ scope, uncounted, ...item }) => ({ ...item, reach: scope.kind })),
     })),
     findings, unknown: unknowns(keys, state),
   };

@@ -91,6 +91,26 @@ test('two signers are both needed only while the permission has no policy', () =
   assert.deepEqual(found([rule(1, [guard(claim)], both)], { key: BOT.publicKey }), [['one-signer-is-enough', 1]]);
 });
 
+test('a threshold policy says how many signers are needed', () => {
+  const threshold = (settings) => ({ contract: 'C-THRESHOLD', kind: 'threshold', settings });
+  const three = { signers: [BOT, OWNER, { ...OWNER, publicKey: 'c0' }] };
+  const permission = (settings, more = []) => check([rule(1, [threshold(settings), ...more], three)]).keys[0].permissions[0];
+  assert.deepEqual([permission(2).needed, permission(2).alone], [2, false]);
+  assert.deepEqual(found([rule(1, [threshold(2)], three)]), []);
+  assert.deepEqual(found([rule(1, [threshold(2), rate], three)]), [], 'a rate limit next to it takes nothing away');
+  assert.deepEqual(found([rule(1, [threshold(1)], three)]), [['any-function', 1]], 'one of three was chosen, not a surprise');
+  assert.deepEqual(found([rule(1, [threshold(1), guard(claim)], three)]), []);
+});
+
+test('one key listed twice counts as one person', () => {
+  const twice = [BOT, { ...BOT, verifier: 'C-OTHER-VERIFIER' }];
+  const threshold = { contract: 'C-THRESHOLD', kind: 'threshold', settings: 2 };
+  assert.deepEqual(found([rule(1, [threshold], { signers: twice })]), [['any-function', 1], ['one-signer-is-enough', 1]]);
+  assert.deepEqual(found([rule(1, [], { signers: twice })]), [['any-function', 1], ['one-signer-is-enough', 1]]);
+  assert.deepEqual(found([rule(1, [threshold], { context: 'Default', contract: null, signers: twice })]), [['one-signer-is-enough', 1]]);
+  assert.deepEqual(found([rule(1, [{ ...threshold, settings: 3 }], { signers: [...twice, OWNER] })]), [], 'the owner is still needed');
+});
+
 test('an expired permission is listed but not reported', () => {
   const result = check([rule(1, [rate], { validUntil: 100 })]);
   assert.deepEqual(result.findings, []);

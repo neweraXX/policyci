@@ -10,6 +10,7 @@ const NO_SUCH_RULE = 3000;
 // Storage key under which each policy keeps the settings of one (account, permission) pair.
 const SETTINGS_KEY = {
   call_guard: 'Functions', recipient_guard: 'Recipients', spending_limit: 'AccountContext', frequency_limit: 'AccountContext',
+  threshold: 'AccountContext',
 };
 
 export class NotAnAccount extends Error {}
@@ -45,12 +46,13 @@ function reader(server, sdk) {
     const operation = sdk.Operation.invokeContractFunction({ contract, function: name, args });
     const transaction = new sdk.TransactionBuilder(new sdk.Account(source, '0'), { fee: '100', networkPassphrase: sdk.Networks.TESTNET })
       .addOperation(operation).setTimeout(60).build();
-    const { result, error } = await withRetry(() => server.simulateTransaction(transaction));
+    // The raw answer: this SDK cannot parse the usual one when an entry has to be restored from the archive first.
+    const { results, error } = await withRetry(() => server._simulateTransaction(transaction));
     if (error) {
       const code = /Error\(Contract, #(\d+)\)/.exec(error)?.[1];
       throw code ? new ContractError(Number(code)) : new Error(error.split('\n')[0]);
     }
-    return scValToNative(result.retval);
+    return scValToNative(xdr.ScVal.fromXDR(results[0].xdr, 'base64'));
   }
 
   async function entry(contract, key) {

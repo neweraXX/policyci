@@ -9,9 +9,21 @@
 | `any-function` | The key can use a permission that names a contract, and nothing limits which functions. A rate limit does not count: it limits how often, not what. With `KEY`, a permission for everything, or for the account itself, is reported here too. |
 | `way-around` | The key has a guarded permission and also a looser one that covers the same contract. The caller chooses which one to use. |
 | `weak-guard` | `call_guard` on the Blend pool does not pin `claim` or `submit` tightly enough to keep the money in the account. |
-| `one-signer-is-enough` | The permission lists several signers and has a policy. OpenZeppelin accounts ask for every signature only when a permission has no policy; with one, the policies decide, and none of the known policies counts signers. |
+| `one-signer-is-enough` | The permission lists several signers and has a policy. OpenZeppelin accounts ask for every signature only when a permission has no policy; with one, the policies decide, and of the known policies only OpenZeppelin's threshold policy counts signers. With that policy, the output says how many are needed. Also reported when one key is listed several times and can give all the signatures itself. |
 
 Without `KEY`, a key that may do anything is listed but not reported, because it may be the owner's.
+
+## Which accounts it knows
+
+It recognises code by WASM hash, and only builds that can be rebuilt from public source:
+
+- the accounts and policies of this repo's experiments;
+- the account, verifier, threshold and spending-limit builds that [stellar/smart-account-kit](https://github.com/stellar/smart-account-kit) deploys, from three OpenZeppelin revisions;
+- two more builds of OpenZeppelin's v0.8.0 account that are common on testnet.
+
+[`scripts/rebuild-known.sh`](../scripts/rebuild-known.sh) rebuilds the last two groups from [`known-builds.txt`](../scripts/known-builds.txt), byte for byte. A matching hash does not prove that these checks understand the code, so [`scripts/known-behaviour.mjs`](../scripts/known-behaviour.mjs) creates an account from each of the five account builds on testnet, gives it seven two-signer permissions, and compares the check's answer and its reported problems with what the network accepts. All 35 agreed on 23 December 2026. The test signs with Ed25519 keys and uses the v0.8.0 threshold and spending-limit policies; passkey verifiers and the older policy builds are matched by hash only.
+
+On 23 December 2026 we checked 137 testnet accounts, taken in random order from the 7,922 that had added a permission in the previous week. 87 got a complete answer; the version before these builds were added completed none of 151. Most of the 87 are simple: 80 have no policy at all. The other 50 use code or a delegated signer these checks cannot judge, and the output says which.
 
 ## What it cannot judge
 

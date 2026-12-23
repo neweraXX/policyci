@@ -42,7 +42,7 @@ make check ACCOUNT=C…            # add KEY=<bot key> to ask about one key
 
 Try it on the accounts above: `CBVRYF323PPZJDI32E5BMWHPEWJN3WSV5DIL7SBJO7IV2VRNKM6S4OY4` (rate limit only, 1 problem), `CCJZLX5G2VJXPREITPYT3BB5SZQX6QSWCADNL3MIUTWLFHWPAL6CWWDE` (guarded, none) and `CBW4LKYW3GVMUTQLRWV6SJGN74QIYBCYP5NTQYVTSGHIV4VO6KAJLMGB` (two signers, 2 problems). Their bot key is public on purpose, so anyone can use it; it can move their balances but not change their permissions.
 
-It reads every permission of an OpenZeppelin smart account on testnet, says what each key may do, and fails when it finds a problem: a key that can call a whole contract, a way around a guard, a guard that pins too little, or a "two signers" permission that one signer can use alone. It signs and sends nothing. [What it checks, and what it cannot](docs/CHECK.md).
+It reads every permission of an OpenZeppelin smart account on testnet, says what each key may do, and fails when it finds a problem: a key that can call a whole contract, a way around a guard, a guard that pins too little, or a "two signers" permission that one signer can use alone. It signs and sends nothing. It recognises the account builds that Stellar's own [smart-account-kit](https://github.com/stellar/smart-account-kit) deploys, each rebuilt here from source byte for byte. [What it checks, and what it cannot](docs/CHECK.md).
 
 ## What is in the 71 transactions
 

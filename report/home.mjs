@@ -89,7 +89,7 @@ ${ACCOUNTS.map((account) => scene(account, data)).join('\n')}
 </section>
 
 <section class="trap"><div><h2>Two signers can turn into one</h2>
-<p>A permission that lists the owner and the bot needs both signatures, until you add a rate limit. Then only the rate limit decides, and it does not check who signed.</p></div>
+<p>A permission that lists the owner and the bot needs both signatures, until you add a rate limit. Then only the rate limit decides, and it does not check who signed. OpenZeppelin <a href="https://github.com/OpenZeppelin/stellar-contracts/blob/v0.8.0/packages/accounts/README.md">documents this</a>; the check above finds it.</p></div>
 ${signers(cells.get('joint/T3'), 'Two signers, no policy', 'Refused', false)}
 ${signers(cells.get('joint-rate/T3'), 'Two signers and a rate limit', 'The bot took 1 XLM', true)}
 </section>

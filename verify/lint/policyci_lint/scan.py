@@ -22,7 +22,7 @@ RULES = [
     ("assigned-secret", re.compile(r"""(?i)\b(?:api[_-]?key|secret|token|passw(?:or)?d)\b\s*[:=]\s*['"][^'"\s]{12,}['"]""")),
 ]
 SUSPECT_FILES = re.compile(r"(^|/)(\.env(\..*)?|state\.json|[^/]*\.key|id_rsa|id_ed25519)$")
-SKIP_DIRS = {".git", "node_modules", "target", "__pycache__"}
+SKIP_DIRS = {".git", ".drun", "node_modules", "target", "__pycache__"}
 
 
 def scan_text(label, text):
@@ -70,7 +70,10 @@ def scan_history(root):
     """Scan every added line and commit message in all refs."""
     r = _git(root, "log", "--all", "-p", "--no-color", "--format=commit %H%n%an <%ae>%n%cn <%ce>%n%B")
     if r.returncode != 0:
-        return [] if "does not have any commits" in r.stderr or "bad default revision" in r.stderr else [f"git log failed: {r.stderr.strip()}"]
+        no_history = ("does not have any commits", "bad default revision", "not a git repository")
+        return [] if any(text in r.stderr for text in no_history) else [
+            f"git log failed: {r.stderr.strip()}"
+        ]
     out, commit, n = [], "?", 0
     for line in r.stdout.splitlines():
         if line.startswith("commit ") and re.fullmatch(r"commit [0-9a-f]{40}", line):

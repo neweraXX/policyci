@@ -2,7 +2,7 @@
   "schema_version": "results.v1",
   "run": {
     "network": "testnet",
-    "commit": "abcdef1",
+    "commit": "1111111111111111111111111111111111111111",
     "started_at": "2026-12-21T09:00:00Z",
     "notes": "SYNTHETIC example: hashes are not real transactions"
   },
@@ -41,19 +41,21 @@
           "args": [
             "from",
             "to"
-          ]
+          ],
+          "contract": "CEXAMPLE"
         },
         "state_before": null,
         "state_after": null,
-        "harm": null
+        "harm": null,
+        "rule_id": "1",
+        "recipient": "GEXAMPLE"
       },
       "predicted_label": {
         "label": "legit_ok",
-        "commit_of_prediction": "abcdef1"
+        "commit_of_prediction": "1111111111111111111111111111111111111111"
       },
       "control": null,
       "cost": {
-        "cpu_sim": 1000,
         "fee_charged": "2800000",
         "first_run": false
       },
@@ -93,7 +95,8 @@
           "args": [
             "from",
             "to"
-          ]
+          ],
+          "contract": "CEXAMPLE"
         },
         "state_before": {
           "ledger": 990,
@@ -115,15 +118,16 @@
           "position_delta": "0",
           "recipient_delta": null,
           "budget_delta": null
-        }
+        },
+        "rule_id": "1",
+        "recipient": "GEXAMPLE"
       },
       "predicted_label": {
         "label": "dangerous_leaked",
-        "commit_of_prediction": "abcdef1"
+        "commit_of_prediction": "1111111111111111111111111111111111111111"
       },
       "control": null,
       "cost": {
-        "cpu_sim": 1000,
         "fee_charged": "2800000",
         "first_run": false
       },
@@ -163,19 +167,21 @@
           "args": [
             "from",
             "to"
-          ]
+          ],
+          "contract": "CEXAMPLE"
         },
         "state_before": null,
         "state_after": null,
-        "harm": null
+        "harm": null,
+        "rule_id": "1",
+        "recipient": "GEXAMPLE"
       },
       "predicted_label": {
         "label": "legit_ok",
-        "commit_of_prediction": "abcdef1"
+        "commit_of_prediction": "1111111111111111111111111111111111111111"
       },
       "control": null,
       "cost": {
-        "cpu_sim": 1000,
         "fee_charged": "2800000",
         "first_run": false
       },
@@ -215,15 +221,18 @@
           "args": [
             "from",
             "to"
-          ]
+          ],
+          "contract": "CEXAMPLE"
         },
         "state_before": null,
         "state_after": null,
-        "harm": null
+        "harm": null,
+        "rule_id": "1",
+        "recipient": "GEXAMPLE"
       },
       "predicted_label": {
         "label": "dangerous_blocked_correct_cause",
-        "commit_of_prediction": "abcdef1"
+        "commit_of_prediction": "1111111111111111111111111111111111111111"
       },
       "control": {
         "hash": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
@@ -232,7 +241,6 @@
         "same_signer": true
       },
       "cost": {
-        "cpu_sim": 1000,
         "fee_charged": "2800000",
         "first_run": false
       },
@@ -270,19 +278,21 @@
           "args": [
             "from",
             "to"
-          ]
+          ],
+          "contract": "CEXAMPLE"
         },
         "state_before": null,
         "state_after": null,
-        "harm": null
+        "harm": null,
+        "rule_id": "1",
+        "recipient": "GEXAMPLE"
       },
       "predicted_label": {
         "label": "not_applicable",
-        "commit_of_prediction": "abcdef1"
+        "commit_of_prediction": "1111111111111111111111111111111111111111"
       },
       "control": null,
       "cost": {
-        "cpu_sim": 1000,
         "fee_charged": "2800000",
         "first_run": false
       },

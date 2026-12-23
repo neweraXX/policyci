@@ -16,22 +16,7 @@
         "commit": { "$ref": "urn:policyci:schema:common.v1#/$defs/commit" },
         "started_at": { "$ref": "urn:policyci:schema:common.v1#/$defs/timestamp" },
         "notes": { "type": "string" },
-        "cost_summary": {
-          "type": "array",
-          "items": {
-            "type": "object", "additionalProperties": false,
-            "required": ["case", "group", "metric", "n", "include_first_run", "p0", "comparison", "delta_pct"],
-            "properties": {
-              "case": { "enum": ["K1", "K4"] }, "group": { "const": "c" },
-              "metric": { "enum": ["cpu_sim", "fee_charged"] }, "n": { "const": 3 },
-              "include_first_run": { "type": "boolean" },
-              "p0": { "type": ["integer", "string", "null"] },
-              "comparison": { "enum": ["P1", "P2"] },
-              "delta_pct": { "type": ["number", "null"] },
-              "value": { "type": ["integer", "string", "null"] }
-            }
-          }
-        }
+        "cost_summary": { "type": "array", "description": "Ignored compatibility field; recompute with costSummary(cells)." }
       }
     },
     "setup": {
@@ -197,7 +182,7 @@
         "evaluation": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["label", "intent", "call", "state_before", "state_after", "harm"],
+          "required": ["label", "intent", "call", "rule_id", "recipient", "state_before", "state_after", "harm"],
           "properties": {
             "label": { "$ref": "#/$defs/label" },
             "intent": {
@@ -217,7 +202,7 @@
             "call": {
               "type": "object",
               "additionalProperties": false,
-              "required": ["fn", "args"],
+              "required": ["contract", "fn", "args"],
               "properties": {
                 "contract": { "type": "string", "minLength": 1 },
                 "fn": { "type": "string", "minLength": 1 },
@@ -274,11 +259,11 @@
         "cost": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["cpu_sim", "fee_charged", "first_run"],
+          "required": ["fee_charged", "first_run"],
           "properties": {
-            "cpu_sim": { "type": ["integer", "null"], "minimum": 0 },
             "fee_charged": { "oneOf": [{ "$ref": "urn:policyci:schema:common.v1#/$defs/intstr" }, { "type": "null" }] },
-            "first_run": { "type": "boolean", "description": "true when the run created state (deploy/first auth); keep out of steady-state cost" }
+            "first_run": { "type": "boolean", "description": "true when the run created state (deploy/first auth); informational, costSummary() orders by ledger" },
+            "cpu_sim": { "type": ["integer", "null"], "description": "Older runs only. Not read: CPU comes from core_metrics in the transaction's own events." }
           }
         },
         "provenance": { "enum": ["direct", "stored_snapshot_only", "unreadable"] },

@@ -31,11 +31,11 @@ async function tampered(mutate) {
 
 test('every evidence cell is shown once, with its transaction link and error code', async () => {
   const { html, cells } = await build();
-  assert.equal(cells, 51);
-  assert.equal((html.match(/data-cell="/g) || []).length, cells - 12, 'the 12 cost repeats are summarised, not tabled');
+  assert.equal(cells, 59);
+  assert.equal((html.match(/data-cell="/g) || []).length, cells - 20, '16 cost repeats and 4 controls are not tabled');
   assert.equal((html.match(/Not run/g) || []).length, 1, 'only K7 under P2');
   for (const file of FILES) {
-    for (const cell of (await load(file)).cells.filter((c) => !/-c\d$/.test(c.case_id))) {
+    for (const cell of (await load(file)).cells.filter((c) => !/-[abc]\d?$/.test(c.case_id))) {
       const id = `${cell.config_id}/${cell.case_id}`;
       const shown = html.match(new RegExp(`data-cell="${id}"[\\s\\S]*?</td>`))[0];
       assert.ok(shown.includes(`testnet/tx/${cell.execution.hash}"`), `${id} link`);

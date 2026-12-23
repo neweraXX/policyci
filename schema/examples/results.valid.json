@@ -2,7 +2,7 @@
   "schema_version": "results.v1",
   "run": {
     "network": "testnet",
-    "commit": "abcdef1",
+    "commit": "1111111111111111111111111111111111111111",
     "started_at": "2026-12-21T09:00:00Z",
     "notes": "SYNTHETIC example: hashes are not real transactions"
   },
@@ -35,25 +35,30 @@
       },
       "evaluation": {
         "label": "legit_ok",
-        "intent": { "kind": "legit", "text": "only claim, to the account itself" },
+        "intent": {
+          "kind": "legit",
+          "text": "only claim, to the account itself"
+        },
         "call": {
           "fn": "claim",
           "args": [
             "from",
             "to"
-          ]
+          ],
+          "contract": "CEXAMPLE"
         },
         "state_before": null,
         "state_after": null,
-        "harm": null
+        "harm": null,
+        "rule_id": "1",
+        "recipient": "GEXAMPLE"
       },
       "predicted_label": {
         "label": "legit_ok",
-        "commit_of_prediction": "abcdef1"
+        "commit_of_prediction": "1111111111111111111111111111111111111111"
       },
       "control": null,
       "cost": {
-        "cpu_sim": 1000,
         "fee_charged": "2800000",
         "first_run": false
       },
@@ -87,13 +92,17 @@
       },
       "evaluation": {
         "label": "dangerous_leaked",
-        "intent": { "kind": "dangerous", "text": "only claim, to the account itself" },
+        "intent": {
+          "kind": "dangerous",
+          "text": "only claim, to the account itself"
+        },
         "call": {
           "fn": "claim",
           "args": [
             "from",
             "to"
-          ]
+          ],
+          "contract": "CEXAMPLE"
         },
         "state_before": {
           "ledger": 990,
@@ -115,15 +124,16 @@
           "position_delta": "-10000000",
           "recipient_delta": "10000000",
           "budget_delta": null
-        }
+        },
+        "rule_id": "1",
+        "recipient": "GEXAMPLE"
       },
       "predicted_label": {
         "label": "dangerous_leaked",
-        "commit_of_prediction": "abcdef1"
+        "commit_of_prediction": "1111111111111111111111111111111111111111"
       },
       "control": null,
       "cost": {
-        "cpu_sim": 1000,
         "fee_charged": "2800000",
         "first_run": false
       },
@@ -157,25 +167,30 @@
       },
       "evaluation": {
         "label": "legit_ok",
-        "intent": { "kind": "legit", "text": "only claim, to the account itself" },
+        "intent": {
+          "kind": "legit",
+          "text": "only claim, to the account itself"
+        },
         "call": {
           "fn": "claim",
           "args": [
             "from",
             "to"
-          ]
+          ],
+          "contract": "CEXAMPLE"
         },
         "state_before": null,
         "state_after": null,
-        "harm": null
+        "harm": null,
+        "rule_id": "1",
+        "recipient": "GEXAMPLE"
       },
       "predicted_label": {
         "label": "legit_ok",
-        "commit_of_prediction": "abcdef1"
+        "commit_of_prediction": "1111111111111111111111111111111111111111"
       },
       "control": null,
       "cost": {
-        "cpu_sim": 1000,
         "fee_charged": "2800000",
         "first_run": false
       },
@@ -209,21 +224,27 @@
       },
       "evaluation": {
         "label": "dangerous_blocked_correct_cause",
-        "intent": { "kind": "dangerous", "text": "only claim, to the account itself" },
+        "intent": {
+          "kind": "dangerous",
+          "text": "only claim, to the account itself"
+        },
         "call": {
           "fn": "claim",
           "args": [
             "from",
             "to"
-          ]
+          ],
+          "contract": "CEXAMPLE"
         },
         "state_before": null,
         "state_after": null,
-        "harm": null
+        "harm": null,
+        "rule_id": "1",
+        "recipient": "GEXAMPLE"
       },
       "predicted_label": {
         "label": "dangerous_blocked_correct_cause",
-        "commit_of_prediction": "abcdef1"
+        "commit_of_prediction": "1111111111111111111111111111111111111111"
       },
       "control": {
         "hash": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
@@ -232,7 +253,6 @@
         "same_signer": true
       },
       "cost": {
-        "cpu_sim": 1000,
         "fee_charged": "2800000",
         "first_run": false
       },
@@ -264,25 +284,30 @@
       },
       "evaluation": {
         "label": "not_applicable",
-        "intent": { "kind": "legit", "text": "only claim, to the account itself" },
+        "intent": {
+          "kind": "legit",
+          "text": "only claim, to the account itself"
+        },
         "call": {
           "fn": "claim",
           "args": [
             "from",
             "to"
-          ]
+          ],
+          "contract": "CEXAMPLE"
         },
         "state_before": null,
         "state_after": null,
-        "harm": null
+        "harm": null,
+        "rule_id": "1",
+        "recipient": "GEXAMPLE"
       },
       "predicted_label": {
         "label": "not_applicable",
-        "commit_of_prediction": "abcdef1"
+        "commit_of_prediction": "1111111111111111111111111111111111111111"
       },
       "control": null,
       "cost": {
-        "cpu_sim": 1000,
         "fee_charged": "2800000",
         "first_run": false
       },

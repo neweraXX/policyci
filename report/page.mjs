@@ -1,5 +1,6 @@
 // Page content. Every number, hash, label and error code comes from the evidence documents.
 import { decodeDiagnosticEvent } from '../verify/lib/core.mjs';
+import { guardOverhead } from '../verify/lib/cost.mjs';
 
 const REPO = 'https://github.com/neweraXX/policyci';
 const ISSUE = 'https://github.com/OpenZeppelin/stellar-contracts/issues/1016';
@@ -198,7 +199,8 @@ export function renderPage({ blend: { doc: blend, name: blendFile }, payments: {
   const kept = balanceChange(block, 'xlm.delegate');
   const all = [...blend.cells, ...token.cells, ...extra.cells];
   const ledgers = all.map((cell) => cell.execution.ledger);
-  const cpu = extra.run.cost_summary.filter((row) => row.metric === 'cpu_sim').map((row) => Math.round(row.delta_pct)).sort((a, b) => a - b);
+  const cost = guardOverhead(extra.cells);
+  const percents = cost.map((row) => row.percent).sort((a, b) => a - b);
   const commits = [...new Set(all.map((cell) => cell.predicted_label.commit_of_prediction))];
   const amount = xlm(leaked).slice(1);
 
@@ -237,7 +239,7 @@ ${matrix(BLEND, blend, 'Collateral is what the account deposited in the pool. A 
 <h2>Harder calls, and a way around the guard</h2>
 <p>Blend accepts several requests in one call. The guard checks each of them, so an allowed withdrawal cannot carry a borrow with it.</p>
 ${matrix(HARDER, extra, 'The last row is the real limit: a guard protects one permission, not the bot’s key.')}
-<p>Remove every unguarded permission the bot’s key still holds. The guard added ${cpu[0]} to ${cpu.at(-1)}% simulated CPU per call in our runs (median of 3).</p>
+<p>Remove every unguarded permission the bot’s key still holds. In these transactions the guard used ${percents[0]} to ${percents.at(-1)}% more CPU per call (median of ${cost[0].n}).</p>
 </section>
 
 <section id="token">
@@ -263,7 +265,7 @@ make verify-online  # re-reads them from Horizon and Soroban RPC</code></pre>
 <li>It does not check amounts, or the token inside a request.</li>
 <li>A smart account can hold several permissions, and the caller picks one. If the bot’s key also has an unguarded permission, as on our test account, the guard can be bypassed.</li>
 <li>We recorded no balance of the reward token for the bot, because its wallet was not set up to hold it. “Claim rewards to the bot” therefore shows no measured theft, and that call also paid 0.</li>
-<li>Policywright described the collateral case and proposed a call guard first, in <a href="${ISSUE}">OpenZeppelin/stellar-contracts#1016</a>. This project adds a working guard that also reads the requests inside a Blend call, a side-by-side measurement, and a verifier anyone can rerun.</li>
+<li>The rate-limit policy is <a href="https://github.com/NectarLabsio/policywright">Policywright</a>’s code, unchanged. Policywright also described the collateral case and proposed a call guard first, in <a href="${ISSUE}">OpenZeppelin/stellar-contracts#1016</a>. This project adds a working guard that also reads the requests inside a Blend call, a side-by-side measurement, and a verifier anyone can rerun.</li>
 </ul>
 </section>
 </main>

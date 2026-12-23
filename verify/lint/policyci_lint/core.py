@@ -14,6 +14,7 @@ SCHEMA_FILES = {
     "results": "results.v1.json",
     "corpus": "corpus.v1.json",
     "config": "config.v1.json",
+    "experiments": "experiments.v1.json",
 }
 
 

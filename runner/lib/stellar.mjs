@@ -5,7 +5,6 @@ import {
   Account, Address, Asset, Keypair, Networks, Operation, StrKey, TransactionBuilder,
   hash, nativeToScVal, scValToNative, rpc, xdr,
 } from '@stellar/stellar-sdk';
-import { decodeDiagnosticEvent, numericEventsCode } from '../../verify/lib/core.mjs';
 import { journalBeforeBroadcast, journalState, resolveAfterSubmit, retryBeforeSubmit, JOURNAL_STATES } from './journal.mjs';
 import { deploymentPlan, loadConfig } from './config.mjs';
 

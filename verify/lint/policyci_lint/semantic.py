@@ -85,7 +85,10 @@ def check_results(doc, corpus_ids=None, config_ids=None):
             per[key]["legit_ok"] = True
     for (cfg, layer), st in sorted(per.items(), key=str):
         if st["block"] and not st["legit_ok"]:
-            errs.append(f"I6: config {cfg} ({layer}) has a correct-cause block but no legit_ok cell: 'block everything' must not count as green")
+            errs.append(
+                f"I6: config {cfg} ({layer}) has a correct-cause block but no "
+                "legit_ok cell: 'block everything' must not count as green"
+            )
     return errs
 
 
@@ -131,6 +134,21 @@ def check_configs(cfgs):
                     errs.append(f"{path}: blend pool must be {BLEND_POOL}")
                 if r["context"].get("contract") != c.get("pool"):
                     errs.append(f"{path}: blend rule {r['id']} must point to declared pool {c.get('pool')!r}")
+    return errs
+
+
+def check_experiments(doc):
+    errs = []
+    experiments = doc.get("experiments", {}) if isinstance(doc, dict) else {}
+    for name, plan in experiments.items():
+        seen = set()
+        for cell in plan.get("cells", []):
+            pair = (cell["config"], cell["case"])
+            if pair in seen:
+                errs.append(f"experiments.{name}: duplicate cell {pair[0]}/{pair[1]}")
+            seen.add(pair)
+        if len(seen) != len(plan.get("cells", [])):
+            continue
     return errs
 
 

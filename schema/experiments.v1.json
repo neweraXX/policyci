@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:policyci:schema:experiments.v1",
+  "title": "policyci experiment plans",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "experiments"],
+  "properties": {
+    "version": { "const": 1 },
+    "experiments": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": { "$ref": "#/$defs/experiment" }
+    }
+  },
+  "$defs": {
+    "intent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "text"],
+      "properties": {
+        "kind": { "enum": ["legit", "legit_no_measured_harm", "dangerous", "out_of_intent", "probe908", "footprint_probe", "rule_bypass_probe"] },
+        "text": { "type": "string", "minLength": 1 }
+      }
+    },
+    "cell": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["config", "case", "intent", "expected", "base_case", "repeat"],
+      "properties": {
+        "config": { "type": "string", "minLength": 1 },
+        "case": { "type": "string", "minLength": 1 },
+        "intent": { "$ref": "#/$defs/intent" },
+        "expected": {
+          "type": "object", "additionalProperties": false,
+          "required": ["label", "error_code"],
+          "properties": {
+            "label": { "type": "string", "minLength": 1 },
+            "error_code": { "type": ["integer", "string", "null"] }
+          }
+        },
+        "base_case": { "type": "string", "minLength": 1 },
+        "repeat": { "type": "integer", "minimum": 1 },
+        "rule": { "enum": ["a", "b", "c"] }
+      }
+    },
+    "experiment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["file", "layer", "cells"],
+      "properties": {
+        "file": { "type": "string", "pattern": "^evidence/published/[^/]+\\.json$" },
+        "layer": { "enum": ["token", "protocol"] },
+        "cells": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/cell" } }
+      }
+    }
+  }
+}

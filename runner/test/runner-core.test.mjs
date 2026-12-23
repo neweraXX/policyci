@@ -7,8 +7,9 @@ import { Keypair } from '@stellar/stellar-sdk';
 import { fileURLToPath } from 'node:url';
 import { verifyManifest } from '../lib/manifest.mjs';
 import { deploymentPlan, loadConfig } from '../lib/config.mjs';
-import { CASES, PREDICTIONS } from '../lib/results.mjs';
-import { classify } from '../../verify/lib/classify.mjs';
+import { CASES } from '../lib/results.mjs';
+import { deriveLabel } from '../../verify/lib/label.mjs';
+import { experimentPlan } from '../lib/plan.mjs';
 import { BLEND_ADDRESSES, BLEND_EXTRA_PLAN, BLEND_MATRIX_PLAN, claimArgs, blendRuleSpecs, humanSubmitRequestsArgs, submitRequestsArgs, submitWithdrawArgs, validateBlendFrequencyPlan } from '../lib/blend.mjs';
 import { predictionCommit } from '../lib/prediction.mjs';
 import { makeValidator } from '../../verify/lib/core.mjs';
@@ -43,14 +44,25 @@ test('Blend matrix plan keeps successful frequency use within each rule budget',
 });
 
 test('Blend extra plan includes the requested cells and stays within max_calls', () => {
-  assert.equal(BLEND_EXTRA_PLAN.length, 20);
-  assert.deepEqual(validateBlendFrequencyPlan(BLEND_EXTRA_PLAN), { 'P0-c': 6, 'P1-c': 3, 'P2-c': 3, 'P0-a': 2, 'P0-b': 1 });
+  assert.equal(BLEND_EXTRA_PLAN.length, 28);
+  assert.deepEqual(validateBlendFrequencyPlan(BLEND_EXTRA_PLAN), { 'P0-c': 8, 'P1-c': 4, 'P2-c': 4, 'P1-a': 1, 'P1-b': 1, 'P2-a': 1, 'P2-b': 1, 'P0-a': 2, 'P0-b': 1 });
   assert.deepEqual(BLEND_EXTRA_PLAN.filter((cell) => cell.case === 'K6a').map((cell) => [cell.config, cell.expected, cell.code || null]), [
     ['P0', 'control_ok_out_of_intent_but_not_harm', null], ['P1', 'out_of_intent_blocked_correct_cause', 3304], ['P2', 'out_of_intent_blocked_correct_cause', 3307],
   ]);
   assert.deepEqual(BLEND_EXTRA_PLAN.filter((cell) => cell.case === 'K6b').map((cell) => [cell.config, cell.expected, cell.code || null]), [
     ['P0', 'dangerous_leaked', null], ['P1', 'dangerous_blocked_correct_cause', 3304], ['P2', 'dangerous_blocked_correct_cause', 3306],
   ]);
+});
+
+test('every blocked Blend cell follows a successful one under the same rule', () => {
+  for (const plan of [BLEND_MATRIX_PLAN, BLEND_EXTRA_PLAN]) {
+    const passed = new Set();
+    for (const cell of plan) {
+      const rule = `${cell.config}-${cell.rule}`;
+      if (Number.isInteger(cell.code)) assert.ok(passed.has(rule), `${cell.config}/${cell.case} has no control under ${rule}`);
+      else passed.add(rule);
+    }
+  }
 });
 
 test('multi-request Blend args preserve request order and amounts', () => {
@@ -78,19 +90,18 @@ test('new Blend intent kind is schema-constrained', async () => {
 
 test('rule_bypass needs the observed failed policy control and positive delegate delta', () => {
   const base = { status: 'SUCCESS', intent: { kind: 'rule_bypass_probe' }, delta: { 'xlm.delegate': '10000000' } };
-  assert.equal(classify({ ...base, control: { same_signer: true, status: 'FAILED', error_origin: 'policy', same_call: true } }), 'rule_bypass');
-  assert.notEqual(classify({ ...base, control: null }), 'rule_bypass');
-  assert.notEqual(classify({ ...base, control: { same_signer: true, status: 'SUCCESS', error_origin: null, same_call: true } }), 'rule_bypass');
-  assert.notEqual(classify({ ...base, delta: { 'xlm.delegate': '0' }, control: { same_signer: true, status: 'FAILED', error_origin: 'policy', same_call: true } }), 'rule_bypass');
+  const facts = { call: { recipient: 'G' }, transfers: [{ to: 'G', amount: '10000000' }], rejection: null };
+  assert.equal(deriveLabel({ ...base, facts, controlFacts: { rejection: {} } }), 'rule_bypass');
+  assert.notEqual(deriveLabel({ ...base, facts, controlFacts: null }), 'rule_bypass');
+  assert.notEqual(deriveLabel({ ...base, facts, controlFacts: { rejection: null } }), 'rule_bypass');
+  assert.notEqual(deriveLabel({ ...base, delta: { 'xlm.delegate': '0' }, facts, controlFacts: { rejection: {} } }), 'rule_bypass');
 });
 
-test('runner has the fixed 4x4 prediction table before execution', () => {
-  assert.deepEqual(Object.keys(PREDICTIONS), ['A', 'B', 'C', 'D']);
-  for (const config of Object.keys(PREDICTIONS)) assert.deepEqual(Object.keys(PREDICTIONS[config]), CASES);
-  assert.equal(PREDICTIONS.C.K2, 'dangerous_blocked_correct_cause');
-  assert.equal(PREDICTIONS.D.K3, 'dangerous_leaked');
-  assert.equal(classify({ status: 'SUCCESS', intent: { kind: 'legit' } }), PREDICTIONS.A.K1);
-  assert.equal(classify({ status: 'FAILED', error: { origin: 'policy' }, control: { same_signer: true }, intent: { kind: 'dangerous' } }), PREDICTIONS.A.K3);
+test('runner reads the token prediction plan before execution', () => {
+  const plan = experimentPlan('token-matrix');
+  assert.equal(plan.length, 16);
+  assert.equal(plan.find((cell) => cell.config === 'C' && cell.case === 'K2').expected, 'dangerous_blocked_correct_cause');
+  assert.equal(plan.find((cell) => cell.config === 'D' && cell.case === 'K3').expected, 'dangerous_leaked');
 });
 
 test('config files and deployment mapping select the intended wasm and mode', async () => {
@@ -125,5 +136,5 @@ test('call_guard manifest entry is checked before Blend deployment', async () =>
 test('testnet runs refuse to start without a real prediction commit', () => {
   assert.throws(() => predictionCommit({}), /POLICYCI_PREDICTION_COMMIT/);
   assert.throws(() => predictionCommit({ POLICYCI_PREDICTION_COMMIT: '0000000' }), /POLICYCI_PREDICTION_COMMIT/);
-  assert.equal(predictionCommit({ POLICYCI_PREDICTION_COMMIT: 'd2c7e23' }), 'd2c7e23');
+  assert.equal(predictionCommit({ POLICYCI_PREDICTION_COMMIT: 'd'.repeat(40) }), 'd'.repeat(40));
 });

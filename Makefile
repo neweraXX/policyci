@@ -7,10 +7,10 @@ NODE  ?= node
 PYTHON ?= python
 LINT  := $(RUN) python -m policyci_lint
 
-.PHONY: build test lint verify verify-online report reset demo clean clean-clone-check help
+.PHONY: build test test-contract build-contract lint verify verify-online report reset demo clean clean-clone-check help
 
 help:
-	@echo "targets: build demo test lint verify verify-online report reset clean clean-clone-check  (see README.md)"
+	@echo "targets: build demo test test-contract build-contract lint verify verify-online report reset clean clean-clone-check  (see README.md)"
 
 build:
 	docker build -q -t $(IMAGE) docker
@@ -20,6 +20,14 @@ test:
 	$(NODE_RUN) node --test verify/test/*.test.mjs runner/test/*.test.mjs
 	$(NODE_RUN) node --test report/test/*.test.mjs
 	$(RUN) $(PYTHON) -m unittest discover -s verify/lint/tests -v
+
+# needs network on the first run, to download Rust and the crates
+test-contract:
+	scripts/contract.sh test
+
+# rebuilds the WASM and compares source, published and rebuilt hashes with MANIFEST.json
+build-contract:
+	scripts/contract.sh build
 
 report:
 	$(NODE_RUN) node report/build.mjs
@@ -31,9 +39,10 @@ lint:
 
 PUBLISHED := evidence/published/token-matrix-results.json evidence/published/blend-matrix-results.json evidence/published/blend-extra-results.json
 
-# offline: the published evidence, then the 41-cell verifier fixture
+# offline: the published evidence
 verify:
-	@set -e; for f in $(PUBLISHED) verify/testdata/results.json; do echo "== $$f"; $(NODE_RUN) node verify/cli.mjs verify --input $$f; done
+	@scripts/check-predictions.sh
+	@set -e; for f in $(PUBLISHED); do echo "== $$f"; $(NODE_RUN) node verify/cli.mjs verify --input $$f; done
 
 # network: re-reads every published transaction from Horizon and Soroban RPC
 verify-online:

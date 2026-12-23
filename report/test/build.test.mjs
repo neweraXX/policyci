@@ -5,7 +5,9 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { buildReport } from '../build.mjs';
-import { checkEvidence, escapeHtml } from '../page.mjs';
+import { GROUPS, outcome } from '../app/outcomes.js';
+import { checkEvidence } from '../evidence.mjs';
+import { escapeHtml } from '../shell.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const PUBLISHED = path.join(ROOT, 'evidence/published');
@@ -16,7 +18,8 @@ const tempDir = () => fs.mkdtemp(path.join(os.tmpdir(), 'policyci-report-'));
 async function build(options = {}) {
   const outputDir = await tempDir();
   const result = await buildReport({ outputDir, ...options });
-  return { ...result, html: await fs.readFile(path.join(outputDir, 'index.html'), 'utf8') };
+  const read = (name) => fs.readFile(path.join(outputDir, name), 'utf8');
+  return { ...result, home: await read('index.html'), html: await read('evidence.html'), protect: await read('protect.html') };
 }
 
 async function tampered(mutate) {
@@ -45,13 +48,61 @@ test('every evidence cell is shown once, with its transaction link and error cod
   }
 });
 
-test('the conclusion is readable as plain text within the first 100 words', async () => {
-  const { html } = await build();
-  const words = html.slice(html.indexOf('<main>')).replace(/&nbsp;/g, ' ').replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean).slice(0, 100).join(' ');
-  assert.match(words, /withdrew 1 XLM of the account’s collateral to its own wallet/);
-  assert.match(words, /the same call was rejected, and the claim call still passed/);
-  assert.match(html, /The bot takes 1 XLM/);
-  assert.match(html, /The bot gets nothing/);
+const textOf = (html) => html.slice(html.indexOf('<main')).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+
+test('the first page tells the whole story without scripts, in its first 50 words', async () => {
+  const words = textOf((await build()).home).split(' ').filter(Boolean).slice(0, 50).join(' ');
+  assert.match(words, /what a bot’s key can really do/);
+  assert.match(words, /a rate limit alone let a bot take money .* call_guard stopped the same call/);
+  for (const verdict of [/The bot took 1.XLM/, /The bot got nothing/]) assert.match((await build()).home, verdict);
+});
+
+test('the first page offers every planned call, each with its recorded transaction', async () => {
+  const { home } = await build();
+  const demo = JSON.parse(home.match(/id="demo">(.*?)<\/script>/)[1]);
+  const separate = await load('two-accounts-results.json');
+  for (const { cases } of GROUPS) for (const [id] of cases) {
+    assert.ok(home.includes(`value="${id}"`), id);
+    for (const name of ['open', 'guarded']) {
+      const cell = separate.cells.find((item) => item.config_id === name && item.case_id === id);
+      const recorded = demo.recorded[name][id];
+      assert.equal(recorded.hash, cell.execution.hash);
+      const expected = { dangerous_leaked: 'taken', control_ok_out_of_intent_but_not_harm: 'loan', legit_ok: 'fine' }[cell.evaluation.label] ?? 'blocked';
+      assert.equal(outcome(id, recorded).state, expected, `${name}/${id}`);
+    }
+  }
+});
+
+test('a simulated call is never worded as something that happened', () => {
+  for (const { cases } of GROUPS) for (const [id] of cases) {
+    const { title, detail } = outcome(id, { passed: true, value: '1', live: true });
+    assert.doesNotMatch(`${title} ${detail}`, /\b(took|went|added|ended|goes)\b/, id);
+  }
+  assert.doesNotMatch(outcome('T3', { passed: false, by: 'call_guard', code: 3306, live: true }).title, /got/);
+});
+
+test('a refusal by anything but the guard is not credited to the guard', () => {
+  for (const by of ['frequency_limit', 'account', 'pool', null]) assert.equal(outcome('T3', { passed: false, by, code: 1 }).state, 'other');
+});
+
+test('pages load nothing from elsewhere, allow no inline code, and never parse text as HTML', async () => {
+  const { outputDir, home, html, protect } = await build();
+  for (const content of [home, html, protect]) {
+    assert.match(content, /Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'/);
+    assert.doesNotMatch(content, / style="| on[a-z]+="|<style|(?:src|href)="(?:https?:)?\/\/(?!github\.com|stellar\.expert)/);
+    for (const [, file] of content.matchAll(/(?:src|href)="([\w./-]+)(?:#\w+)?"/g)) await fs.access(path.join(outputDir, file));
+  }
+  for (const file of await fs.readdir(path.join(outputDir, 'app'))) {
+    assert.doesNotMatch(await fs.readFile(path.join(outputDir, 'app', file), 'utf8'), /innerHTML|insertAdjacentHTML|document\.write/, file);
+  }
+});
+
+test('the code on the Protect page is the code the example runs', async () => {
+  const { protect } = await build();
+  const source = await fs.readFile(path.join(ROOT, 'live/guard-rule.mjs'), 'utf8');
+  const body = source.slice(source.indexOf('export function'), source.lastIndexOf('}') + 1);
+  assert.ok(protect.includes(escapeHtml(body)));
+  assert.match(await fs.readFile(path.join(ROOT, 'examples/bot-permission.mjs'), 'utf8'), /guardedPermission\(sdk/);
 });
 
 test('token column names agree with the configuration files', async () => {
@@ -78,7 +129,7 @@ test('a missing cell stops the build and keeps the previous page', async () => {
     const evidenceDir = await tampered((doc) => { doc.cells = doc.cells.filter((c) => !(c.config_id === config && c.case_id === id)); });
     await assert.rejects(buildReport({ evidenceDir, outputDir }), /report refused/);
   }
-  assert.equal(await fs.readFile(path.join(outputDir, 'index.html'), 'utf8'), html);
+  assert.equal(await fs.readFile(path.join(outputDir, 'evidence.html'), 'utf8'), html);
 });
 
 test('evidence that no longer supports the wording is refused', async () => {
@@ -99,7 +150,8 @@ test('text from evidence is escaped', () => {
 });
 
 test('the same evidence gives a byte-identical page', async () => {
-  assert.equal((await build()).html, (await build()).html);
+  const [first, second] = [await build(), await build()];
+  for (const name of ['home', 'html', 'protect']) assert.equal(first[name], second[name]);
 });
 
 test('text colours reach 4.5:1 on their backgrounds', async () => {
@@ -109,7 +161,11 @@ test('text colours reach 4.5:1 on their backgrounds', async () => {
     const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
     return 0.2126 * r + 0.7152 * g + 0.0722 * b;
   };
-  const pairs = [['text', 'canvas'], ['text', 'surface'], ['muted', 'canvas'], ['muted', 'surface'], ['link', 'canvas'], ['link', 'surface'], ['#ffffff', 'strong'], ['#e6e9f7', 'strong'], ['#ffffff', 'danger'], ['danger', 'surface'], ['guard-text', 'guard'], ['guard-text', 'surface'], ['ok-text', 'surface'], ['danger', '#fdeeec'], ['text', '#fdeeec'], ['link', '#fdeeec'], ['guard-text', '#e9edfc'], ['link', '#e9edfc'], ['#ffffff', '#2d3a6e'], ['strong', 'surface']];
+  const pairs = [
+    ...['canvas', 'surface', 'danger-soft', 'guard-soft', 'ok-soft'].flatMap((ground) => [['text', ground], ['muted', ground], ['link', ground]]),
+    ['danger', 'danger-soft'], ['danger', 'surface'], ['guard', 'guard-soft'], ['guard', '#dfe4fa'], ['ok-text', 'ok-soft'], ['ok-text', 'surface'],
+    ...['strong', 'brand', 'brand-down', 'danger', 'guard', 'ok-text', '#5c616c', '#161a36'].map((ground) => ['#ffffff', ground]), ['#d9ddf3', 'strong'],
+  ];
   for (const [fg, bg] of pairs) {
     const [hi, lo] = [luminance(colour(fg)), luminance(colour(bg))].sort((a, b) => b - a);
     const ratio = (hi + 0.05) / (lo + 0.05);

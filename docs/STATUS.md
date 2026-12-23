@@ -9,13 +9,12 @@
 - Blend extra: several requests in one call, rule bypass and repeated cost measurements, 28 cells.
 - Two accounts: one bot key on an open, a guarded and a two-signer account, 12 cells, with real reward theft.
 - `make check`: reads and judges the permissions of any OpenZeppelin account on testnet.
-- Public report page, built only from verified cells.
+- Website: five bot calls on two accounts, recorded and live; a check of any testnet account; the evidence; a guide to a guarded permission.
 - `make demo`, `make verify-online` over all 71 published cells; both workflows run on GitHub (`ci` on push, `watch` daily).
 
 ## Not done
 
 - An agent driving the delegate key.
-- A guided setup for protecting an existing account.
 - No mainnet or production deployment is in scope.
 
 ## Known gaps

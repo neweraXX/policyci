@@ -6,9 +6,20 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { verifyOffline } from '../verify/lib/verifier.mjs';
-import { checkEvidence, renderPage } from './page.mjs';
+import { readJson } from '../verify/lib/core.mjs';
+import { checkEvidence, evidencePage } from './evidence.mjs';
+import { homePage } from './home.mjs';
+import { protectPage } from './protect.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.join(HERE, '..');
+const SDK = path.join(ROOT, 'node_modules/@stellar/stellar-sdk');
+// Served as they are. The page runs the same `live` files as `make check`.
+const COPIES = [
+  [path.join(HERE, 'style.css'), 'style.css'], [path.join(HERE, 'icon.svg'), 'icon.svg'], [path.join(HERE, 'app'), 'app'], [path.join(HERE, 'fonts'), 'fonts'],
+  [path.join(SDK, 'dist/stellar-sdk-minimal.min.js'), 'sdk.js'], [path.join(SDK, 'dist/stellar-sdk-minimal.min.js.LICENSE.txt'), 'sdk.js.LICENSE.txt'],
+  ...['attack', 'audit', 'chain', 'demo-key', 'known'].map((name) => [path.join(ROOT, `live/${name}.mjs`), `live/${name}.mjs`]),
+];
 const FILES = ['blend-matrix-results.json', 'token-matrix-results.json', 'blend-extra-results.json', 'two-accounts-results.json'];
 
 async function readVerified(evidenceDir, name, workDir) {
@@ -32,15 +43,20 @@ export async function buildReport({
     for (const name of FILES) files.push(await readVerified(evidenceDir, name, workDir));
     const [blend, payments, extra, separate] = files;
     checkEvidence(...files.map(({ doc }) => doc));
-    const css = await fs.readFile(path.join(HERE, 'style.css'), 'utf8');
-    const script = await fs.readFile(path.join(HERE, 'replay.js'), 'utf8');
-    const html = renderPage({ blend, payments, extra, separate, css, script });
+    const { experiments } = await readJson(path.join(ROOT, 'configs/experiments.json'));
+    const demo = await readJson(path.join(ROOT, 'live/accounts.json'));
+    const pages = {
+      'index.html': homePage({ separate: separate.doc, plan: experiments['two-accounts'], demo }),
+      'evidence.html': evidencePage({ blend, payments, extra, separate }),
+      'protect.html': protectPage({ guardRule: await fs.readFile(path.join(ROOT, 'live/guard-rule.mjs'), 'utf8'), separate: separate.doc, extra: extra.doc }),
+    };
 
     // Nothing above touches the previous output, so a refused build leaves it in place.
     await fs.rm(outputDir, { recursive: true, force: true });
     await fs.mkdir(path.join(outputDir, 'data'), { recursive: true });
     for (const { name, bytes } of files) await fs.writeFile(path.join(outputDir, 'data', name), bytes);
-    await fs.writeFile(path.join(outputDir, 'index.html'), html);
+    for (const [name, html] of Object.entries(pages)) await fs.writeFile(path.join(outputDir, name), html);
+    for (const [from, to] of COPIES) await fs.cp(from, path.join(outputDir, to), { recursive: true });
     return { outputDir, cells: files.reduce((sum, { doc }) => sum + doc.cells.length, 0) };
   } finally {
     await fs.rm(workDir, { recursive: true, force: true });
@@ -50,7 +66,7 @@ export async function buildReport({
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
     const { cells } = await buildReport();
-    console.log(`report: wrote report/out/index.html from ${cells} verified cells`);
+    console.log(`report: wrote report/out from ${cells} verified cells`);
   } catch (error) {
     console.error(error.message);
     process.exit(1);

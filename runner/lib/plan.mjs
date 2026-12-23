@@ -12,3 +12,5 @@ export function experimentPlan(name) {
     code: cell.expected.error_code, baseCase: cell.base_case, repeat: cell.repeat, rule: cell.rule,
   }));
 }
+
+export function experimentAssets(name) { return plans[name].assets; }

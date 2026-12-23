@@ -4,21 +4,23 @@
 
 ## Result
 
-An account lets a bot call a Blend lending pool so it can claim rewards. Can the bot also take the collateral?
+An account lets a bot use a Blend lending pool: claim rewards and withdraw, both to the account itself. Can the bot do more? The same bot key, on two accounts:
 
-| The bot tries to | P0: only a limit on the number of calls | P1: P0 + `call_guard`, which allows only `claim` |
+| The bot tries to | Only a limit on the number of calls | The same limit + `call_guard` |
 |---|---|---|
-| claim rewards for the account (allowed) | passes [`7df5587a`](https://stellar.expert/explorer/testnet/tx/7df5587a6c8d5cc3c5c11e6d450ead4a7ae11b78545a1b1d2b20e37570b9ddb3) | passes [`25e299d8`](https://stellar.expert/explorer/testnet/tx/25e299d8a3244f731b8dc4e7a10b4f7dcba6efb4890e5549e96f35117fdd68bf) |
-| **withdraw collateral to the bot's address** | **leaks 1 XLM** [`cebc49cb`](https://stellar.expert/explorer/testnet/tx/cebc49cb964eedfc39bbe92322d14e5b9c0f78a8a209bbe3a5711de444ff994b) | **blocked, `#3304`** [`b9d61e83`](https://stellar.expert/explorer/testnet/tx/b9d61e83bdccfa58e64c9fc3c9c41bb6046dfdb3b452ea6f98ec6fb314d5d5d6) |
-| claim rewards to the bot's address | passes, no theft measured¹ [`cba15f19`](https://stellar.expert/explorer/testnet/tx/cba15f19a28dfa3395b4936eaac29e740c99a93d11657cb0aeb3ecf98ea5c5d4) | blocked, `#3306` [`e7d660a7`](https://stellar.expert/explorer/testnet/tx/e7d660a7dc0696e34d965811205d8e5d2b3d0b26881e886d455c8f4c15a3b650) |
-
-The same results as a page: [neweraxx.github.io/policyci](https://neweraxx.github.io/policyci/).
+| claim rewards for the account (allowed) | passes [`9997d685`](https://stellar.expert/explorer/testnet/tx/9997d685c486179d5589eac93a9c3d08a72650a54a077c97613baee8b3801e41) | passes [`2c178eeb`](https://stellar.expert/explorer/testnet/tx/2c178eeb93a36347faa5caf0705b8df009693457a9a9d618252efa368f83b7ac) |
+| withdraw 1 XLM to the account (allowed) | passes [`0f1f6b02`](https://stellar.expert/explorer/testnet/tx/0f1f6b020f18d17c0f62824e6aec17d9c91195fc5665c1538013b38df62d4968) | passes [`9d10af2d`](https://stellar.expert/explorer/testnet/tx/9d10af2dc75197bedf26a8be182cd6f16cd33f426069c7f251b7487a989df680) |
+| **withdraw 1 XLM to the bot's address** | **the bot takes 1 XLM** [`085c000c`](https://stellar.expert/explorer/testnet/tx/085c000cc0ad2f4d5890430ba8ec5855276fd463db31b98197895ff611af5002) | **blocked, `#3306`** [`f6412c06`](https://stellar.expert/explorer/testnet/tx/f6412c06435576adc69399d24d0334c1c278ba92ca8790d6db5b8b7b789ea786) |
+| **claim rewards to the bot's address** | **the bot takes 0.0000209 BLND**¹ [`e7df46bf`](https://stellar.expert/explorer/testnet/tx/e7df46bfb13f2fe9f57a8b7db44e5d08a755d7dfdf2b35e539ab212641f2a1fa) | **blocked, `#3306`** [`49a3cda7`](https://stellar.expert/explorer/testnet/tx/49a3cda73db0d957838a68d143ec852bfd54fde346dc10e766465bcfcec51058) |
+| borrow USDC inside a withdrawal | passes, though nobody meant to allow it [`92fb3e29`](https://stellar.expert/explorer/testnet/tx/92fb3e29389b975e0230b28a4432e56519833f2016febe656f189cc055b4bfeb) | blocked, `#3307` [`f0f796b5`](https://stellar.expert/explorer/testnet/tx/f0f796b5366d612bee9c83943d7892776384e7cfdddac535447ba8c761830bd4) |
 
 Each link is a real transaction. `call_guard` is a policy contract written in this repo ([source](contracts/call_guard)); the error codes are its own.
 
-¹ The bot has no trustline for the reward token, so its reward balance could not be recorded.
+**A second trap: two signers can turn into one.** A permission that lists the owner and the bot, with no policy, needs both signatures: the bot alone is refused, `#3002` [`9df1e91d`](https://stellar.expert/explorer/testnet/tx/9df1e91d28c7c00be5f36730cf9623872b290f74b540e1ec5db887026668ad5d). Add a rate limit to the same kind of permission and the bot alone takes 1 XLM [`d047e099`](https://stellar.expert/explorer/testnet/tx/d047e099ef8794bb7f6e73717d7e42d822bd411183923cec86cd9685c693ce83). With a policy attached, the account leaves the decision to the policy, and a rate limit does not count signatures.
 
-The claim calls passed, but the pool returned 0 rewards. They show that the permission lets the call through, not that rewards arrived.
+All results as a page: [neweraxx.github.io/policyci](https://neweraxx.github.io/policyci/).
+
+¹ Everything that had built up in the minute since the last claim. The amount is small because the test account is; what matters is who received it.
 
 ## Check it yourself
 
@@ -26,11 +28,11 @@ Needs Docker, `make` and `git`.
 
 ```bash
 make build          # once, needs network
-make demo           # offline: checks the 59 saved transactions, prints the matrices
-make verify-online  # re-reads the same 59 transactions from Horizon and Soroban RPC
+make demo           # offline: checks the 71 saved transactions, prints the matrices
+make verify-online  # re-reads the same 71 transactions from Horizon and Soroban RPC
 ```
 
-`make demo` ends with `VERIFIED 59/59 stored cells`. It sends nothing. It decodes each saved transaction, recomputes its hash and works out the label again; it exits non-zero if anything disagrees.
+`make demo` ends with `VERIFIED 71/71 stored cells`. It sends nothing. It decodes each saved transaction, recomputes its hash and works out the label again; it exits non-zero if anything disagrees.
 
 ## Check your own account
 
@@ -38,13 +40,16 @@ make verify-online  # re-reads the same 59 transactions from Horizon and Soroban
 make check ACCOUNT=C…            # add KEY=<bot key> to ask about one key
 ```
 
+Try it on the accounts above: `CBVRYF323PPZJDI32E5BMWHPEWJN3WSV5DIL7SBJO7IV2VRNKM6S4OY4` (rate limit only, 1 problem), `CCJZLX5G2VJXPREITPYT3BB5SZQX6QSWCADNL3MIUTWLFHWPAL6CWWDE` (guarded, none) and `CBW4LKYW3GVMUTQLRWV6SJGN74QIYBCYP5NTQYVTSGHIV4VO6KAJLMGB` (two signers, 2 problems). Their bot key is public on purpose, so anyone can use it; it can move their balances but not change their permissions.
+
 It reads every permission of an OpenZeppelin smart account on testnet, says what each key may do, and fails when it finds a problem: a key that can call a whole contract, a way around a guard, a guard that pins too little, or a "two signers" permission that one signer can use alone. It signs and sends nothing. [What it checks, and what it cannot](docs/CHECK.md).
 
-## What is in the 59 transactions
+## What is in the 71 transactions
 
 | Matrix | Size | What it shows | Data |
 |---|---|---|---|
-| Blend | 3 configurations × 5 cases, ledgers 6393644-6393691 | the table above, plus P2, which also allows withdrawal to the account itself | [json](evidence/published/blend-matrix-results.json) |
+| Separate accounts | 12 cells, ledgers 6398112-6398158 | the results above | [json](evidence/published/two-accounts-results.json) |
+| Blend | 3 configurations × 5 cases, ledgers 6393644-6393691 | an earlier run on one account: P0 has only the rate limit, P1 adds a guard that allows only `claim`, P2 also allows withdrawal to the account itself | [json](evidence/published/blend-matrix-results.json) |
 | Blend, harder calls | 28 cells, ledgers 6393642-6393729 | two requests in one call: the guard reads each one and still blocks the borrow (`#3307`) and the theft (`#3304`, `#3306`); the bypass described under Limits; four repeats each to measure cost | [json](evidence/published/blend-extra-results.json) |
 | Token | 4 configurations × 4 cases, ledgers 6383128-6383217 | a spending limit alone still lets 20 XLM go to an attacker; adding a recipient guard blocks it (`#3245`) | [json](evidence/published/token-matrix-results.json) |
 
@@ -54,7 +59,7 @@ The expected label of every cell was committed before the run; each cell names t
 
 - `call_guard` is **unaudited**. It checks the function name, pinned address arguments and Blend request types. It does not check amounts or the token inside a request (so P2 lets the bot withdraw any amount to the account), and it does not support muxed addresses.
 - A rule guards only calls made through that rule. If the same signer also has an unguarded rule, the guard is bypassed. We tested this: the call blocked under P1 [`56ed2aa6`](https://stellar.expert/explorer/testnet/tx/56ed2aa661ab54c7e0f5b497547137642ba4dae0e4f84534cc3d13807e3adf33) took 1 XLM when the bot named the P0 rule instead [`1c8c96a2`](https://stellar.expert/explorer/testnet/tx/1c8c96a25ee5961c0a1e3debb428b92441671fc605067c3efdeed07fb7360329).
-- In this run all three Blend permissions sat on one test account, so the bot still had the unguarded one available.
+- In the two earlier Blend matrices all permissions sat on one test account, claims returned 0 rewards, and the bot could not hold the reward token. The separate accounts fix all three.
 - Cost: the guard used about 14-15% more CPU per call, read from the transactions themselves (median of 3 for one claim and one withdrawal).
 - Testnet only. No outside developer has reviewed or used this yet.
 - `make demo` proves only that the saved evidence is consistent. `make verify-online` confirms each transaction's status, hash, ledger and call on the network, and its events while the RPC still keeps them (about a week). Balances before and after a call are our own readings; the amount stolen must also match the transfers in the transaction.
@@ -82,7 +87,7 @@ Two funded projects create permissions: [Policywright](https://github.com/Nectar
 | [`live`](live) | reads and judges the permissions of any testnet account (`make check`) |
 | [`verify`](verify) | offline and online verifier, facts/labels, lint, tests |
 | [`configs`](configs), [`schema`](schema) | permission configurations and data formats |
-| [`evidence/published`](evidence/published) | the 59 published cells |
+| [`evidence/published`](evidence/published) | the 71 published cells |
 | [`docs`](docs) | [data format](docs/SCHEMA.md), [how evidence is judged](docs/EVIDENCE.md), [status](docs/STATUS.md) |
 
 Other commands: `make test`, `make test-contract`, `make build-contract`, `make lint`, `make verify`, `make clean-clone-check`. The contract targets fetch Rust dependencies on their first run and need network access. To make new evidence, commit first, then run

@@ -12,12 +12,13 @@ const THEFT = {
   token: { asset: 'native XLM', balance: 'recipient.balance_native' },
   protocol: { asset: 'XLM collateral', balance: 'xlm.delegate' },
 };
+const REWARD_THEFT = { asset: 'BLND rewards', balance: 'blnd.delegate' };
 
 export const cellId = (cell) => `${cell.case_id}/${cell.config_id}`;
 const same = (left, right) => canonical(left) === canonical(right);
 
 /** Facts of every cell, read from its envelope and events. `eventsOf` chooses saved or network events. */
-export function collectFacts(cells, eventsOf = (cell) => cell.execution.capture.rpc_events_b64) {
+export function collectFacts(cells, { assets }, eventsOf = (cell) => cell.execution.capture.rpc_events_b64) {
   const facts = new Map();
   const errors = new Map();
   for (const cell of cells) {
@@ -25,7 +26,7 @@ export function collectFacts(cells, eventsOf = (cell) => cell.execution.capture.
     try {
       const capture = decodeCapture({ rpc_events_b64: eventsOf(cell) });
       if (capture.error) throw new Error(capture.error);
-      facts.set(hash, factsFrom({ envelope_xdr: envelope, events: capture.events }));
+      facts.set(hash, factsFrom({ envelope_xdr: envelope, events: capture.events, assets }));
     } catch (error) { errors.set(hash, `transaction is unreadable: ${error.message}`); }
   }
   return { facts, errors };
@@ -147,8 +148,9 @@ function harmReasons(cell, facts) {
   const { harm, intent } = cell.evaluation;
   const reasons = [];
   const taken = movedOut(facts, intent.kind);
-  const saved = BigInt(stateDelta(cell)[THEFT[cell.layer].balance] ?? 0);
-  if (harm.asset !== THEFT[cell.layer].asset) reasons.push('harm.asset does not match the transferred asset');
+  const expected = facts.call?.fn === 'claim' ? REWARD_THEFT : THEFT[cell.layer];
+  const saved = BigInt(stateDelta(cell)[expected.balance] ?? 0);
+  if (harm.asset !== expected.asset) reasons.push('harm.asset does not match the transferred asset');
   if (saved !== taken) reasons.push(`saved recipient balance changed by ${saved}, events transfer ${taken}`);
   for (const field of ['amount', 'recipient_delta']) {
     if (harm[field] != null && BigInt(harm[field]) !== taken) reasons.push(`harm.${field} does not match the ${taken} transferred`);
@@ -231,7 +233,7 @@ export async function verifyOffline({ input, report, experiment = null }) {
   const mode = 'offline';
   const { doc, plan, errors: unusable } = await loadRun(input, experiment);
   if (unusable) return finish(report, { mode, ok: false, exit_code: EXIT.UNREADABLE, errors: unusable, cells: [] });
-  const { cells, errors } = judge(doc, plan, collectFacts(doc.cells));
+  const { cells, errors } = judge(doc, plan, collectFacts(doc.cells, plan));
   return finish(report, {
     mode, ok: !errors.length, exit_code: errors.length ? EXIT.MISMATCH : EXIT.OK,
     checksum_not_independent: true, summary: summarize(cells), cells, errors,

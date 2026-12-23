@@ -113,3 +113,10 @@ test('a problem and a gap are both reported', () => {
   assert.equal(result.findings.length, 1);
   assert.equal(result.unknown.length, 1);
 });
+
+test('two keys that share a permission give one finding that names both', () => {
+  const { findings } = check([rule(1, [rate], { signers: [BOT, OWNER] })]);
+  assert.ok(findings.length > 0);
+  assert.equal(new Set(findings.map(({ text }) => text)).size, findings.length);
+  for (const { keys } of findings) assert.equal(keys.length, 2);
+});

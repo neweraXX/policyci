@@ -139,10 +139,20 @@ function unknowns(keys, state) {
   return [...new Set([...state.missing, ...delegations(state), ...unjudged])];
 }
 
+// Keys that share a permission share its problem: say it once and name them.
+function mergeFindings(found) {
+  const merged = new Map();
+  for (const { key, ...finding } of found) {
+    if (!merged.has(finding.text)) merged.set(finding.text, { ...finding, keys: [] });
+    merged.get(finding.text).keys.push(key);
+  }
+  return [...merged.values()];
+}
+
 /** `key` (hex public key) limits the answer to one key. Without it, full control is not a finding. */
 export function audit(state, { key = null } = {}) {
   const keys = groupByKey(state).filter((item) => !key || item.key === key);
-  const findings = keys.flatMap((item) => keyFindings(item, Boolean(key)).map((finding) => ({ ...finding, key: item.key })));
+  const findings = mergeFindings(keys.flatMap((item) => keyFindings(item, Boolean(key)).map((finding) => ({ ...finding, key: item.key }))));
   return {
     account: state.account, ledgers: state.ledgers, permissions: { read: state.rules.length, total: state.count },
     keys: keys.map(({ key: publicKey, permissions }) => ({

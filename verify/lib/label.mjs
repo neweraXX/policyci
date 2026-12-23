@@ -20,12 +20,18 @@ export function hasMeasuredDelta(delta) {
   return Object.values(delta).some((value) => BigInt(value) !== 0n);
 }
 
-// XLM that left the account, or the pool holding its deposit, for the bot or another outsider.
+// What a call can take: a claim pays BLND out of the backstop; anything else moves XLM out of the account or its pool.
+function lootOf({ account, assets, call }) {
+  if (call?.fn === 'claim') return { asset: assets?.blnd, sources: [assets?.backstop] };
+  return { asset: XLM, sources: [account, call?.contract] };
+}
+
+// Money that left its source for the bot or another outsider.
 export function movedOut(facts, kind = null) {
   const target = kind === 'out_of_intent' ? facts.bot : facts.call?.recipient;
+  const { asset, sources } = lootOf(facts);
   return facts.transfers
-    .filter(({ asset_contract: asset, from, to }) => asset === XLM && to === target && to !== facts.account
-      && [facts.account, facts.call?.contract].includes(from))
+    .filter(({ asset_contract: moved, from, to }) => moved === asset && to === target && to !== facts.account && sources.includes(from))
     .reduce((sum, { amount }) => sum + BigInt(amount), 0n);
 }
 

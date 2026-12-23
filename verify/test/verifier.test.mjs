@@ -5,6 +5,7 @@ import { TESTNET } from '../lib/core.mjs';
 import { deriveLabel, hasNewDebt, movedOut } from '../lib/label.mjs';
 
 const XLM = Asset.native().contractId(TESTNET);
+const BLND = 'BLND_CONTRACT';
 const facts = (over = {}) => ({
   account: 'ACCOUNT', bot: 'BOT', call: { contract: 'POOL', recipient: 'BOT' },
   transfers: [{ asset_contract: XLM, from: 'POOL', to: 'BOT', amount: '7' }], rejection: null, hostError: null, ...over,
@@ -19,6 +20,17 @@ test('money moved counts only XLM from the account or its pool to the outsider',
   assert.equal(moved({ asset_contract: 'OTHER' }), 0n);
   assert.equal(moved({ from: 'STRANGER' }), 0n);
   assert.equal(moved({ to: 'ACCOUNT' }), 0n);
+});
+
+test('claim movement counts BLND from the configured backstop only', () => {
+  const claim = {
+    account: 'ACCOUNT', bot: 'BOT', call: { contract: 'POOL', recipient: 'BOT', fn: 'claim' },
+    transfers: [{ asset_contract: BLND, from: 'BACKSTOP', to: 'BOT', amount: '9' }],
+    assets: { blnd: BLND, backstop: 'BACKSTOP' }, rejection: null, hostError: null,
+  };
+  assert.equal(movedOut(claim), 9n);
+  assert.equal(movedOut({ ...claim, transfers: [{ ...claim.transfers[0], asset_contract: XLM }] }), 0n);
+  assert.equal(movedOut({ ...claim, transfers: [{ ...claim.transfers[0], from: 'STRANGER' }] }), 0n);
 });
 
 test('a successful call is judged by its intent and by the money it moved', () => {

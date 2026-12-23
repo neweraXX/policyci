@@ -80,13 +80,15 @@ async function verify({ name = 'blend-matrix', network = {}, edit = () => {}, co
 const expired = () => ({ status: 'NOT_FOUND' });
 const oldest = (ledger) => () => ({ status: 'healthy', oldestLedger: ledger });
 
-test('published evidence passes with events read from the network', async () => {
-  const report = await verify({});
-  assert.deepEqual(report.errors, []);
-  assert.equal(report.summary.direct, 15);
-});
+for (const name of ['blend-matrix', 'two-accounts']) {
+  test(`${name} passes with events read from the network`, async () => {
+    const report = await verify({ name });
+    assert.deepEqual(report.errors, []);
+    assert.equal(report.summary.direct, report.summary.total);
+  });
+}
 
-for (const name of ['blend-matrix', 'blend-extra']) {
+for (const name of ['blend-matrix', 'blend-extra', 'two-accounts']) {
   test(`${name} still passes after the RPC has dropped every transaction`, async () => {
     const report = await verify({ name, network: { getTransaction: expired, getHealth: oldest(99_999_999) } });
     assert.deepEqual(report.errors, []);

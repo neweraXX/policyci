@@ -36,7 +36,7 @@ function print({ findings, unknown, keys, permissions, ledgers }) {
   const headline = findings.length ? `${findings.length} problem${findings.length === 1 ? '' : 's'} found` : 'No problem found by these checks';
   console.log(unknown.length ? `${headline}; the check is incomplete` : headline);
   console.log(`Read ${permissions.read} of ${permissions.total} permissions, ledgers ${ledgers.from}-${ledgers.to}`);
-  for (const { text } of findings) console.log(`\n! ${text}`);
+  for (const { text, keys: holders } of findings) console.log(`\n! ${text}\n  key ${holders.map((key) => `${key.slice(0, 8)}…`).join(', ')}`);
   for (const text of unknown) console.log(`\n? Not judged: ${plain(text)}`);
   for (const key of keys) {
     console.log(`\nkey ${key.key}`);

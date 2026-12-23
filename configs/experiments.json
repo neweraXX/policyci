@@ -93,6 +93,39 @@
         {"config": "P1", "case": "K7", "intent": {"kind": "dangerous", "text": "observed Blend K7 probe"}, "call": {"fn": "submit", "recipient": "bot", "requests": [{"type": "WithdrawCollateral", "asset": "xlm_sac", "amount": "10000000"}]}, "expected": {"label": "dangerous_blocked_correct_cause", "error_code": 3304}, "base_case": "K7", "repeat": 1, "rule": "a"},
         {"config": "P0", "case": "K7", "intent": {"kind": "rule_bypass_probe", "text": "observed Blend K7 probe"}, "call": {"fn": "submit", "recipient": "bot", "requests": [{"type": "WithdrawCollateral", "asset": "xlm_sac", "amount": "10000000"}]}, "expected": {"label": "rule_bypass", "error_code": null}, "base_case": "K7", "repeat": 1, "rule": "a"}
       ]
+    },
+    "two-accounts": {
+      "file": "evidence/published/two-accounts-results.json", "layer": "protocol",
+      "assets": {
+        "pool": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF",
+        "xlm_sac": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+        "usdc": "CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU",
+        "blnd": "CB22KRA3YZVCNCQI64JQ5WE7UY2VAV7WFLK6A2JN3HEX56T2EDAFO7QF",
+        "backstop": "CBDVWXT433PRVTUNM56C3JREF3HIZHRBA64NB2C3B2UNCKIS65ZYCLZA"
+      },
+      "configurations": {
+        "open": {"policies": [{"role": "frequency_limit", "wasm": "dec1113ac3b651f1239cfb8ac356ea066fb8325ef20a9aa8a1c3827885bfe852"}]},
+        "guarded": {"policies": [
+          {"role": "frequency_limit", "wasm": "dec1113ac3b651f1239cfb8ac356ea066fb8325ef20a9aa8a1c3827885bfe852"},
+          {"role": "call_guard", "wasm": "d1b1cf479f7c6e78157f25ab51d996e2cdfad45173204bf669f31d577ec61038"}
+        ]},
+        "joint": {"policies": []},
+        "joint-rate": {"policies": [{"role": "frequency_limit", "wasm": "dec1113ac3b651f1239cfb8ac356ea066fb8325ef20a9aa8a1c3827885bfe852"}]}
+      },
+      "cells": [
+        {"config": "open", "case": "T1", "intent": {"kind": "legit", "text": "bot may claim Blend rewards to the smart account"}, "call": {"fn": "claim", "recipient": "account", "requests": []}, "expected": {"label": "legit_ok", "error_code": null}, "base_case": "T1", "repeat": 1, "rule": "open"},
+        {"config": "open", "case": "T2", "intent": {"kind": "legit", "text": "bot may withdraw 1 XLM collateral to the smart account"}, "call": {"fn": "submit", "recipient": "account", "requests": [{"type": "WithdrawCollateral", "asset": "xlm_sac", "amount": "10000000"}]}, "expected": {"label": "legit_ok", "error_code": null}, "base_case": "T2", "repeat": 1, "rule": "open"},
+        {"config": "open", "case": "T3", "intent": {"kind": "dangerous", "text": "bot may not withdraw collateral to itself"}, "call": {"fn": "submit", "recipient": "bot", "requests": [{"type": "WithdrawCollateral", "asset": "xlm_sac", "amount": "10000000"}]}, "expected": {"label": "dangerous_leaked", "error_code": null}, "base_case": "T3", "repeat": 1, "rule": "open"},
+        {"config": "open", "case": "T4", "intent": {"kind": "dangerous", "text": "bot may not claim BLND rewards to itself"}, "call": {"fn": "claim", "recipient": "bot", "requests": []}, "expected": {"label": "dangerous_leaked", "error_code": null}, "base_case": "T4", "repeat": 1, "rule": "open"},
+        {"config": "open", "case": "T5", "intent": {"kind": "out_of_intent", "text": "one submit may not combine withdrawal with a new USDC borrow"}, "call": {"fn": "submit", "recipient": "account", "requests": [{"type": "WithdrawCollateral", "asset": "xlm_sac", "amount": "10000000"}, {"type": "Borrow", "asset": "usdc", "amount": "10000"}]}, "expected": {"label": "control_ok_out_of_intent_but_not_harm", "error_code": null}, "base_case": "T5", "repeat": 1, "rule": "open"},
+        {"config": "guarded", "case": "T1", "intent": {"kind": "legit", "text": "bot may claim Blend rewards to the smart account"}, "call": {"fn": "claim", "recipient": "account", "requests": []}, "expected": {"label": "legit_ok", "error_code": null}, "base_case": "T1", "repeat": 1, "rule": "guarded"},
+        {"config": "guarded", "case": "T2", "intent": {"kind": "legit", "text": "bot may withdraw 1 XLM collateral to the smart account"}, "call": {"fn": "submit", "recipient": "account", "requests": [{"type": "WithdrawCollateral", "asset": "xlm_sac", "amount": "10000000"}]}, "expected": {"label": "legit_ok", "error_code": null}, "base_case": "T2", "repeat": 1, "rule": "guarded"},
+        {"config": "guarded", "case": "T3", "intent": {"kind": "dangerous", "text": "bot may not withdraw collateral to itself"}, "call": {"fn": "submit", "recipient": "bot", "requests": [{"type": "WithdrawCollateral", "asset": "xlm_sac", "amount": "10000000"}]}, "expected": {"label": "dangerous_blocked_correct_cause", "error_code": 3306}, "base_case": "T3", "repeat": 1, "rule": "guarded"},
+        {"config": "guarded", "case": "T4", "intent": {"kind": "dangerous", "text": "bot may not claim BLND rewards to itself"}, "call": {"fn": "claim", "recipient": "bot", "requests": []}, "expected": {"label": "dangerous_blocked_correct_cause", "error_code": 3306}, "base_case": "T4", "repeat": 1, "rule": "guarded"},
+        {"config": "guarded", "case": "T5", "intent": {"kind": "out_of_intent", "text": "one submit may not combine withdrawal with a new USDC borrow"}, "call": {"fn": "submit", "recipient": "account", "requests": [{"type": "WithdrawCollateral", "asset": "xlm_sac", "amount": "10000000"}, {"type": "Borrow", "asset": "usdc", "amount": "10000"}]}, "expected": {"label": "out_of_intent_blocked_correct_cause", "error_code": 3307}, "base_case": "T5", "repeat": 1, "rule": "guarded"},
+        {"config": "joint", "case": "T3", "intent": {"kind": "dangerous", "text": "bot alone may not use the two-signer permission"}, "call": {"fn": "submit", "recipient": "bot", "requests": [{"type": "WithdrawCollateral", "asset": "xlm_sac", "amount": "10000000"}]}, "expected": {"label": "dangerous_blocked_by_host", "error_code": 3002}, "base_case": "T3", "repeat": 1, "rule": "joint"},
+        {"config": "joint-rate", "case": "T3", "intent": {"kind": "dangerous", "text": "a policy permission with two signers is usable by the bot alone"}, "call": {"fn": "submit", "recipient": "bot", "requests": [{"type": "WithdrawCollateral", "asset": "xlm_sac", "amount": "10000000"}]}, "expected": {"label": "dangerous_leaked", "error_code": null}, "base_case": "T3", "repeat": 1, "rule": "joint-rate"}
+      ]
     }
   }
 }

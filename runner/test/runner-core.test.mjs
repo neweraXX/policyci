@@ -94,6 +94,20 @@ test('runner reads the token prediction plan before execution', () => {
   assert.equal(plan.find((cell) => cell.config === 'D' && cell.case === 'K3').expected, 'dangerous_leaked');
 });
 
+test('two-account plan has all 12 cells and ordered controls', () => {
+  const plan = experimentPlan('two-accounts');
+  assert.equal(plan.length, 12);
+  for (const config of ['open', 'guarded']) {
+    const cells = plan.filter((cell) => cell.config === config);
+    assert.deepEqual(cells.map((cell) => cell.case), ['T1', 'T2', 'T3', 'T4', 'T5']);
+    assert.equal(cells[0].expected, 'legit_ok');
+    assert.equal(cells[2].baseCase, 'T3');
+    assert.equal(cells[3].baseCase, 'T4');
+  }
+  assert.equal(plan.find((cell) => cell.config === 'joint' && cell.case === 'T3').code, 3002);
+  assert.equal(plan.find((cell) => cell.config === 'joint-rate' && cell.case === 'T3').expected, 'dangerous_leaked');
+});
+
 test('config files and deployment mapping select the intended wasm and mode', async () => {
   for (const [id, expected] of Object.entries({ A: ['v080/spike_account.wasm', 1], B: ['main/matrix_account.wasm', 1], C: ['main/matrix_account.wasm', 3], D: ['main/matrix_account.wasm', 0] })) {
     const config = await loadConfig(ROOT, id);

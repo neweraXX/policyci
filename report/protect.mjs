@@ -10,11 +10,34 @@ function snippetFrom(source) {
 const command = (text) => `<pre tabindex="0"><code>${escapeHtml(text)}</code></pre>`;
 const run = 'NET=1 scripts/noderun.sh node examples/bot-permission.mjs';
 
-export function protectPage({ guardRule, separate, extra }) {
+const PROBLEMS = { 'any-function': 'can call everything in the pool', 'way-around': 'has a way around its guard' };
+
+/** What the check said about one key after a step. */
+function answerFor({ permissions, problems, not_judged: unknown }) {
+  if (unknown.length) throw new Error('the repair record has an incomplete check');
+  if (!permissions.length) return '<span class="none">no permission</span>';
+  return problems.length ? `<strong class="bad">${problems.map((id) => PROBLEMS[id]).join(', ')}</strong>` : '<strong class="good">no problem found</strong>';
+}
+
+/** The guide done once on testnet, from evidence/published/repair.json. */
+function walkthrough({ account, new_key: newKey, date, steps }) {
+  const rows = steps.map((step) => {
+    const checks = step.old_key ? `<td data-config="Old key">${answerFor(step.old_key)}</td><td data-config="New key">${answerFor(step.new_key)}</td>` : `<td colspan="2">${step.status === 'FAILED' ? `<strong class="stopped">Blocked by call_guard, #${step.error}</strong>` : 'Went through'}</td>`;
+    return `<tr><th scope="row">${escapeHtml(step.step[0].toUpperCase() + step.step.slice(1))}<small>${txLink({ execution: step })}</small></th>${checks}</tr>`;
+  });
+  return `<section class="log" id="log"><h2>We did this once, on a real testnet account</h2>
+<p>On ${new Date(date).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}, with the account build most used on testnet. Note the third row: adding the guarded key changes nothing for the old one. Only removing its permission does.</p>
+<table><thead><tr><th scope="col">What happened</th><th scope="col">The check says about the old key</th><th scope="col">About the new key</th></tr></thead><tbody>
+${rows.join('\n')}
+</tbody></table>
+<p><a href="index.html?account=${account}&amp;key=${newKey}">Check that account now</a></p></section>`;
+}
+
+export function protectPage({ guardRule, separate, extra, repair }) {
   const guarded = indexCells(separate);
   const bypass = indexCells(extra).get('P0/K7');
   const body = `<div class="intro"><h1>Give the bot a key that stays inside its job</h1>
-<p>Four steps, for an OpenZeppelin smart account on testnet whose bot uses the Blend lending pool. We ran these commands on a new account. <code>call_guard</code> is unaudited, so do not put real money behind it.</p></div>
+<p>Four steps, for an OpenZeppelin smart account on testnet whose bot uses the Blend lending pool. <a href="#log">We did them once on a real account</a>. <code>call_guard</code> is unaudited, so do not put real money behind it.</p></div>
 
 <div class="guide">
 <ol class="steps">
@@ -30,7 +53,7 @@ ${command(`${run} add C…account G…bot owner.key`)}
 ${command(snippetFrom(guardRule))}</details></li>
 
 <li><h2>Check what the new key can do</h2>
-<p>It should list one permission for the bot’s key and report no problem. <a href="index.html#check">You can also check it in the browser</a>.</p>
+<p>You can also <a href="index.html#preview">preview the permission before you sign it</a>. Afterwards the check should list one permission for the bot’s key and report no problem. <a href="index.html#check">You can also check it in the browser</a>.</p>
 ${command('make check ACCOUNT=C… KEY=G…bot')}</li>
 
 <li><h2>Remove the old permission</h2>
@@ -41,7 +64,9 @@ ${command(`make check ACCOUNT=C… KEY=G…old\n${run} remove C…account NUMBER
 <aside class="note"><h2>What this does not do</h2>
 <p>The guard does not limit amounts, and it does not look at which asset is withdrawn. A bot with this key can still withdraw everything to the account, which matters if the account also has a loan.</p>
 <p>It protects one permission. Any looser permission of the same key stays open.</p></aside>
-</div>`;
+</div>
+
+${walkthrough(repair)}`;
   return page({
     file: 'protect.html', title: 'policyci: protect an account', body,
     description: 'Four steps to give a bot a key on a Stellar smart account that can claim and withdraw to the account, and nothing else.',

@@ -143,8 +143,9 @@ fieldset input:focus-visible + span { outline: 3px solid var(--brand); outline-o
 .ask { display: grid; grid-template-columns: 5fr 7fr; gap: 48px; align-items: start; margin-top: 72px; }
 .ask-left { position: sticky; top: 24px; }
 .ask-left > p { margin-top: 10px; color: var(--muted); }
-#ask { margin-top: 22px; }
-#ask label { font-weight: 600; }
+#ask, #before { margin-top: 22px; }
+#ask label, #before label { font-weight: 600; }
+textarea { display: block; width: 100%; margin: 6px 0 10px; padding: 11px 14px; border: 1px solid var(--control); border-radius: 8px; background: var(--surface); color: var(--text); font: 15px/1.5 "IBM Plex Mono", ui-monospace, monospace; resize: vertical; overflow-wrap: anywhere; }
 .field { display: flex; gap: 8px; margin-top: 6px; }
 .field input { flex: 1; height: 44px; padding: 0 14px; border: 1px solid var(--control); border-radius: 8px; background: var(--surface); color: var(--text); font: 16px "IBM Plex Mono", ui-monospace, monospace; text-overflow: ellipsis; }
 .ask-left .try { margin-top: 20px; }
@@ -159,6 +160,7 @@ fieldset input:focus-visible + span { outline: 3px solid var(--brand); outline-o
 .report .scope { font-variant-numeric: tabular-nums; margin-top: 4px; font-size: 14px; color: var(--muted); }
 .report ul { list-style: none; }
 .report h4 { font-size: 16px; font-weight: 600; }
+.effect { margin-top: 12px; font-weight: 600; }
 .problems, .unknown { margin-top: 16px; padding: 14px 18px; border-radius: 10px; background: var(--danger-soft); }
 .unknown { background: var(--canvas); }
 .problems ul, .unknown ul { margin-top: 4px; }
@@ -217,6 +219,21 @@ summary { width: fit-content; padding: 6px 0; font-weight: 600; color: var(--lin
 .note { position: sticky; top: 24px; padding: 20px 22px; font-size: 15px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
 .note h2 { font-size: 20px; }
 .note p { margin-top: 8px; }
+
+/* The repair, step by step */
+.log { margin-top: 64px; padding-top: 40px; border-top: 1px solid var(--line); }
+.log > p { max-width: 76ch; margin-top: 10px; }
+.log table { width: 100%; margin-top: 20px; border-collapse: separate; border-spacing: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.log th, .log td { padding: 14px 18px; text-align: left; vertical-align: top; font-weight: 500; }
+.log thead th { font-size: 14px; color: var(--muted); }
+.log tbody th, .log tbody td { border-top: 1px solid var(--line); }
+.log tbody th { width: 46%; }
+.log small { display: block; margin-top: 2px; font-size: 14px; font-weight: 400; color: var(--muted); }
+.log strong { font-weight: 600; }
+.log .bad { color: var(--danger); }
+.log .good { color: var(--ok-text); }
+.log .stopped { color: var(--guard); }
+.log .none { color: var(--muted); }
 
 /* Evidence */
 main > section:not([class]) { margin-top: 56px; }
@@ -301,6 +318,12 @@ section:not(.ci) > pre { margin-top: 16px; }
   .samples button { height: 44px; }
   .ci { padding: 24px 20px; }
   .ci pre { width: 100%; font-size: 14px; }
+  .log table, .log tbody, .log tr, .log tbody th, .log td { display: block; width: auto; }
+  .log thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .log tbody tr { padding: 14px 16px; border-top: 1px solid var(--line); }
+  .log tbody th, .log tbody td { padding: 0; border: 0; }
+  .log td { margin-top: 6px; }
+  .log td[data-config]::before { content: attr(data-config) ": "; font-weight: 400; color: var(--muted); }
   /* One block per call; each result names its permission. */
   .matrix, .matrix tbody, .matrix tr, .matrix th[scope="row"], .matrix td, .matrix caption { display: block; }
   .matrix thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

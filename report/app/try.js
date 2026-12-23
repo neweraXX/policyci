@@ -1,10 +1,9 @@
 // Five calls, two accounts. Choosing a call shows what was recorded; "Simulate on testnet" signs it with the public demo key and simulates it.
 import { simulateCall } from '../live/attack.mjs';
-import { el, reason, runner, txLink } from './dom.js';
+import { demo, el, reason, runner, txLink } from './dom.js';
 import { GATE_SAYS, moneySays, outcome } from './outcomes.js';
 
 const sdk = window.StellarSdk;
-const demo = JSON.parse(document.getElementById('demo').textContent);
 const form = document.getElementById('try');
 const names = Object.keys(demo.accounts);
 let shown = 0; // a newer choice makes answers to an older one void

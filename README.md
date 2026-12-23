@@ -52,6 +52,14 @@ To replace a bot's open permission with a guarded one, follow [Protect](https://
 
 It reads every permission of an OpenZeppelin smart account on testnet, says what each key may do, and fails when it finds a problem: a key that can call a whole contract, a way around a guard, a guard that pins too little, or a "two signers" permission that one signer can use alone. It signs and sends nothing. The web page runs the same code. It recognises the account builds that Stellar's own [smart-account-kit](https://github.com/stellar/smart-account-kit) deploys, each rebuilt here from source byte for byte. [What it checks, and what it cannot](docs/CHECK.md).
 
+### Before you sign a change
+
+```bash
+make preview TX=change.xdr       # an unsigned transaction in base64, or a file with it; add KEY=<bot key>
+```
+
+A guard protects one permission, not the key, so a later "quick fix" permission can undo it. `make preview` takes a transaction that adds or removes a permission, has the network simulate it against the account as it is now, and answers what `make check` would answer afterwards. It fails when a problem is left, so a CI job can stop the change before anyone signs. [What it accepts](docs/CHECK.md#before-a-change-is-signed). OZ Policy Builder does a similar overlap check for policies it installs itself; this one reads any such transaction, whoever made it.
+
 ## What is in the 71 transactions
 
 | Matrix | Size | What it shows | Data |
@@ -92,7 +100,7 @@ Two funded projects create permissions: [Policywright](https://github.com/Nectar
 | [`contracts/call_guard`](contracts/call_guard) | the policy (Rust, 24 tests; run by `make test-contract`) |
 | [`contracts/fixtures`](contracts/fixtures), [`contracts/prebuilt`](contracts/prebuilt) | the accounts and policies the experiments run against, with sources; `scripts/rebuild-prebuilt.sh` rebuilds them |
 | [`runner`](runner) | creates accounts, installs policies, sends the cases to testnet |
-| [`live`](live) | reads and judges the permissions of OpenZeppelin accounts on testnet (`make check`), and simulates the bot's calls |
+| [`live`](live) | reads and judges the permissions of OpenZeppelin accounts on testnet (`make check`, `make preview`), and simulates the bot's calls |
 | [`report`](report) | the website; `make report` builds it from the verified evidence |
 | [`examples`](examples) | adds a guarded permission to an account, or removes one |
 | [`verify`](verify) | offline and online verifier, facts/labels, lint, tests |

@@ -14,4 +14,6 @@ while read -r file commit _; do
   if [[ $history == yes ]]; then time=$(git show -s --format=%cI "$commit"); else echo "note: no git history, so the prediction date is not checked"; fi
   NET=1 scripts/noderun.sh node verify/cli.mjs verify-online --input "$file" ${time:+--commit-time "$time"} </dev/null || status=$?
 done <<< "$runs"
+echo "== the repair shown on the Protect page"
+NET=1 scripts/noderun.sh node scripts/repair.mjs verify </dev/null || status=$?
 exit "$status"

@@ -129,3 +129,15 @@ test('testnet: our open account has a problem and our guarded one has none', { s
     assert.match(await textOf('#report'), answer);
   }
 });
+
+test('testnet: previewing an unsigned permission shows the way around our guard before it exists', { skip: !LIVE && 'set LIVE=1 to use the network' }, async () => {
+  await go('index.html');
+  const previewed = `!document.querySelector('#before .go').disabled && document.querySelector('#after .key, #after h3')`;
+  for (const [example, answer] of [['open', /^This key can do too much[\s\S]*Signing this creates 1 problem\.[\s\S]*Permission 1 is guarded, but this key may use permission 2/], ['guarded', /^No problem found by these checks[\s\S]*creates no new problem/]]) {
+    await click(`[data-example=${example}]`);
+    await browser.until(previewed, 40_000);
+    assert.match(await textOf('#after'), answer);
+  }
+  await browser.run(`(() => { const form = document.querySelector('#before'); form.elements.transaction.value = 'not a transaction'; form.requestSubmit(); })()`);
+  await browser.until(`/Nothing to preview/.test(document.querySelector('#after').innerText)`);
+});

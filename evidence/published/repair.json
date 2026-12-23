@@ -1,0 +1,90 @@
+{
+  "network": "testnet",
+  "account": "CC5TH3RSVBYYVIMAV6HFXOZ5AFB6I5NL33OS4MWEQ6XSQJ7KXNRH5TFK",
+  "account_build": "c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1",
+  "date": "2026-12-23T14:12:37.104Z",
+  "old_key": "c55828866eb839abf89b6d53f257a7b674f98e9f78686e27383a55784cf74e32",
+  "new_key": "40140fd053b8e35ed78ea6a45bfadcfb638cccc9422df0fdb6bc4a0bcd0a75b6",
+  "steps": [
+    {
+      "step": "the owner gives the bot a key with only a rate limit",
+      "hash": "1a28e254a571b732d068284d4ae6352b89ec15a0a61945b17f4d0519502a0de6",
+      "ledger": 6402280,
+      "status": "SUCCESS",
+      "old_key": {
+        "permissions": [
+          1
+        ],
+        "problems": [
+          "any-function"
+        ],
+        "not_judged": []
+      },
+      "new_key": {
+        "permissions": [],
+        "problems": [],
+        "not_judged": []
+      }
+    },
+    {
+      "step": "the bot withdraws 1 XLM to itself",
+      "hash": "922eabfcfd4aa0422f671546ef0bb171ef8bd7fe9ad8891a2b67e238618875be",
+      "ledger": 6402284,
+      "status": "SUCCESS"
+    },
+    {
+      "step": "the owner adds a guarded permission for a new key",
+      "hash": "ab6163f8f60782d8c0825f7dc99fccc4a7de470fbc960609519b9894c18b917e",
+      "ledger": 6402286,
+      "status": "SUCCESS",
+      "old_key": {
+        "permissions": [
+          1
+        ],
+        "problems": [
+          "any-function"
+        ],
+        "not_judged": []
+      },
+      "new_key": {
+        "permissions": [
+          2
+        ],
+        "problems": [],
+        "not_judged": []
+      }
+    },
+    {
+      "step": "the new key withdraws 1 XLM to the account",
+      "hash": "36ee717f19e03e968b82b83d561421e304ae679e5932dc9dc310bbd06ed453ec",
+      "ledger": 6402291,
+      "status": "SUCCESS"
+    },
+    {
+      "step": "the new key tries to withdraw 1 XLM to itself",
+      "hash": "4fe15cbc17034898ed84a4dd8c914e06b12e6c2accdecb804d4a3fb54ba6fe9f",
+      "ledger": 6402294,
+      "status": "FAILED",
+      "refused_by": "CAE5WEREVCOO6DPFQUQG4IX3JN5YKXBSWCEGHQUONSMX6VDZHP7ZCIWD",
+      "error": 3306
+    },
+    {
+      "step": "the owner removes the old permission",
+      "hash": "1de82916fc6da9ae73cd1ba16e9951150733562508fcca496483f58260d5e195",
+      "ledger": 6402296,
+      "status": "SUCCESS",
+      "old_key": {
+        "permissions": [],
+        "problems": [],
+        "not_judged": []
+      },
+      "new_key": {
+        "permissions": [
+          2
+        ],
+        "problems": [],
+        "not_judged": []
+      }
+    }
+  ]
+}

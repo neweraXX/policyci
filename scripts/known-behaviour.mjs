@@ -2,7 +2,8 @@
 // Does `make check` describe an account build the way that build behaves? For every account in known-builds.txt this creates
 // an account on testnet, adds permissions with two signers, reads them with the checker, then simulates one transfer
 // signed by one key and by both. A transfer must pass exactly when the checker says enough keys signed,
-// and the checker must report the problems listed below and no others.
+// and the checker must report the problems listed below and no others. Before each permission is added or removed, the unsigned
+// transaction is previewed; the preview must equal what the checker reads afterwards.
 //   NET=1 scripts/noderun.sh node scripts/known-behaviour.mjs
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
@@ -10,6 +11,7 @@ import * as sdk from '@stellar/stellar-sdk';
 import { audit } from '../live/audit.mjs';
 import { readAccount } from '../live/chain.mjs';
 import { XLM } from '../live/known.mjs';
+import { preview } from '../live/preview.mjs';
 import { RPC_URL, address, buildRaw, extSigner, friendbot, makeServers, map, signedEntry, submitSoroban, symbol } from '../runner/lib/stellar.mjs';
 
 const { Keypair, Operation, nativeToScVal, scValToNative, xdr } = sdk;
@@ -90,9 +92,18 @@ async function testBuild({ revision, wasm }) {
   const wallet = smartAccount({ rpc, payer, account, oldDigest: OLD_DIGEST.includes(revision) });
   const both = xdr.ScVal.scvVec([ownerSigner, extSigner(VERIFIER, bot.rawPublicKey())]);
   const same = xdr.ScVal.scvVec([VERIFIER, SECOND_VERIFIER].map((verifier) => extSigner(verifier, bot.rawPublicKey())));
+  const withoutLedgers = ({ ledgers, ...answer }) => JSON.stringify(answer);
+  const previews = [];
+  // Previews one unsigned change, makes it, and compares the two answers.
+  const change = async (label, fn, args) => {
+    const unsigned = await buildRaw(rpc, payer.publicKey(), Operation.invokeContractFunction({ contract: account, function: fn, args }));
+    const { then } = await preview(rpc, sdk, unsigned.toXDR());
+    await wallet.send(label, account, fn, args, [owner], 0);
+    previews.push({ label, same: withoutLedgers(then) === withoutLedgers(audit(await readAccount(rpc, sdk, account))) });
+  };
   for (const [name, { policies, twice }] of Object.entries(PERMISSIONS)) {
     const context = xdr.ScVal.scvVec([symbol('CallContract'), address(XLM)]);
-    await wallet.send(name, account, 'add_context_rule', [context, xdr.ScVal.scvString(name), xdr.ScVal.scvVoid(), twice ? same : both, policyMap(policies)], [owner], 0);
+    await change(name, 'add_context_rule', [context, xdr.ScVal.scvString(name), xdr.ScVal.scvVoid(), twice ? same : both, policyMap(policies)]);
   }
   const state = await readAccount(rpc, sdk, account);
   const { keys: [{ permissions: rules }], findings } = audit(state, { key: bot.rawPublicKey().toString('hex') });
@@ -109,6 +120,10 @@ async function testBuild({ revision, wasm }) {
     const said = ({ ok, error }) => (ok ? 'passes' : `refused, ${error.split('\n')[0]}`);
     return { ok: agrees, text: `${agrees ? 'ok  ' : 'FAIL'} ${name}: needs ${needed}, bot alone ${alone ? 'can' : 'cannot'}, reports ${reported.join(' + ') || 'nothing'}; bot ${said(one)}; all signers ${said(all)}` };
   }));
+  await change('removing one', 'remove_context_rule', [u32(rules[0].id)]);
+  const right = previews.filter(({ same }) => same).length;
+  const foreseen = right === previews.length;
+  lines.push({ ok: foreseen, text: `${foreseen ? 'ok  ' : 'FAIL'} ${right} of ${previews.length} previews equal the account read after signing${foreseen ? '' : `: not ${previews.filter(({ same }) => !same).map(({ label }) => label)}`}` });
   const complete = !state.missing.length && rules.length === Object.keys(PERMISSIONS).length;
   return { ok: complete && lines.every(({ ok }) => ok), text: [`${wasm.slice(0, 8)} from ${revision}, account ${account}`, ...lines.map(({ text }) => `  ${text}`), ...state.missing.map((gap) => `  FAIL not read: ${gap}`)].join('\n') };
 }

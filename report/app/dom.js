@@ -25,3 +25,7 @@ export function runner(button, busyText) {
     }
   };
 }
+
+/** The page's data, and the public key of our demo bot as the permissions list it. */
+export const demo = JSON.parse(document.getElementById('demo').textContent);
+export const demoKey = Array.from(window.StellarSdk.StrKey.decodeEd25519PublicKey(demo.bot), (byte) => byte.toString(16).padStart(2, '0')).join('');

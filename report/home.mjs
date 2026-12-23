@@ -28,12 +28,12 @@ function recordedResult(cell, policies) {
 }
 
 /** What the scripts need, taken from the plan, the evidence and the deployed accounts. */
-function demoData(cells, plan, { accounts, verifier, policies }) {
+function demoData(cells, plan, { accounts, bot, verifier, policies }) {
   const byCase = (pick) => Object.fromEntries(CASES.map((id) => [id, pick(id)]));
   return {
     calls: byCase((id) => plan.cells.find((cell) => cell.config === 'open' && cell.case === id).call),
     recorded: Object.fromEntries(ACCOUNTS.map(({ name }) => [name, byCase((id) => recordedResult(cells.get(`${name}/${id}`), policies))])),
-    accounts: { open: accounts.open, guarded: accounts.guarded }, verifier, policies, assets: plan.assets,
+    accounts: { open: accounts.open, guarded: accounts.guarded }, bot, verifier, policies, assets: plan.assets,
   };
 }
 
@@ -72,16 +72,16 @@ export function homePage({ separate, plan, demo }) {
 <section class="duel" aria-label="The same call on two accounts">
 <form id="try"><fieldset><legend class="unseen">What the bot tries</legend>
 ${GROUPS.map(({ title, cases }) => `<div class="group"><p>${title}</p><div class="row">${cases.map(([id, name]) => `<label><input type="radio" name="call" value="${id}"${id === 'T3' ? ' checked' : ''}><span>${name}</span></label>`).join('')}</div></div>`).join('\n')}
-</fieldset><button class="go">Run it live</button></form>
+</fieldset><button class="go">Simulate on testnet</button></form>
 <div class="scenes">
 ${ACCOUNTS.map((account) => scene(account, data)).join('\n')}
 </div>
-<noscript><p class="noscript">Choosing another call and running it live need JavaScript. The results shown are recorded transactions.</p></noscript>
+<noscript><p class="noscript">Choosing another call and simulating it need JavaScript. The results shown are recorded transactions.</p></noscript>
 </section>
 
 <section class="ask" id="check">
-<div class="ask-left"><h2>What can your bot do?</h2>
-<p>Paste the address of a smart account built with OpenZeppelin, on Stellar’s test network. We read its permissions and say what each key may do. No wallet, nothing to sign.</p>
+<div class="ask-left"><h2>What can your own bot do?</h2>
+<p>Paste the address of a smart account built with OpenZeppelin, on Stellar’s test network. We read its permissions and say what each key may do, and what we cannot judge. No wallet, nothing to sign.</p>
 <form id="ask"><label for="account">Account address</label><div class="field"><input id="account" name="account" placeholder="C…" spellcheck="false" autocomplete="off"><button class="go">Check</button></div></form>
 <p class="try">Or look at one of ours</p>
 <div class="samples">${SAMPLES.map(([name, title]) => `<button type="button" data-account="${demo.accounts[name].account}" aria-pressed="false">${title}</button>`).join('')}</div></div>
@@ -94,7 +94,7 @@ ${signers(cells.get('joint/T3'), 'Two signers, no policy', 'Refused', false)}
 ${signers(cells.get('joint-rate/T3'), 'Two signers and a rate limit', 'The bot took 1 XLM', true)}
 </section>
 
-<section class="ci"><div><p class="for">For developers</p><h2>Fail the build when a bot key can do too much</h2><p>The same check for a terminal or a CI job. <a href="${REPO}/blob/main/docs/CHECK.md">What it covers, and what it cannot judge</a></p></div>
+<section class="ci"><div><p class="for">For developers</p><h2>Fail the build when these checks find a problem</h2><p>The same check for a terminal or a CI job. It reads the account as it is on the ledger. <a href="${REPO}/blob/main/docs/CHECK.md">What it covers, and what it cannot judge</a></p></div>
 <pre tabindex="0"><code>make build
 make check ACCOUNT=C… KEY=…</code></pre></section>`;
   return page({

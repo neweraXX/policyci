@@ -166,6 +166,10 @@ fieldset input:focus-visible + span { outline: 3px solid var(--brand); outline-o
 .key { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); }
 .key li { display: grid; grid-template-columns: 150px 1fr; gap: 16px; margin-top: 10px; overflow-wrap: anywhere; }
 .key li span:first-child { font-weight: 500; }
+.key-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.pick { flex: none; height: 36px; padding: 0 12px; border: 1px solid var(--control); border-radius: 8px; background: transparent; font-size: 14px; font-weight: 500; }
+.pick:hover { background: var(--guard-soft); }
+.which { margin-top: 12px; }
 .key small { display: block; font-size: 14px; font-weight: 400; color: var(--muted); }
 
 /* Two signers */
@@ -183,13 +187,13 @@ fieldset input:focus-visible + span { outline: 3px solid var(--brand); outline-o
 .signs .no { border: 1px dashed var(--control); color: var(--muted); }
 .signs .yes { border: 1px solid var(--strong); background: var(--strong); color: #fff; }
 
-.ci { display: flex; align-items: center; justify-content: space-between; gap: 24px 40px; flex-wrap: wrap; margin-top: 72px; padding: 30px 32px; border-radius: 16px; background: var(--strong); color: #fff; }
+.ci { display: flex; align-items: center; justify-content: space-between; gap: 24px 40px; margin-top: 72px; padding: 30px 32px; border-radius: 16px; background: var(--strong); color: #fff; }
 .ci h2 { font-size: 24px; }
 .ci p { margin-top: 6px; color: #d9ddf3; }
 .ci .for { margin: 0 0 2px; font-size: 14px; }
 .ci a { color: #fff; }
 pre { margin: 0; padding: 18px 20px; border-radius: 10px; background: var(--strong); color: #fff; overflow-x: auto; font-size: 15px; line-height: 1.6; }
-.ci pre { margin: 0; background: #161a36; }
+.ci pre { flex: none; margin: 0; background: #161a36; }
 footer { margin-top: 56px; padding: 22px 0 40px; border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); }
 
 /* Protect */
@@ -237,6 +241,7 @@ section:not(.ci) > pre { margin-top: 16px; }
   #try { flex-direction: column; align-items: stretch; }
   .ask, .trap { grid-template-columns: 1fr; gap: 24px; }
   .ask-left, .note { position: static; }
+  .ci { flex-wrap: wrap; }
   .guide { grid-template-columns: 1fr; gap: 40px; }
 }
 @media (max-width: 760px) {
@@ -253,7 +258,7 @@ section:not(.ci) > pre { margin-top: 16px; }
   fieldset { gap: 12px; }
   .group { gap: 6px 8px; }
   .group + .group { padding-left: 0; border-left: 0; }
-  fieldset span { padding: 0 12px; font-size: 15px; }
+  fieldset span { padding: 0 9px; font-size: 14px; }
   /* Both answers stay on one screen: the pictures shrink to their icons, the words below say the rest. */
   .scene { padding: 14px 14px 16px; }
   .scene h2 { font-size: 16px; min-height: 2.7em; }
@@ -274,8 +279,8 @@ section:not(.ci) > pre { margin-top: 16px; }
   .source { line-height: 1.45; }
   .source b { margin-bottom: 4px; }
   .source span { display: block; }
-  .row { flex-wrap: nowrap; margin-inline: -16px; padding: 3px 16px; overflow-x: auto; scrollbar-width: none; }
-  .row label { flex: none; }
+  .row { gap: 6px; }
+  .pick { height: 44px; }
   .steps { gap: 32px; }
   .steps li > pre code { white-space: pre-wrap; overflow-wrap: anywhere; }
   .steps li { padding-left: 0; }

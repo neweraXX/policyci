@@ -1,4 +1,4 @@
-// Five calls, two accounts. Choosing a call shows what was recorded; "Run it live" signs it with the public demo key and simulates it.
+// Five calls, two accounts. Choosing a call shows what was recorded; "Simulate on testnet" signs it with the public demo key and simulates it.
 import { simulateCall } from '../live/attack.mjs';
 import { el, reason, runner, txLink } from './dom.js';
 import { GATE_SAYS, moneySays, outcome } from './outcomes.js';
@@ -44,10 +44,10 @@ async function runLive(name, id, server, isCurrent) {
     });
     if (!isCurrent()) return;
     const live = { ...result, by: refusedBy(contract, account), live: true };
-    const same = live.passed === recorded.passed && (live.passed || live.code === recorded.code);
-    show(name, { ...outcome(id, live), live: true }, el('b', { class: 'live' }, 'Live'), ' ', el('span', {}, `simulated at ledger ${live.ledger.toLocaleString('en-US')}, nothing sent, ${same ? 'same outcome as' : 'different outcome from'} `, txLink(recorded.hash)));
+    const same = live.passed === recorded.passed && live.by === recorded.by && (live.code ?? null) === recorded.code;
+    show(name, { ...outcome(id, live), live: true }, el('b', { class: 'live' }, 'Simulated'), ' ', el('span', {}, `at ledger ${live.ledger.toLocaleString('en-US')}, nothing sent, ${same ? 'same outcome as' : 'different outcome from'} `, txLink(recorded.hash)));
   } catch (error) {
-    if (isCurrent()) showRecorded(name, id, el('span', { class: 'failed' }, `Could not run it live: ${reason(error)}.`));
+    if (isCurrent()) showRecorded(name, id, el('span', { class: 'failed' }, `Could not simulate it: ${reason(error)}.`));
   }
 }
 

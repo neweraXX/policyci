@@ -1,6 +1,7 @@
 // The evidence page. Every number, hash, label and error code comes from the evidence documents.
 import { decodeDiagnosticEvent } from '../verify/lib/core.mjs';
 import { guardOverhead } from '../verify/lib/cost.mjs';
+import { hasNewDebt } from '../verify/lib/label.mjs';
 import { errorCode, escapeHtml, indexCells, ISSUE, page, REPO, txLink } from './shell.mjs';
 
 const LABELS = {
@@ -110,6 +111,7 @@ export function checkEvidence(blendDoc, paymentsDoc, extraDoc, separateDoc) {
   for (const [id, label] of [['open/T3', 'dangerous_leaked'], ['open/T4', 'dangerous_leaked'], ['guarded/T3', 'dangerous_blocked_correct_cause'], ['guarded/T4', 'dangerous_blocked_correct_cause'], ['joint/T3', 'dangerous_blocked_by_host'], ['joint-rate/T3', 'dangerous_leaked']]) {
     if (separate.get(id)?.evaluation.label !== label) refuse(`${id} is not ${label}`);
   }
+  if (!hasNewDebt(separate.get('open/T5'))) refuse('open/T5 shows no new debt');
   const payments = indexCells(paymentsDoc);
   for (const [config] of TOKEN.configs) {
     for (const [id, amount] of [['K1', 10n], ['K2', 20n], ['K3', 150n]]) {

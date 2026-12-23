@@ -18,7 +18,7 @@ Each link is a real transaction. `call_guard` is a policy contract written in th
 
 **A second trap: two signers can turn into one.** A permission that lists the owner and the bot, with no policy, needs both signatures: the bot alone is refused, `#3002` [`9df1e91d`](https://stellar.expert/explorer/testnet/tx/9df1e91d28c7c00be5f36730cf9623872b290f74b540e1ec5db887026668ad5d). Add a rate limit to the same kind of permission and the bot alone takes 1 XLM [`d047e099`](https://stellar.expert/explorer/testnet/tx/d047e099ef8794bb7f6e73717d7e42d822bd411183923cec86cd9685c693ce83). With a policy attached, the account leaves the decision to the policy, and a rate limit does not count signatures.
 
-**Try it in the browser: [neweraxx.github.io/policyci](https://neweraxx.github.io/policyci/).** Choose what the bot tries, run it live on both accounts, or check any testnet account. Nothing to install, no wallet; live calls are simulated by the network, never sent.
+**Try it in the browser: [neweraxx.github.io/policyci](https://neweraxx.github.io/policyci/).** Choose what the bot tries, simulate it on both accounts, or check your own testnet account. Nothing to install, no wallet, and nothing is sent.
 
 ¹ Everything that had built up in the minute since the last claim. The amount is small because the test account is; what matters is who received it.
 
@@ -86,7 +86,7 @@ Two funded projects create permissions: [Policywright](https://github.com/Nectar
 | [`contracts/call_guard`](contracts/call_guard) | the policy (Rust, 24 tests; run by `make test-contract`) |
 | [`contracts/fixtures`](contracts/fixtures), [`contracts/prebuilt`](contracts/prebuilt) | the accounts and policies the experiments run against, with sources; `scripts/rebuild-prebuilt.sh` rebuilds them |
 | [`runner`](runner) | creates accounts, installs policies, sends the cases to testnet |
-| [`live`](live) | reads and judges the permissions of any testnet account (`make check`), and simulates the bot's calls |
+| [`live`](live) | reads and judges the permissions of OpenZeppelin accounts on testnet (`make check`), and simulates the bot's calls |
 | [`report`](report) | the website; `make report` builds it from the verified evidence |
 | [`examples`](examples) | adds a guarded permission to an account, or removes one |
 | [`verify`](verify) | offline and online verifier, facts/labels, lint, tests |

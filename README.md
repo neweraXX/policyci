@@ -22,6 +22,12 @@ Each link is a real transaction. `call_guard` is a policy contract written in th
 
 ¹ Everything that had built up in the minute since the last claim. The amount is small because the test account is; what matters is who received it.
 
+## How common is an open permission?
+
+In the week to 23 December 2026, 3,168 testnet accounts, not counting ours, were given a permission on a contract other than themselves. **499 of them (16%) got at least one that lets a single key call that whole contract, with no policy at all**, across 90 contracts. That is the open account above without even the rate limit.
+
+We counted permissions being added, ledgers 6281117-6401976. Many of these are test accounts, some may have been changed since, and for some the open permission may be intended. `NET=1 scripts/noderun.sh node scripts/survey.mjs` counts again for the current week; it prints totals only, never an address.
+
 ## Check it yourself
 
 Needs Docker, `make` and `git`.

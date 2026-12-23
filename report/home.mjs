@@ -88,6 +88,11 @@ ${ACCOUNTS.map((account) => scene(account, data)).join('\n')}
 <div class="report" id="report" aria-live="polite"><p>The answer appears here: every key on the account, what it may call, and what looks wrong.</p></div>
 </section>
 
+<section class="common"><p class="share">499 <span>of 3,168</span></p>
+<div><h2>Open permissions are not rare</h2>
+<p>In the week to 23 December 2026, 3,168 testnet accounts, not counting ours, were given a permission on another contract. 499 of them let a single key call that whole contract, with no policy at all. Many are test accounts, and some may intend it. <a href="${REPO}#how-common-is-an-open-permission">How we counted</a></p></div>
+</section>
+
 <section class="trap"><div><h2>Two signers can turn into one</h2>
 <p>A permission that lists the owner and the bot needs both signatures, until you add a rate limit. Then only the rate limit decides, and it does not check who signed. OpenZeppelin <a href="https://github.com/OpenZeppelin/stellar-contracts/blob/v0.8.0/packages/accounts/README.md">documents this</a>; the check above finds it.</p></div>
 ${signers(cells.get('joint/T3'), 'Two signers, no policy', 'Refused', false)}

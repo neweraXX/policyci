@@ -172,6 +172,12 @@ fieldset input:focus-visible + span { outline: 3px solid var(--brand); outline-o
 .which { margin-top: 12px; }
 .key small { display: block; font-size: 14px; font-weight: 400; color: var(--muted); }
 
+/* One number */
+.common { display: grid; grid-template-columns: 5fr 7fr; gap: 48px; align-items: center; margin-top: 72px; padding: 32px 0; border-block: 1px solid var(--line); }
+.share { font-size: 76px; font-weight: 700; line-height: 1; letter-spacing: -0.035em; font-variant-numeric: tabular-nums; color: var(--danger); }
+.share span { font-size: 26px; font-weight: 500; letter-spacing: -0.01em; color: var(--muted); }
+.common h2 + p { margin-top: 8px; }
+
 /* Two signers */
 .trap { display: grid; grid-template-columns: 5fr 3.500fr 3.500fr; gap: 24px; align-items: stretch; margin-top: 72px; }
 .trap > div:first-child { padding-right: 24px; }
@@ -239,7 +245,7 @@ section:not(.ci) > pre { margin-top: 16px; }
 
 @media (max-width: 1000px) {
   #try { flex-direction: column; align-items: stretch; }
-  .ask, .trap { grid-template-columns: 1fr; gap: 24px; }
+  .ask, .trap, .common { grid-template-columns: 1fr; gap: 24px; }
   .ask-left, .note { position: static; }
   .ci { flex-wrap: wrap; }
   .guide { grid-template-columns: 1fr; gap: 40px; }
@@ -286,7 +292,10 @@ section:not(.ci) > pre { margin-top: 16px; }
   .steps li { padding-left: 0; }
   .steps li::before { position: static; margin-bottom: 10px; }
   .steps li:not(:last-child)::after { display: none; }
-  .ask, .trap, .ci { margin-top: 48px; }
+  .ask, .trap, .ci, .common { margin-top: 48px; }
+  .common { gap: 12px; padding: 24px 0; }
+  .share { font-size: 56px; }
+  .share span { font-size: 20px; }
   .report { padding: 20px 18px; }
   .key li { grid-template-columns: 1fr; gap: 0; margin-top: 12px; }
   .samples button { height: 44px; }

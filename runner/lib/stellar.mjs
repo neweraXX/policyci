@@ -50,7 +50,8 @@ function scMap(entries) {
   return xdr.ScVal.scvMap(entries.map(([key, value]) => new xdr.ScMapEntry({ key, val: value })));
 }
 
-export function signedEntry({ account, verifier, kp, kps = null, root, ruleIds, expLedger, nonce }) {
+// `oldDigest`: OpenZeppelin accounts before v0.8.0 sign the payload followed by the rule ids.
+export function signedEntry({ account, verifier, verifiers = [], kp, kps = null, root, ruleIds, expLedger, nonce, oldDigest = false }) {
   const signers = kps || (kp ? [kp] : []);
   if (!signers.length) throw new Error('signedEntry requires at least one signer');
   const entryNonce = nonce ?? xdr.Int64.fromString(BigInt(`0x${crypto.randomBytes(7).toString('hex')}`).toString());
@@ -66,7 +67,8 @@ export function signedEntry({ account, verifier, kp, kps = null, root, ruleIds, 
     [symbol('context_rule_ids'), xdr.ScVal.scvVec(ruleValues)],
     [symbol('signature_payload'), xdr.ScVal.scvBytes(payload)],
   ]);
-  const signatures = signers.map((signer) => [extSigner(verifier, signer.rawPublicKey()), xdr.ScVal.scvBytes(signer.sign(hash(preimage.toXDR())))])
+  const digest = hash(oldDigest ? Buffer.concat([payload, xdr.ScVal.scvVec(ruleValues).toXDR()]) : preimage.toXDR());
+  const signatures = signers.map((signer, index) => [extSigner(verifiers[index] ?? verifier, signer.rawPublicKey()), xdr.ScVal.scvBytes(signer.sign(digest))])
     .sort(([left], [right]) => Buffer.compare(left.toXDR(), right.toXDR()));
   const authPayload = scMap([
     [symbol('context_rule_ids'), xdr.ScVal.scvVec(ruleValues)],

@@ -27,7 +27,7 @@ function publicKeyHex(key) {
 }
 
 function permissionLine(item) {
-  const signing = item.alone ? 'this key alone' : `with all ${item.signers} signers`;
+  const signing = item.alone ? 'this key alone' : item.needed === item.signers ? `with all ${item.signers} signers` : `with ${item.needed} of ${item.signers} signers`;
   const parts = [`may ${item.may}${item.on ? ` on ${item.on}` : ''}`, item.limit, signing, item.expired && 'EXPIRED'];
   return `  permission ${item.id} "${plain(item.name)}": ${parts.filter(Boolean).join(', ')}`;
 }

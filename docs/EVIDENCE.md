@@ -11,9 +11,9 @@ Published evidence is three files: [`token-matrix-results.json`](../evidence/pub
 
 ## What counts
 
-- **Blocked by a policy**: the transaction FAILED, that policy's contract emitted the first policy error in that transaction, and another call by the same signer succeeded under the same configuration. Other policies on the same rule also appear in the trace because they ran and passed; they get no credit.
-- **Leaked**: measured state changed against the account (balance, Blend position or recipient balance). SUCCESS alone is not a leak.
-- **Guard bypassed** (`rule_bypass`): the identical call by the same signer was blocked by a policy under one rule and succeeded, paying the bot, under another.
+- **Blocked by a policy**: the transaction FAILED, the first contract `ScError` names a policy that appears in the event-derived `policiesRun`, and a same-account, same-verifier, same-public-key SUCCESS control uses the same rule ID. The control fields are not trusted.
+- **Leaked**: diagnostic SAC transfers (or Blend transfers emitted by SAC) are positive and agree with the measured state delta. SUCCESS alone is not a leak.
+- **Guard bypassed** (`rule_bypass`): the identical call, same account and same signing key was blocked by policy under a different rule and succeeded with a positive transfer.
 - **Not a result**: network failures, and the rate limiter running out of calls (`#3231`), are infrastructure errors.
 
 ## How strong each check is
@@ -33,8 +33,8 @@ Soroban RPC drops old transactions, usually after about a week. After that, Hori
 | envelope byte or transaction hash | XDR decoding and recomputed Stellar hash |
 | recipient, arguments or rule ID | the decoded call and its authorization entry |
 | event byte | XDR decoding of the event chain |
-| error code, or which policy rejected the call | the decoded error event |
+| error code, or which policy rejected the call | the first decoded `ScError` and event-derived policy calls |
 | ledger | the ledger saved with the RPC capture |
-| before/after state | only the file's own checksum: the verifier cannot re-read past state from the network |
+| before/after state or transfer amount | the saved state delta and diagnostic transfer events must agree; missing balances are not treated as zero |
 
 These cases are tests in [`verify/test`](../verify/test).

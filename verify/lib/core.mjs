@@ -71,6 +71,13 @@ function scAddressValue(value) {
 
 export function scValValue(value) {
   const name = value.switch().name;
+  if (name === 'scvError') {
+    const error = value.error();
+    const errorType = error.switch().name.replace(/^scErrorType/, '').replace(/^./, (char) => char.toLowerCase());
+    let code = null;
+    try { code = error.code?.() ?? null; } catch { code = null; }
+    return { error_type: errorType, code: code === null || code === undefined ? null : Number(code.toString()) };
+  }
   if (name === 'scvSymbol') return value.sym().toString();
   if (name === 'scvString') return value.str().toString();
   if (name === 'scvU32' || name === 'scvI32') return Number(value[name.slice(3).toLowerCase()]());
@@ -196,16 +203,21 @@ export function decodeDiagnosticEvent(encoded) {
 
 export function decodeCapture(capture) {
   const encoded = capture?.rpc_events_b64;
-  if (!Array.isArray(encoded) || encoded.length === 0) return { events: [], error: 'capture has no diagnostic events' };
   const events = [];
-  for (const item of encoded) {
-    try {
-      events.push(decodeDiagnosticEvent(item));
-    } catch (error) {
-      return { events, error: `diagnostic event XDR is unreadable: ${error.message}` };
-    }
+  if (Array.isArray(encoded)) for (const item of encoded) {
+    try { events.push(decodeDiagnosticEvent(item)); }
+    catch (error) { return { events, error: `diagnostic event XDR is unreadable: ${error.message}` }; }
   }
-  return { events, error: null };
+  if (!events.some((event) => event.topics.includes('error')) && capture?.result_meta_xdr) {
+    try {
+      const meta = xdr.TransactionMeta.fromXDR(capture.result_meta_xdr, 'base64');
+      const name = meta.switch().name;
+      const soroban = meta[name]().sorobanMeta?.();
+      const diagnostic = soroban?.diagnosticEvents?.() || [];
+      if (diagnostic.length > events.length) return { events: diagnostic.map((event) => decodeDiagnosticEvent(event.toXDR('base64'))), error: null };
+    } catch { /* meta is optional; rpc_events_b64 remains the source of truth when it is usable */ }
+  }
+  return { events, error: events.length ? null : 'capture has no diagnostic events' };
 }
 
 export function numericEventsCode(events) {

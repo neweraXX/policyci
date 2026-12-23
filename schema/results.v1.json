@@ -197,7 +197,7 @@
         "evaluation": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["label", "intent", "call", "state_before", "state_after", "harm"],
+            "required": ["label", "intent", "call", "rule_id", "recipient", "state_before", "state_after", "harm"],
           "properties": {
             "label": { "$ref": "#/$defs/label" },
             "intent": {
@@ -217,7 +217,7 @@
             "call": {
               "type": "object",
               "additionalProperties": false,
-              "required": ["fn", "args"],
+              "required": ["contract", "fn", "args"],
               "properties": {
                 "contract": { "type": "string", "minLength": 1 },
                 "fn": { "type": "string", "minLength": 1 },

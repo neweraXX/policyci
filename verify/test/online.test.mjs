@@ -11,7 +11,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const FIXTURE = path.join(ROOT, 'verify/testdata/results.json');
 const CLI = path.join(ROOT, 'verify/cli.mjs');
 
-function serverFor(doc, oldestLedger, direct, horizonMismatch = false) {
+function serverFor(doc, oldestLedger, direct, horizonMismatch = false, malformedHorizon = false) {
   const byHash = new Map(doc.cells.map((cell) => [cell.execution.hash, cell]));
   return http.createServer(async (request, response) => {
     if (request.method === 'POST') {
@@ -28,14 +28,19 @@ function serverFor(doc, oldestLedger, direct, horizonMismatch = false) {
       return;
     }
     const hash = request.url.split('/').at(-1);
+    if (malformedHorizon) {
+      response.writeHead(200, { 'content-type': 'application/json' });
+      response.end('{not-json');
+      return;
+    }
     const cell = byHash.get(hash);
     response.writeHead(200, { 'content-type': 'application/json' });
     response.end(JSON.stringify({ hash, successful: horizonMismatch && cell === doc.cells[0] ? cell.execution.status !== 'SUCCESS' : cell.execution.status === 'SUCCESS', ledger: cell.execution.ledger, envelope_xdr: cell.execution.envelope_xdr }));
   });
 }
 
-async function invoke(doc, oldestLedger, direct, horizonMismatch = false) {
-  const server = serverFor(doc, oldestLedger, direct, horizonMismatch);
+async function invoke(doc, oldestLedger, direct, horizonMismatch = false, malformedHorizon = false) {
+  const server = serverFor(doc, oldestLedger, direct, horizonMismatch, malformedHorizon);
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   const port = server.address().port;
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'policyci-online-'));
@@ -86,5 +91,12 @@ test('retention expiry still checks Horizon before using stored snapshot', async
   assert.equal(result.exit, 1);
   assert.match(result.report.errors.join(' '), /Horizon successful/i);
   assert.equal(result.report.summary.stored_snapshot_only, 41);
+});
+
+test('malformed Horizon JSON is a failed online verification', async () => {
+  const doc = JSON.parse(await fs.readFile(FIXTURE, 'utf8'));
+  const result = await invoke(doc, 1, true, false, true);
+  assert.notEqual(result.exit, 0);
+  assert.match(result.report.errors.join(' '), /invalid_json/i);
 });
 

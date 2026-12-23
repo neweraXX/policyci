@@ -1,12 +1,17 @@
 import { decodeCapture, decodeDiagnosticEvent, formatAjvErrors, makeValidator, readJson, txHashFromEnvelope, writeJson, xdr } from './core.mjs';
-import { EXIT, checkSemantic, verifyCell } from './verifier.mjs';
+import { EXIT, checkSemantic, upgradeLegacyDocument, verifyCell } from './verifier.mjs';
 
 async function httpJson(url, options = {}) {
   let response;
   try { response = await fetch(url, { ...options, headers: { accept: 'application/json', ...(options.headers || {}) } }); }
   catch (error) { const wrapped = new Error(`rpc_unreachable: ${error.message}`); wrapped.kind = 'rpc_unreachable'; throw wrapped; }
   if (!response.ok) { const error = new Error(`http_error:${response.status} ${url}`); error.kind = 'http_error'; throw error; }
-  return response.json();
+  try { return await response.json(); }
+  catch (error) {
+    const wrapped = new Error(`invalid_json:${error.message} ${url}`);
+    wrapped.kind = 'invalid_json';
+    throw wrapped;
+  }
 }
 
 async function rpc(url, method, params = {}) {
@@ -50,6 +55,7 @@ export async function verifyOnline({ input, report, horizonUrl, rpcUrl }) {
     const out = { mode: 'online', ok: false, exit_code: EXIT.UNREADABLE, errors: [`cannot read results: ${error.message}`], cells: [] };
     await writeJson(report, out); return out;
   }
+  doc = upgradeLegacyDocument(doc);
   const validate = await makeValidator();
   if (!validate(doc)) {
     const out = { mode: 'online', ok: false, exit_code: EXIT.UNREADABLE, errors: formatAjvErrors(validate.errors), cells: [] };
@@ -71,7 +77,13 @@ export async function verifyOnline({ input, report, horizonUrl, rpcUrl }) {
     const reasons = [];
     let horizon;
     try { horizon = await horizonTx(horizonUrl, cell.execution.hash); }
-    catch (error) { reasons.push(`horizon: ${error.message}`); infra = infra || error.kind === 'rpc_unreachable' || error.kind === 'http_error'; cells.push({ id, result: 'mismatch', provenance: 'unreadable', ok: false, reasons }); continue; }
+    catch (error) {
+      reasons.push(`horizon: ${error.message}`);
+      infra = infra || error.kind === 'rpc_unreachable' || error.kind === 'http_error';
+      cells.push({ id, result: 'mismatch', provenance: 'unreadable', ok: false, reasons });
+      errors.push(`${id}: ${reasons.join('; ')}`);
+      continue;
+    }
     const expectedSuccessful = cell.execution.status === 'SUCCESS';
     if (Boolean(horizon.successful) !== expectedSuccessful) reasons.push(`Horizon successful=${horizon.successful} does not match ${cell.execution.status}`);
     if (horizon.ledger !== cell.execution.ledger) reasons.push(`Horizon ledger ${horizon.ledger} does not match ${cell.execution.ledger}`);

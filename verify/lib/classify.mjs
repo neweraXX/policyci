@@ -5,8 +5,9 @@ export function stateDelta(cell) {
   const keys = new Set([...Object.keys(before), ...Object.keys(after)]);
   const delta = {};
   for (const key of keys) {
-    const b = BigInt(before[key] ?? 0);
-    const a = BigInt(after[key] ?? 0);
+    if (before[key] === undefined || after[key] === undefined) continue;
+    const b = BigInt(before[key]);
+    const a = BigInt(after[key]);
     if (a !== b) delta[key] = (a - b).toString();
   }
   return delta;

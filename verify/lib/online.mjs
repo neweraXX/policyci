@@ -1,5 +1,6 @@
+import { Address, xdr } from '@stellar/stellar-sdk';
 import { decodeCapture, formatAjvErrors, makeValidator, readJson, txHashFromEnvelope, writeJson } from './core.mjs';
-import { EXIT, checkSemantic, verifyCell } from './verifier.mjs';
+import { buildFactsContext, checkFactsConsistency, EXIT, checkSemantic, verifyCell } from './verifier.mjs';
 import { experimentFor } from './experiments.mjs';
 import { factsFrom } from './facts.mjs';
 
@@ -59,6 +60,47 @@ function rpcDiagnostics(result) {
   return result?.diagnosticEventsXdr || result?.diagnostic_events_xdr || [];
 }
 
+function contractInstanceKey(address) {
+  const data = new xdr.LedgerKeyContractData({
+    contract: new Address(address).toScAddress(), key: xdr.ScVal.scvLedgerKeyContractInstance(),
+    durability: xdr.ContractDataDurability.persistent(),
+  });
+  return xdr.LedgerKey.contractData(data).toXDR('base64');
+}
+
+function wasmHashFromEntry(entry) {
+  const raw = entry?.xdr || entry?.data;
+  if (typeof raw === 'string') {
+    try {
+      const value = xdr.LedgerEntryData.fromXDR(raw, 'base64').contractData().val().instance().executable();
+      return value.wasmHash().toString('hex');
+    } catch { return null; }
+  }
+  if (typeof entry?.wasm_hash === 'string') return entry.wasm_hash;
+  if (typeof entry?.wasmHash === 'string') return entry.wasmHash;
+  return null;
+}
+
+async function readPolicyHashes(rows, rpcUrl, plan) {
+  const addresses = [...new Set(rows.flatMap((row) => row.cell.execution.policy_contracts || []))];
+  const hashes = new Map();
+  for (const address of addresses) {
+    const result = await rpc(rpcUrl, 'getLedgerEntries', { keys: [contractInstanceKey(address)] });
+    const hash = wasmHashFromEntry(result?.entries?.[0]);
+    if (hash) hashes.set(address, hash);
+  }
+  const errors = [];
+  for (const row of rows) {
+    const expected = plan?.configurations?.[row.cell.config_id]?.policies || [];
+    const actual = row.cell.execution.policy_contracts || [];
+    expected.forEach((policy, index) => {
+      const hash = hashes.get(actual[index]);
+      if (hash && hash !== policy.wasm) errors.push(`cell ${row.id}: policy ${policy.role} wasm hash differs from MANIFEST`);
+    });
+  }
+  return { hashes, errors };
+}
+
 async function mapLimit(items, limit, worker) {
   const output = Array(items.length);
   let cursor = 0;
@@ -75,10 +117,13 @@ async function mapLimit(items, limit, worker) {
 }
 
 function resultRow(cell, result, facts) {
-  return { id: `${cell.case_id}/${cell.config_id}`, cell, result: { id: `${cell.case_id}/${cell.config_id}`, ...result }, facts };
+  return {
+    id: `${cell.case_id}/${cell.config_id}`, cell, result: { id: `${cell.case_id}/${cell.config_id}`, ...result }, facts,
+    savedEvents: cell.execution.capture.rpc_events_b64,
+  };
 }
 
-export async function verifyOnline({ input, report, horizonUrl, rpcUrl, experiment = null }) {
+export async function verifyOnline({ input, report, horizonUrl, rpcUrl, experiment = null, commitTimestamp = null }) {
   let doc;
   try { doc = await readJson(input); } catch (error) {
     const out = { mode: 'online', ok: false, exit_code: EXIT.UNREADABLE, errors: [`cannot read results: ${error.message}`], cells: [] };
@@ -107,11 +152,16 @@ export async function verifyOnline({ input, report, horizonUrl, rpcUrl, experime
         }, null);
       }
       const expectedSuccessful = cell.execution.status === 'SUCCESS';
+      const savedEvents = cell.execution.capture.rpc_events_b64;
       if (Boolean(horizon.successful) !== expectedSuccessful) {
         reasons.push(`Horizon successful=${horizon.successful} does not match ${cell.execution.status}`);
       }
       if (horizon.ledger !== cell.execution.ledger) {
         reasons.push(`Horizon ledger ${horizon.ledger} does not match ${cell.execution.ledger}`);
+      }
+      if (commitTimestamp && horizon.created_at
+        && Date.parse(commitTimestamp) > Date.parse(horizon.created_at)) {
+        reasons.push('prediction commit time is after the first Horizon ledger timestamp');
       }
       if (cell.cost.fee_charged !== null && cell.cost.fee_charged !== undefined
         && String(horizon.fee_charged) !== String(cell.cost.fee_charged)) {
@@ -122,6 +172,7 @@ export async function verifyOnline({ input, report, horizonUrl, rpcUrl, experime
           if (txHashFromEnvelope(horizon.envelope_xdr) !== cell.execution.hash) {
             reasons.push('Horizon envelope hash does not match execution.hash');
           }
+          if (horizon.envelope_xdr !== cell.execution.envelope_xdr) reasons.push('Horizon envelope differs from saved envelope');
         }
         catch (error) { reasons.push(`Horizon envelope unreadable: ${error.message}`); }
       } else reasons.push('Horizon response has no envelope_xdr');
@@ -138,14 +189,9 @@ export async function verifyOnline({ input, report, horizonUrl, rpcUrl, experime
         reasons.push(`RPC ledger ${rpcResult.ledger} does not match ${cell.execution.ledger}`);
       }
       if (status === 'NOT_FOUND' && cell.execution.ledger < oldestLedger) {
-        const snapshot = verifyCell(cell);
-        const joined = [...reasons, ...snapshot.reasons];
-        const checked = snapshot.result === 'ok' && !reasons.length;
         return resultRow(cell, {
-          result: checked ? 'ok' : 'mismatch',
-          provenance: snapshot.provenance === 'unreadable' ? 'unreadable' : 'stored_snapshot_only',
-          ok: checked, reasons: joined, saved: true,
-        }, null);
+          result: 'saved', provenance: 'stored_snapshot_only', ok: false, reasons, saved: true,
+        }, factsFrom({ envelope_xdr: cell.execution.envelope_xdr, events: decodeCapture(cell.execution.capture).events }));
       }
       if (status === 'NOT_FOUND') reasons.push('RPC returned NOT_FOUND before retention boundary');
       if (status && ((status === 'SUCCESS') !== expectedSuccessful)) {
@@ -163,9 +209,14 @@ export async function verifyOnline({ input, report, horizonUrl, rpcUrl, experime
           events: decodeCapture(directCell.execution.capture).events,
         });
       } catch { /* verifyCell supplies the unreadable reason */ }
-      return resultRow(directCell, { result: 'pending', provenance: 'direct', ok: false, reasons, network: true }, facts);
+      const row = resultRow(directCell, {
+        result: 'pending', provenance: 'direct', ok: false, reasons, network: true,
+        rpc_capable: rpcResult?.latestLedger !== undefined,
+      }, facts);
+      row.savedEvents = savedEvents;
+      return row;
     });
-    const directFacts = new Map(rows.filter((row) => row.result.result === 'pending' && row.facts && row.cell.execution.hash)
+    const directFacts = new Map(rows.filter((row) => row.facts && row.cell.execution.hash)
       .map((row) => [row.cell.execution.hash, row.facts]));
     const byHash = new Map(doc.cells.filter((cell) => cell.execution.hash).map((cell) => [cell.execution.hash, cell]));
     const factsByHash = new Map(directFacts);
@@ -177,15 +228,28 @@ export async function verifyOnline({ input, report, horizonUrl, rpcUrl, experime
         }));
       } catch { /* snapshot verification reports it */ }
     }
-    const context = { byHash, factsByHash };
+    const networkEventsByHash = new Map(rows.filter((row) => row.result.network && row.cell.execution.hash)
+      .map((row) => [row.cell.execution.hash, row.cell.execution.capture.rpc_events_b64]));
+    const savedEventsByHash = new Map(rows.filter((row) => row.cell.execution.hash)
+      .map((row) => [row.cell.execution.hash, row.savedEvents]));
+    const context = buildFactsContext(doc, factsByHash, plan);
+    context.networkEventsByHash = networkEventsByHash;
+    context.savedEventsByHash = savedEventsByHash;
+    const policyCheck = rows.some((row) => row.result.rpc_capable)
+      ? await readPolicyHashes(rows, rpcUrl, plan) : { errors: [] };
     const cells = rows.map((row) => {
-      if (row.result.result !== 'pending') return row.result;
-      const checked = verifyCell(row.cell, context);
+      if (!['pending', 'saved'].includes(row.result.result)) return row.result;
+      const checked = verifyCell(row.cell, context, row.facts);
       const reasons = [...row.result.reasons, ...checked.reasons];
-      return { id: row.id, result: reasons.length ? 'mismatch' : 'ok', provenance: 'direct', ok: !reasons.length, reasons };
+      return {
+        id: row.id, result: reasons.length ? 'mismatch' : 'ok',
+        provenance: row.result.saved ? 'stored_snapshot_only' : 'direct', ok: !reasons.length, reasons,
+      };
     });
     const semantic = checkSemantic(doc, plan);
-    for (const item of [...semantic, ...cells.flatMap((cell) => cell.reasons.map((reason) => `${cell.id}: ${reason}`))]) errors.push(item);
+    const consistency = checkFactsConsistency(doc, plan, context);
+    for (const item of [...semantic, ...consistency, ...policyCheck.errors,
+      ...cells.flatMap((cell) => cell.reasons.map((reason) => `${cell.id}: ${reason}`))]) errors.push(item);
     const network = rows.filter((row) => row.result.network).length;
     const saved = rows.filter((row) => row.result.saved).length;
     const infra = rows.some((row) => row.result.infra);

@@ -27,15 +27,25 @@ export function positiveTransferTotal(facts, kind = null) {
     .reduce((sum, item) => sum + BigInt(item.amount), 0n);
 }
 
-function liabilities(value) {
-  if (Array.isArray(value)) return value.some(liabilities);
-  if (!value || typeof value !== 'object') return false;
-  if (value.key === 'liabilities') return Array.isArray(value.val) ? value.val.length > 0 : Boolean(value.val);
-  return Object.values(value).some(liabilities);
+function liabilityTotal(value) {
+  if (Array.isArray(value)) return value.reduce((sum, item) => sum + liabilityTotal(item), 0n);
+  if (typeof value === 'string' && /^-?\d+$/.test(value)) return BigInt(value);
+  if (!value || typeof value !== 'object') return 0n;
+  if (value.key === 'liabilities') return liabilityTotal(value.val);
+  return Object.values(value).reduce((sum, item) => sum + liabilityTotal(item), 0n);
+}
+
+function stateLiabilityTotal(state) {
+  return Object.entries(state?.values || {})
+    .filter(([key]) => /liabilit/i.test(key))
+    .reduce((sum, [, value]) => sum + liabilityTotal(value), 0n);
 }
 
 export function hasNewDebt(facts) {
-  return liabilities(facts.returnValue);
+  const before = stateLiabilityTotal(facts.stateBefore);
+  const after = stateLiabilityTotal(facts.stateAfter);
+  if (before !== 0n || after !== 0n) return after > before;
+  return liabilityTotal(facts.returnValue) > 0n;
 }
 
 export function deriveLabel({ status, intent, facts, controlFacts, delta = {} }) {

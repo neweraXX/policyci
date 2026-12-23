@@ -4,9 +4,9 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { deriveEnvelope, readJson } from '../lib/core.mjs';
+import { decodeCapture, deriveEnvelope, readJson } from '../lib/core.mjs';
 import { factsFrom } from '../lib/facts.mjs';
-import { deriveLabel } from '../lib/label.mjs';
+import { deriveLabel, hasNewDebt } from '../lib/label.mjs';
 import { verifyCell } from '../lib/verifier.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -23,6 +23,16 @@ test('the shared label function uses facts and intent', () => {
     status: 'FAILED', intent: { kind: 'dangerous' },
     facts: { ...facts, hostError: { message: 'signature has expired' } },
   }), 'dangerous_blocked_by_host');
+});
+
+test('hasNewDebt compares liabilities before and after, not unrelated balances', () => {
+  const facts = {
+    stateBefore: { values: { 'position.liabilities_dtokens[usdc]': '100', 'account.balance': '1' } },
+    stateAfter: { values: { 'position.liabilities_dtokens[usdc]': '100', 'account.balance': '999' } },
+  };
+  assert.equal(hasNewDebt(facts), false);
+  facts.stateAfter.values['position.liabilities_dtokens[usdc]'] = '101';
+  assert.equal(hasNewDebt(facts), true);
 });
 
 test('published token evidence passes its experiment plan', async () => {
@@ -49,7 +59,11 @@ test('facts use the first auth event and reject event splices', async () => {
   const other = doc.cells.find((item) => item.config_id === 'P0' && item.case_id === 'K1');
   const mutated = structuredClone(cell);
   mutated.execution.capture.rpc_events_b64[0] = other.execution.capture.rpc_events_b64[0];
-  assert.match(verifyCell(mutated).reasons.join(' '), /root fn_call|auth|rule/i);
+  const mutatedFacts = factsFrom({
+    envelope_xdr: mutated.execution.envelope_xdr,
+    events: decodeCapture(mutated.execution.capture).events,
+  });
+  assert.match(verifyCell(mutated, null, mutatedFacts).reasons.join(' '), /root fn_call|auth|rule/i);
 });
 
 test('offline checks a captured fee without cpu_sim', async () => {
@@ -57,5 +71,9 @@ test('offline checks a captured fee without cpu_sim', async () => {
   const cell = structuredClone(doc.cells.find((item) => item.execution.status === 'SUCCESS'));
   cell.execution.capture.result_fee_charged = '12345';
   cell.cost.fee_charged = '12346';
-  assert.match(verifyCell(cell).reasons.join(' '), /cost\.fee_charged/i);
+  const facts = factsFrom({
+    envelope_xdr: cell.execution.envelope_xdr,
+    events: decodeCapture(cell.execution.capture).events,
+  });
+  assert.match(verifyCell(cell, null, facts).reasons.join(' '), /cost\.fee_charged/i);
 });

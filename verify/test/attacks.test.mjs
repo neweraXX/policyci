@@ -59,6 +59,15 @@ attack('a control does not exist', 'blend-matrix', (doc) => {
   pick(doc, 'P2/K5').control.hash = '0'.repeat(64);
 }, /K5\/P2: blocked control does not resolve/);
 
+attack('a blocked cell cannot use itself as its control', 'blend-matrix', (doc) => {
+  const cell = pick(doc, 'P2/K5');
+  cell.control.hash = cell.execution.hash;
+}, /K5\/P2: control resolves to itself/);
+
+attack('a planned call role cannot be swapped', 'blend-matrix', (doc) => {
+  pick(doc, 'P0/K1').evaluation.recipient = pick(doc, 'P0/K2').evaluation.recipient;
+}, /P0: envelope recipient does not match transaction facts|call recipient role/);
+
 attack('a bypass is shown with a control from the same rule', 'blend-extra', (doc) => {
   pick(doc, 'P0/K7').control.hash = pick(doc, 'P0/K6a').execution.hash;
 }, /rule_bypass control rule must differ/);

@@ -48,6 +48,7 @@ else if (mode === 'verify-online') {
     input, report: reportFile, experiment: arg('--experiment', null),
     horizonUrl: arg('--horizon', process.env.HORIZON_URL || 'https://horizon-testnet.stellar.org'),
     rpcUrl: arg('--rpc', process.env.SOROBAN_RPC_URL || 'https://soroban-testnet.stellar.org'),
+    commitTimestamp: arg('--commit-time', process.env.POLICYCI_PREDICTION_COMMIT_AT || null),
   });
 }
 else { console.error(`unknown command: ${mode}`); process.exitCode = EXIT.UNREADABLE; }

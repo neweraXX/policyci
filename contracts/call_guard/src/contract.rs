@@ -75,6 +75,8 @@ pub enum CallGuardError {
     TooManyFunctions = 3308,
     /// An argument could not be decoded as the required Soroban value.
     MalformedArg = 3309,
+    /// The installation contains an ambiguous or internally inconsistent configuration.
+    InvalidConfig = 3310,
 }
 
 const DAY_IN_LEDGERS: u32 = 17_280;
@@ -90,6 +92,35 @@ fn load(e: &Env, rule_id: u32, account: &Address) -> Vec<FunctionGuard> {
             functions
         }
         None => panic_with_error!(e, CallGuardError::NotInstalled),
+    }
+}
+
+/// Rejects configurations whose effect would differ from what they appear to say.
+fn is_valid(guard: &FunctionGuard) -> bool {
+    let pins = &guard.pinned_to_account;
+    for (index, position) in pins.iter().enumerate() {
+        if position >= guard.arg_count || pins.first_index_of(position) != Some(index as u32) {
+            return false;
+        }
+    }
+    if guard.requests_arg == u32::MAX {
+        return guard.allowed_request_types.is_empty();
+    }
+    guard.requests_arg < guard.arg_count
+        && !pins.contains(guard.requests_arg)
+        && !guard.allowed_request_types.is_empty()
+}
+
+fn validate_config(e: &Env, functions: &Vec<FunctionGuard>) {
+    let mut names: Vec<Symbol> = Vec::new(e);
+    for guard in functions.iter() {
+        if !is_valid(&guard) || names.contains(&guard.fn_name) {
+            panic_with_error!(e, CallGuardError::InvalidConfig)
+        }
+        names.push_back(guard.fn_name);
+    }
+    if names.is_empty() {
+        panic_with_error!(e, CallGuardError::InvalidConfig)
     }
 }
 
@@ -116,7 +147,12 @@ impl Policy for CallGuardPolicyContract {
         let ContextRuleType::CallContract(target) = &context_rule.context_type else {
             panic_with_error!(e, CallGuardError::NotAllowed)
         };
-        let Context::Contract(ContractContext { contract, fn_name, args }) = context else {
+        let Context::Contract(ContractContext {
+            contract,
+            fn_name,
+            args,
+        }) = context
+        else {
             panic_with_error!(e, CallGuardError::NotAllowed)
         };
         if &contract != target {
@@ -138,8 +174,9 @@ impl Policy for CallGuardPolicyContract {
         }
 
         for position in guard.pinned_to_account.iter() {
-            let address: Option<Address> =
-                args.get(position).and_then(|value| Address::try_from_val(e, &value).ok());
+            let address: Option<Address> = args
+                .get(position)
+                .and_then(|value| Address::try_from_val(e, &value).ok());
             match address {
                 Some(address) if address == smart_account => {}
                 Some(_) => panic_with_error!(e, CallGuardError::ArgNotPinnedToAccount),
@@ -155,7 +192,7 @@ impl Policy for CallGuardPolicyContract {
             for value in requests.iter() {
                 let request = Request::try_from_val(e, &value)
                     .unwrap_or_else(|_| panic_with_error!(e, CallGuardError::MalformedArg));
-                if !guard.allowed_request_types.contains(&request.request_type) {
+                if !guard.allowed_request_types.contains(request.request_type) {
                     panic_with_error!(e, CallGuardError::RequestTypeNotAllowed)
                 }
             }
@@ -180,7 +217,11 @@ impl Policy for CallGuardPolicyContract {
         if install_params.functions.len() > MAX_FUNCTIONS {
             panic_with_error!(e, CallGuardError::TooManyFunctions)
         }
-        e.storage().persistent().set(&key, &install_params.functions);
+        validate_config(e, &install_params.functions);
+        e.storage()
+            .persistent()
+            .set(&key, &install_params.functions);
+        e.storage().persistent().extend_ttl(&key, THRESHOLD, EXTEND);
     }
 
     fn uninstall(e: &Env, context_rule: ContextRule, smart_account: Address) {
@@ -190,5 +231,14 @@ impl Policy for CallGuardPolicyContract {
             panic_with_error!(e, CallGuardError::NotInstalled)
         }
         e.storage().persistent().remove(&key);
+    }
+}
+
+#[contractimpl]
+impl CallGuardPolicyContract {
+    /// The installed configuration, for tools that inspect an account. Needs no authorization.
+    pub fn get_config(e: Env, account: Address, rule_id: u32) -> Option<Vec<FunctionGuard>> {
+        let key = CallGuardStorageKey::Functions(account, rule_id);
+        e.storage().persistent().get(&key)
     }
 }

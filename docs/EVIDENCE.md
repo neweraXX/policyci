@@ -1,6 +1,6 @@
 # How evidence is recorded and judged
 
-Published evidence is three files: [`token-matrix-results.json`](../evidence/published/token-matrix-results.json) (16 cells), [`blend-matrix-results.json`](../evidence/published/blend-matrix-results.json) (15 cells) and [`blend-extra-results.json`](../evidence/published/blend-extra-results.json) (28 cells). Field definitions and experiment plans are in [SCHEMA.md](SCHEMA.md) and `configs/experiments.json`.
+Published evidence is three files: [`token-matrix-results.json`](../evidence/published/token-matrix-results.json) (16 cells), [`blend-matrix-results.json`](../evidence/published/blend-matrix-results.json) (15 cells) and [`blend-extra-results.json`](../evidence/published/blend-extra-results.json) (28 cells). The `two-accounts` plan adds a 12-cell testnet experiment for separate open, guarded, joint and joint-rate accounts; its official published ledger numbers are not recorded yet. Field definitions and experiment plans are in [SCHEMA.md](SCHEMA.md) and `configs/experiments.json`.
 
 ## From prediction to label
 

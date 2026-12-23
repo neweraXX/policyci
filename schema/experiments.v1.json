@@ -42,7 +42,7 @@
         },
         "base_case": { "type": "string", "minLength": 1 },
         "repeat": { "type": "integer", "minimum": 1 },
-        "rule": { "enum": ["a", "b", "c"] },
+        "rule": { "enum": ["a", "b", "c", "open", "guarded", "joint", "joint-rate"] },
         "call": { "$ref": "#/$defs/call" }
       }
     },

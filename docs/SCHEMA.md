@@ -14,7 +14,7 @@ Schemas in `schema/` (JSON Schema draft 2020-12, local `urn:policyci:schema:*` i
 - Terminal executions also carry `envelope_xdr`; the verifier hashes this XDR with the Stellar testnet network id and compares the result with `execution.hash`. `policy_contracts` lists the contracts installed for the config; `origin: policy` is accepted only when the emitting diagnostic event contract is in this list.
 - `evaluation`: `label`, `intent{kind: legit|legit_no_measured_harm|dangerous|out_of_intent|probe908|footprint_probe|rule_bypass_probe, text}`, `call{contract,fn,args}`, required `rule_id` and `recipient` for smart-account calls, `state_before`/`state_after` (`{ledger, values}`), `harm{asset, amount, position_delta, recipient_delta, budget_delta}`. The verifier derives the call, account, rule, signer, rejection, transfers, CPU metric and return value from the envelope and diagnostic events; these fields are comparisons only.
 - Optional `integrity.claims_sha256` is an internal tamper signal for fields that are not independently confirmed by the network; it is never treated as network proof. The old spike fixture is upgraded by source (`real spike capture`) from its envelope before schema validation.
-- Label `dangerous_blocked_by_host`: a dangerous action refused by the host's own check (expired signature, `Auth:InvalidInput`), `error.origin = host`. It is a real block but it is NOT credit for any policy: never counted as `dangerous_blocked_correct_cause`.
+- Label `dangerous_blocked_by_host`: a dangerous action refused before any policy ran, by the host (expired signature, `Auth:InvalidInput`) or by the smart account itself (a missing signature, #3002), `error.origin = host`. It is a real block but it is NOT credit for any policy: never counted as `dangerous_blocked_correct_cause`.
 - Blend's `out_of_intent` controls use `control_ok_out_of_intent_but_not_harm` on SUCCESS (or `dangerous_leaked` if the delegate gained any balance) and `out_of_intent_blocked_correct_cause` on a same-signer policy block. They are not legitimate intent cells and therefore do not satisfy I6's legitimate-side requirement.
 - `predicted_label`: `{label, commit_of_prediction}`: the prediction is committed before the run. The runner refuses to start without that commit, and it must not be all zeros.
 - `control`: `{hash, relation same_function|approximate, note, same_signer}` or null. `same_signer`, status, origin and same-call claims are ignored for control decisions; facts from both cells are compared. `approximate` needs a note.
@@ -22,6 +22,8 @@ Schemas in `schema/` (JSON Schema draft 2020-12, local `urn:policyci:schema:*` i
 - `provenance`: `direct | stored_snapshot_only | unreadable`.
 
 Deliberate small deviations from the architecture's section 4: a cell has `layer` (needed for I6 per layer); `harm` also has `recipient_delta`; `capture.rpc_events_b64` is an array of base64 events.
+
+The `two-accounts` results use three smart accounts, all listed in `setup.accounts`; `setup.account` repeats the first one. A rule signer may be one public G address or an array when the permission intentionally lists both admin and bot. The experiment plan also names `blnd` and the Blend backstop so claim transfers are checked against the right asset and source.
 
 ## Where each rule is enforced
 

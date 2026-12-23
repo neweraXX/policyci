@@ -7,6 +7,7 @@ import { CASES, resultsFromRuns } from './lib/results.mjs';
 import { predictionCommit } from './lib/prediction.mjs';
 import { writeJson } from '../verify/lib/core.mjs';
 import { runBlendMatrix, runBlendExtra } from './lib/blend.mjs';
+import { runTwoAccounts } from './lib/two-accounts.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const arg = (name, fallback) => { const i = process.argv.indexOf(name); return i >= 0 ? process.argv[i + 1] : fallback; };
@@ -20,10 +21,15 @@ if (mode !== 'run') {
     const out = path.resolve(ROOT, arg('--out', 'evidence/blend-extra.json'));
     const journal = path.join(ROOT, 'evidence/blend-extra-journal.jsonl');
     await runBlendExtra({ root: ROOT, journal, out, resume: process.argv.includes('--resume') });
+  } else if (mode === 'run-two-accounts') {
+    const out = path.resolve(ROOT, arg('--out', 'evidence/two-accounts.json'));
+    const journal = path.join(ROOT, 'evidence/two-accounts-journal.jsonl');
+    await runTwoAccounts({ root: ROOT, journal, out });
   } else {
     console.error('usage: node runner/cli.mjs run --config A,B,C,D --cases K1,K2,K3,K4 --out evidence/results.json');
     console.error('   or: node runner/cli.mjs run-blend --out evidence/blend-matrix.json');
     console.error('   or: node runner/cli.mjs run-blend-extra --out evidence/blend-extra.json');
+    console.error('   or: node runner/cli.mjs run-two-accounts --out evidence/two-accounts.json');
     process.exitCode = 2;
   }
 } else {

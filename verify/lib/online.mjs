@@ -119,7 +119,7 @@ async function check(doc, plan, net, commitTime) {
   if (!Number.isInteger(oldestLedger)) throw new NetworkError('getHealth has no oldestLedger');
   const seen = new Map(await mapLimit(doc.cells, async (cell) => (
     [cell.execution.hash, await observe(cell, net, oldestLedger, commitTime)])));
-  const facts = collectFacts(doc.cells, (cell) => seen.get(cell.execution.hash).events ?? cell.execution.capture.rpc_events_b64);
+  const facts = collectFacts(doc.cells, plan, (cell) => seen.get(cell.execution.hash).events ?? cell.execution.capture.rpc_events_b64);
   const code = await codeReasons(doc, plan, facts.facts, net);
   const observed = new Map([...seen].map(([hash, { reasons }]) => [hash, [...reasons, ...code.reasons.get(hash)]]));
   const { cells, errors } = judge(doc, plan, facts, observed);

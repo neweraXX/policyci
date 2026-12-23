@@ -85,7 +85,7 @@ function metric(events, name) {
   return event && /^\d+$/.test(String(event.data)) ? Number(event.data) : null;
 }
 
-export function factsFrom({ envelope_xdr: envelopeXdr, events: inputEvents }) {
+export function factsFrom({ envelope_xdr: envelopeXdr, events: inputEvents, assets = null }) {
   const events = eventsOf(inputEvents);
   const call = rootCall(events);
   const auth = authFacts(authEvent(events));
@@ -110,6 +110,7 @@ export function factsFrom({ envelope_xdr: envelopeXdr, events: inputEvents }) {
     transfers: transfers(events),
     cpuInsn: metric(events, 'cpu_insn'),
     returnValue: returnEvent?.data ?? null,
+    assets,
   };
 }
 

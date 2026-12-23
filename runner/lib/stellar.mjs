@@ -50,7 +50,9 @@ function scMap(entries) {
   return xdr.ScVal.scvMap(entries.map(([key, value]) => new xdr.ScMapEntry({ key, val: value })));
 }
 
-function signedEntry({ account, verifier, kp, root, ruleIds, expLedger, nonce }) {
+export function signedEntry({ account, verifier, kp, kps = null, root, ruleIds, expLedger, nonce }) {
+  const signers = kps || (kp ? [kp] : []);
+  if (!signers.length) throw new Error('signedEntry requires at least one signer');
   const entryNonce = nonce ?? xdr.Int64.fromString(BigInt(`0x${crypto.randomBytes(7).toString('hex')}`).toString());
   const payload = hash(xdr.HashIdPreimage.envelopeTypeSorobanAuthorization(new xdr.HashIdPreimageSorobanAuthorization({
     networkId: hash(Buffer.from(TESTNET)),
@@ -64,10 +66,11 @@ function signedEntry({ account, verifier, kp, root, ruleIds, expLedger, nonce })
     [symbol('context_rule_ids'), xdr.ScVal.scvVec(ruleValues)],
     [symbol('signature_payload'), xdr.ScVal.scvBytes(payload)],
   ]);
-  const signature = kp.sign(hash(preimage.toXDR()));
+  const signatures = signers.map((signer) => [extSigner(verifier, signer.rawPublicKey()), xdr.ScVal.scvBytes(signer.sign(hash(preimage.toXDR())))])
+    .sort(([left], [right]) => Buffer.compare(left.toXDR(), right.toXDR()));
   const authPayload = scMap([
     [symbol('context_rule_ids'), xdr.ScVal.scvVec(ruleValues)],
-    [symbol('signers'), scMap([[extSigner(verifier, kp.rawPublicKey()), xdr.ScVal.scvBytes(signature)]])],
+    [symbol('signers'), scMap(signatures)],
   ]);
   return {
     nonce: entryNonce,
@@ -322,4 +325,4 @@ export async function runTestnet({ journal, cases = ['K1', 'K2', 'K3', 'K4'], co
   return { signer, recipient, attacker, account, verifier, policy, guard, policyContracts: [configId === 'D' ? null : policy, configId === 'C' ? guard : null].filter(Boolean), noop, nativeSac, manifest, config, output };
 }
 
-export { accountCtorArgs, matrixAccountCtorArgs, contextTypeCallContract, map, tuple, symbol, address, bytes, extSigner, signedEntry, friendbot, buildRaw, submitSoroban, getSourceAccount };
+export { accountCtorArgs, matrixAccountCtorArgs, contextTypeCallContract, map, tuple, symbol, address, bytes, extSigner, friendbot, buildRaw, submitSoroban, getSourceAccount };

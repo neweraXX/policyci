@@ -35,6 +35,10 @@
             "delegate": { "type": "string", "pattern": "^G[A-Z2-7]{55}$" }
           }
         },
+        "accounts": {
+          "type": "object", "minProperties": 3,
+          "additionalProperties": { "$ref": "#/$defs/setupAccount" }
+        },
         "policies": {
           "type": "object", "additionalProperties": false,
           "required": ["verifier", "frequency_limit", "call_guard"],
@@ -54,15 +58,19 @@
           }
         },
         "rules": {
-          "type": "array", "minItems": 9,
+          "type": "array", "minItems": 1,
           "items": {
             "type": "object", "additionalProperties": false,
             "required": ["key", "name", "group", "max_calls", "window_secs", "policy_stack", "rule_id", "signer", "tx_hash", "ledger"],
             "properties": {
               "key": { "type": "string" }, "name": { "type": "string" },
               "group": { "enum": ["a", "b", "c"] }, "max_calls": { "type": "integer", "minimum": 1 },
-              "window_secs": { "const": 3600 }, "policy_stack": { "type": "array", "minItems": 1, "items": { "type": "string" } },
-              "rule_id": { "type": "integer", "minimum": 0 }, "signer": { "type": "string", "pattern": "^G[A-Z2-7]{55}$" },
+              "window_secs": { "const": 3600 }, "policy_stack": { "type": "array", "items": { "type": "string" } },
+              "rule_id": { "type": "integer", "minimum": 0 },
+              "signer": { "oneOf": [
+                { "type": "string", "pattern": "^G[A-Z2-7]{55}$" },
+                { "type": "array", "minItems": 2, "items": { "type": "string", "pattern": "^G[A-Z2-7]{55}$" } }
+              ] },
               "tx_hash": { "$ref": "urn:policyci:schema:common.v1#/$defs/hash" }, "ledger": { "type": "integer", "minimum": 1 }
             }
           }
@@ -84,6 +92,17 @@
     "cells": { "type": "array", "items": { "$ref": "#/$defs/cell" } }
   },
   "$defs": {
+    "setupAccount": {
+      "type": "object", "additionalProperties": false,
+      "required": ["contract", "fee_payer", "admin", "delegate"],
+      "properties": {
+        "contract": { "type": "string", "pattern": "^C[A-Z2-7]{55}$" },
+        "fee_payer": { "type": "string", "pattern": "^G[A-Z2-7]{55}$" },
+        "admin": { "type": "string", "pattern": "^G[A-Z2-7]{55}$" },
+        "delegate": { "type": "string", "pattern": "^G[A-Z2-7]{55}$" },
+        "rules": { "type": "array", "items": { "type": "string" } }
+      }
+    },
     "label": {
       "enum": [
         "legit_ok", "dangerous_leaked", "dangerous_blocked_correct_cause", "legit_blocked",

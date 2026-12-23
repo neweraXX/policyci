@@ -10,7 +10,8 @@ LINT  := $(RUN) python -m policyci_lint
 .PHONY: build test test-contract build-contract lint verify verify-online report reset demo clean clean-clone-check check help
 
 help:
-	@echo "targets: build demo test test-contract build-contract lint verify verify-online report check reset clean clean-clone-check  (see README.md)"
+	@echo "targets: build demo check test test-contract build-contract lint verify verify-online report reset"
+	@echo "        clean clean-clone-check help (see README.md)"
 
 build:
 	docker build -q -t $(IMAGE) docker
@@ -43,7 +44,8 @@ report:
 lint:
 	$(LINT) lint
 
-PUBLISHED := evidence/published/token-matrix-results.json evidence/published/blend-matrix-results.json evidence/published/blend-extra-results.json
+PUBLISHED := evidence/published/token-matrix-results.json \
+	evidence/published/blend-matrix-results.json evidence/published/blend-extra-results.json
 
 # offline: the published evidence
 verify:
@@ -52,7 +54,7 @@ verify:
 
 # network: re-reads every published transaction from Horizon and Soroban RPC
 verify-online:
-	@set -e; for f in $(PUBLISHED); do echo "== $$f"; NET=1 $(NODE_RUN) node verify/cli.mjs verify-online --input $$f; done
+	@scripts/verify-online.sh $(PUBLISHED)
 
 # removes local state only; every runner invocation creates new testnet accounts
 reset:

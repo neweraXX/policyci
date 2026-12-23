@@ -39,7 +39,7 @@ for (const name of ['token-matrix', 'blend-matrix', 'blend-extra']) {
 
 attack('a different call is described', 'blend-matrix', (doc) => {
   Object.assign(pick(doc, 'P0/K1').evaluation.call, { fn: 'submit', args: [] });
-}, /P0: envelope function does not match/);
+}, /K1\/P0: envelope function does not match/);
 
 attack('the described contract is left out', 'blend-matrix', (doc) => {
   delete pick(doc, 'P0/K1').evaluation.call.contract;
@@ -57,7 +57,40 @@ attack('a control passed under another rule', 'blend-matrix', (doc) => {
 
 attack('a control does not exist', 'blend-matrix', (doc) => {
   pick(doc, 'P2/K5').control.hash = '0'.repeat(64);
-}, /K5\/P2: blocked control does not resolve/);
+}, /K5\/P2: control does not resolve/);
+
+attack('a blocked cell uses itself as its control', 'blend-matrix', (doc) => {
+  const cell = pick(doc, 'P2/K5');
+  cell.control.hash = cell.execution.hash;
+}, /K5\/P2: blocked control did not succeed/);
+
+attack('two real transactions trade places', 'blend-matrix', (doc) => {
+  const [withdraw, borrow] = [pick(doc, 'P0/K4'), pick(doc, 'P0/K5')];
+  [withdraw.case_id, borrow.case_id] = ['K5', 'K4'];
+}, /K4\/P0: request list differs from the planned call/);
+
+attack('one withdrawal is shown as two', 'blend-extra', async (doc) => {
+  const single = structuredClone(pick(await load('blend-matrix'), 'P0/K3'));
+  doc.cells[doc.cells.indexOf(pick(doc, 'P0/K6b'))] = { ...single, case_id: 'K6b' };
+}, /K6b\/P0: request list differs from the planned call/);
+
+attack('guarded and unguarded runs trade places to change the cost', 'blend-extra', (doc) => {
+  for (const n of [1, 2, 3, 4]) {
+    const [open, guarded] = [pick(doc, `P0/K1-c${n}`), pick(doc, `P1/K1-c${n}`)];
+    [open.config_id, guarded.config_id] = ['P1', 'P0'];
+  }
+}, /installed policies differ from configuration P0/);
+
+attack('the stolen asset is renamed', 'blend-matrix', (doc) => {
+  pick(doc, 'P0/K3').evaluation.harm.asset = 'USDC';
+}, /K3\/P0: harm.asset does not match/);
+
+attack('the file redefines which token is which', 'blend-matrix', (doc) => {
+  const { tokens } = doc.setup;
+  [tokens.usdc, tokens.xlm_sac] = [tokens.xlm_sac, tokens.usdc];
+  const cell = pick(doc, 'P0/K3');
+  cell.evaluation.call.args[3][0][0].val = tokens.xlm_sac;
+}, /K3\/P0: envelope args do not match/);
 
 attack('a bypass is shown with a control from the same rule', 'blend-extra', (doc) => {
   pick(doc, 'P0/K7').control.hash = pick(doc, 'P0/K6a').execution.hash;

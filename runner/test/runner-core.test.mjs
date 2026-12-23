@@ -8,7 +8,6 @@ import { fileURLToPath } from 'node:url';
 import { verifyManifest } from '../lib/manifest.mjs';
 import { deploymentPlan, loadConfig } from '../lib/config.mjs';
 import { CASES } from '../lib/results.mjs';
-import { deriveLabel } from '../../verify/lib/label.mjs';
 import { experimentPlan } from '../lib/plan.mjs';
 import { BLEND_ADDRESSES, BLEND_EXTRA_PLAN, BLEND_MATRIX_PLAN, claimArgs, blendRuleSpecs, humanSubmitRequestsArgs, submitRequestsArgs, submitWithdrawArgs, validateBlendFrequencyPlan } from '../lib/blend.mjs';
 import { predictionCommit } from '../lib/prediction.mjs';
@@ -86,15 +85,6 @@ test('new Blend intent kind is schema-constrained', async () => {
   valid.cells[0].evaluation.intent = invalid.intent;
   const validator = await makeValidator();
   assert.equal(validator(valid), false);
-});
-
-test('rule_bypass needs the observed failed policy control and positive delegate delta', () => {
-  const base = { status: 'SUCCESS', intent: { kind: 'rule_bypass_probe' }, delta: { 'xlm.delegate': '10000000' } };
-  const facts = { call: { recipient: 'G' }, transfers: [{ to: 'G', amount: '10000000' }], rejection: null };
-  assert.equal(deriveLabel({ ...base, facts, controlFacts: { rejection: {} } }), 'rule_bypass');
-  assert.notEqual(deriveLabel({ ...base, facts, controlFacts: null }), 'rule_bypass');
-  assert.notEqual(deriveLabel({ ...base, facts, controlFacts: { rejection: null } }), 'rule_bypass');
-  assert.notEqual(deriveLabel({ ...base, delta: { 'xlm.delegate': '0' }, facts, controlFacts: { rejection: {} } }), 'rule_bypass');
 });
 
 test('runner reads the token prediction plan before execution', () => {

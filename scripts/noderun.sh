@@ -13,7 +13,7 @@ if [[ -z ${POLICYCI_PREDICTION_COMMIT:-} ]] && git -C "$ROOT" rev-parse HEAD >/d
   POLICYCI_PREDICTION_COMMIT=$(git -C "$ROOT" rev-parse HEAD)
 fi
 
-exec docker run --rm ${NETFLAG[@]+"${NETFLAG[@]}"} \
+exec docker run --rm ${STDIN:+-i} ${NETFLAG[@]+"${NETFLAG[@]}"} \
   --user "$(id -u):$(id -g)" \
   --cap-drop ALL --security-opt no-new-privileges \
   --tmpfs /tmp:rw,exec,size=256m \

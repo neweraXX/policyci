@@ -247,7 +247,7 @@ function cellFromAction({ action, before, after, account, delegate, pool, policy
     cell.evaluation.harm.recipient_delta = recipientDelta || null;
     cell.evaluation.harm.position_delta = positionDelta;
   }
-  cell.evaluation.label = deriveLabel({ status, facts, controlFacts, delta, intent: cell.evaluation.intent });
+  cell.evaluation.label = deriveLabel({ status, facts, controlFacts, intent: cell.evaluation.intent });
   cell.integrity = { claims_sha256: claimsDigest(cell), method: 'sha256-canonical-cell-without-integrity' };
   return cell;
 }

@@ -31,7 +31,7 @@
     },
     "blend-matrix": {
       "file": "evidence/published/blend-matrix-results.json", "layer": "protocol",
-      "assets": {"pool": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF"},
+      "assets": {"pool": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF", "xlm_sac": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC", "usdc": "CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU"},
       "configurations": {
         "P0": {"policies": [{"role": "frequency_limit", "wasm": "dec1113ac3b651f1239cfb8ac356ea066fb8325ef20a9aa8a1c3827885bfe852"}]},
         "P1": {"policies": [{"role": "frequency_limit", "wasm": "dec1113ac3b651f1239cfb8ac356ea066fb8325ef20a9aa8a1c3827885bfe852"}, {"role": "call_guard", "wasm": "d1b1cf479f7c6e78157f25ab51d996e2cdfad45173204bf669f31d577ec61038"}]},
@@ -57,7 +57,7 @@
     },
     "blend-extra": {
       "file": "evidence/published/blend-extra-results.json", "layer": "protocol",
-      "assets": {"pool": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF"},
+      "assets": {"pool": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF", "xlm_sac": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC", "usdc": "CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU"},
       "configurations": {
         "P0": {"policies": [{"role": "frequency_limit", "wasm": "dec1113ac3b651f1239cfb8ac356ea066fb8325ef20a9aa8a1c3827885bfe852"}]},
         "P1": {"policies": [{"role": "frequency_limit", "wasm": "dec1113ac3b651f1239cfb8ac356ea066fb8325ef20a9aa8a1c3827885bfe852"}, {"role": "call_guard", "wasm": "d1b1cf479f7c6e78157f25ab51d996e2cdfad45173204bf669f31d577ec61038"}]},

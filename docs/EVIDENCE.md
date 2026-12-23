@@ -34,13 +34,16 @@ Online verification first collects facts for every cell, then checks all cells a
 |---|---|
 | envelope byte or transaction hash | XDR decoding and recomputed Stellar hash |
 | recipient, arguments or rule ID | the decoded call and its authorization entry |
+| two real transactions trading places | each cell's call, account, key and number of policies must match `configs/experiments.json` |
 | events, wholly or partly from another transaction | the first event must repeat the envelope's call, and the authorization in the events must equal the envelope's, signature included |
 | error code, or which policy rejected the call | the first decoded `ScError` and event-derived policy calls |
 | ledger | the ledger saved with the RPC capture |
-| before/after state or transfer amount | only a cell claiming a money transfer is checked against the recipient's saved balance change and the matching asset transfers |
+| before/after state or transfer amount | in cells that claim stolen money, the recipient's saved balance change must equal the XLM transfers in the events; other saved balances are not checked |
 | cells dropped, added or relabelled | `configs/experiments.json` lists every cell, its intent and its expected result |
 | a control that failed, used another key or passed under another rule | the control's own transaction |
 
 These cases are tests in [`verify/test/attacks.test.mjs`](../verify/test/attacks.test.mjs).
+
+`make verify-online` also catches, with tests in [`online.test.mjs`](../verify/test/online.test.mjs): saved events or an envelope that differ from the network in any byte (the RPC's own timer excepted), a fee that differs from Horizon, a policy contract running other code than the plan names (this is what tells configurations A and B apart), and a prediction commit dated after the transaction. Commit dates come from git, which is not a trusted clock.
 
 What it cannot catch offline: a file whose saved events were invented together with everything else. `make verify-online` reads the events and envelope from the network while the RPC still has them. Prediction ordering uses the git commit timestamp as a heuristic; git is not a trusted wall clock.

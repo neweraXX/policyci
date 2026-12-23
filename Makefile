@@ -48,11 +48,7 @@ verify:
 
 # network: re-reads every published transaction from Horizon and Soroban RPC
 verify-online:
-	@set -e; for f in $(PUBLISHED); do \
-		commit=$$(scripts/noderun.sh node scripts/check-predictions.mjs --commit $$f); \
-		commit_at=$$(git show -s --format=%cI $$commit); \
-		echo "== $$f"; POLICYCI_PREDICTION_COMMIT_AT=$$commit_at NET=1 $(NODE_RUN) node verify/cli.mjs verify-online --input $$f; \
-	done
+	@scripts/verify-online.sh $(PUBLISHED)
 
 # removes local state only; every runner invocation creates new testnet accounts
 reset:

@@ -1,15 +1,16 @@
-import test from 'node:test';
 import assert from 'node:assert/strict';
-import { comparePredictionPlan } from '../../scripts/check-predictions.mjs';
+import test from 'node:test';
+import { changedFields } from '../../scripts/check-predictions.mjs';
 
-const before = { cells: [{ case: 'K1', expected: { label: 'legit_ok' } }] };
+const before = { cells: [{ case: 'K1', expected: { label: 'legit_ok', error_code: null }, call: { amount: '1' } }] };
+const edited = (edit) => { const now = structuredClone(before); edit(now); return changedFields(before, now); };
 
-test('prediction comparison permits a call added after the snapshot', () => {
-  const current = { cells: [{ case: 'K1', call: { fn: 'transfer' }, expected: { label: 'legit_ok' } }] };
-  assert.equal(comparePredictionPlan(before, current), true);
+test('a plan may gain fields after its prediction commit', () => {
+  assert.deepEqual(edited((now) => { now.assets = {}; now.cells[0].note = 'x'; }), []);
 });
 
-test('prediction comparison does not permit a changed label', () => {
-  const current = { cells: [{ case: 'K1', call: { fn: 'transfer' }, expected: { label: 'dangerous_leaked' } }] };
-  assert.equal(comparePredictionPlan(before, current), false);
+test('a plan may not change, lose or add predictions', () => {
+  assert.deepEqual(edited((now) => { now.cells[0].expected.label = 'dangerous_leaked'; }), ['/cells/0/expected/label']);
+  assert.deepEqual(edited((now) => { now.cells[0].call.amount = '2'; }), ['/cells/0/call/amount']);
+  assert.deepEqual(edited((now) => { now.cells.push({}); }), ['/cells']);
 });

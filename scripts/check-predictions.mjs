@@ -1,50 +1,52 @@
-// Usage: node scripts/check-predictions.mjs <dir>   (called by check-predictions.sh)
-// <dir>/<results file> is configs/experiments.json as it was at that file's prediction commit.
+// Called by check-predictions.sh, which owns the git side.
+//   node scripts/check-predictions.mjs runs     one line per published file: <file> <commit> <start, unix seconds>
+//   node scripts/check-predictions.mjs compare  stdin: "<file> <plan at its commit, base64 or -->" per line
 import fs from 'node:fs';
-import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { readExperiments } from '../verify/lib/experiments.mjs';
 
-const dir = process.argv[2];
-const published = process.argv[3] || 'evidence/published';
-const exception = { name: 'token-matrix', commit: 'acfd014acb0fd755cb3580f42a608bd41b49dead' };
+// This run predates configs/experiments.json; its predictions are in runner code at that commit.
+const BEFORE_PLANS = { name: 'token-matrix', commit: 'acfd014acb0fd755cb3580f42a608bd41b49dead' };
 
-if (process.argv[2] === '--commit' || process.argv[2] === '--started-at') {
-  const run = JSON.parse(fs.readFileSync(process.argv[3], 'utf8')).run;
-  console.log(process.argv[2] === '--commit' ? run.commit : run.started_at);
-  process.exit(0);
+const runOf = (plan) => JSON.parse(fs.readFileSync(plan.file, 'utf8')).run;
+
+/** Paths whose committed value changed or disappeared. Fields added later are allowed. */
+export function changedFields(before, now, at = '') {
+  if (before === null || typeof before !== 'object') return before === now ? [] : [at];
+  if (now === null || typeof now !== 'object') return [at];
+  if (Array.isArray(before) && before.length !== now.length) return [at];
+  return Object.keys(before).flatMap((key) => changedFields(before[key], now[key], `${at}/${key}`));
 }
 
-function withoutCall(value) {
-  if (Array.isArray(value)) return value.map(withoutCall);
-  if (!value || typeof value !== 'object') return value;
-  return Object.fromEntries(Object.entries(value).filter(([key]) => key !== 'call')
-    .map(([key, item]) => [key, withoutCall(item)]));
-}
-
-export function comparePredictionPlan(before, current) {
-  return JSON.stringify(withoutCall(before)) === JSON.stringify(withoutCall(current));
-}
-
-if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname)) {
-  let failed = false;
-  for (const [name, plan] of Object.entries(await readExperiments())) {
-    const file = path.join(dir, path.basename(plan.file));
-    const publishedFile = path.join(published, path.basename(plan.file));
-    if (!fs.existsSync(publishedFile)) continue;
-    const run = JSON.parse(fs.readFileSync(publishedFile, 'utf8')).run;
-    if (!fs.existsSync(file)) {
-      const allowed = name === exception.name && run.commit === exception.commit;
-      const message = allowed ? 'in runner code at the recorded exception commit' : 'missing at its prediction commit';
-      console.log(`${allowed ? 'note' : 'FAIL'} ${name}: plan was ${message}`);
-      if (!allowed) failed = true;
-      continue;
-    }
-    const before = JSON.parse(fs.readFileSync(file, 'utf8')).experiments[name];
-    const same = comparePredictionPlan(before, plan);
-    const callAdded = (before.cells || []).some((cell, index) => !cell.call && plan.cells[index]?.call);
-    console.log(`${same ? 'ok  ' : 'FAIL'} ${name}: plan ${same ? 'kept all committed fields' : 'changed after its prediction commit'}`);
-    if (same && callAdded) console.log(`note ${name}: call added later; committed fields remain unchanged`);
-    if (!same) failed = true;
+function compare(name, plan, committed) {
+  if (!committed) {
+    const known = name === BEFORE_PLANS.name && runOf(plan).commit === BEFORE_PLANS.commit;
+    return { ok: known, text: known ? 'predicted in runner code, before plans had a file' : 'no plan at its prediction commit' };
   }
-  if (failed) process.exitCode = 1;
+  const changed = changedFields(committed.experiments[name] ?? null, plan);
+  return changed.length
+    ? { ok: false, text: `changed after its prediction commit: ${changed.slice(0, 3).join(', ')}` }
+    : { ok: true, text: 'plan was committed before the run' };
+}
+
+function committedPlans() {
+  const lines = fs.readFileSync(0, 'utf8').trim().split('\n').map((line) => line.split(' '));
+  return new Map(lines.map(([file, plan]) => [file, plan === '-' ? null : JSON.parse(Buffer.from(plan, 'base64'))]));
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+  const plans = Object.entries(await readExperiments());
+  if (process.argv[2] === 'runs') {
+    for (const [, plan] of plans) {
+      const { commit, started_at: startedAt } = runOf(plan);
+      console.log(plan.file, commit, Math.floor(Date.parse(startedAt) / 1000));
+    }
+  } else {
+    const committed = committedPlans();
+    for (const [name, plan] of plans) {
+      const { ok, text } = compare(name, plan, committed.get(plan.file));
+      console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}: ${text}`);
+      if (!ok) process.exitCode = 1;
+    }
+  }
 }

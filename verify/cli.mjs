@@ -23,9 +23,8 @@ function printReport(report) {
       + `stored_snapshot_only=${report.summary.stored_snapshot_only} `
       + `unreadable=${report.summary.unreadable}`);
   }
-  if (report.summary?.events_from_network !== undefined) {
-    console.log(`events from network: ${report.summary.events_from_network}, `
-      + `from saved capture: ${report.summary.events_from_saved_capture}`);
+  if (report.mode === 'online' && report.summary) {
+    console.log(`events from network: ${report.summary.direct}, from saved capture: ${report.summary.stored_snapshot_only}`);
   }
   if (report.checksum_not_independent) {
     console.log('note: stored-file checksum is an internal tamper signal, '
@@ -48,7 +47,7 @@ else if (mode === 'verify-online') {
     input, report: reportFile, experiment: arg('--experiment', null),
     horizonUrl: arg('--horizon', process.env.HORIZON_URL || 'https://horizon-testnet.stellar.org'),
     rpcUrl: arg('--rpc', process.env.SOROBAN_RPC_URL || 'https://soroban-testnet.stellar.org'),
-    commitTimestamp: arg('--commit-time', process.env.POLICYCI_PREDICTION_COMMIT_AT || null),
+    commitTimestamp: arg('--commit-time', null),
   });
 }
 else { console.error(`unknown command: ${mode}`); process.exitCode = EXIT.UNREADABLE; }

@@ -23,7 +23,7 @@ It recognises code by WASM hash, and only builds that can be rebuilt from public
 
 [`scripts/rebuild-known.sh`](../scripts/rebuild-known.sh) rebuilds the last two groups from [`known-builds.txt`](../scripts/known-builds.txt), byte for byte. A matching hash does not prove that these checks understand the code, so [`scripts/known-behaviour.mjs`](../scripts/known-behaviour.mjs) creates an account from each of the five account builds on testnet, gives it seven two-signer permissions, and compares the check's answer and its reported problems with what the network accepts. All 35 agreed on 23 December 2026. The test signs with Ed25519 keys and uses the v0.8.0 threshold and spending-limit policies; passkey verifiers and the older policy builds are matched by hash only.
 
-On 23 December 2026 we checked 137 testnet accounts, taken in random order from the 7,922 that had added a permission in the previous week. 87 got a complete answer; the version before these builds were added completed none of 151. Most of the 87 are simple: 80 have no policy at all. The other 50 use code or a delegated signer these checks cannot judge, and the output says which.
+On 23 December 2026 we checked 137 testnet accounts, taken in random order from 7,922 accounts that had added a permission in the previous week (an incomplete list: a later full count found about 12,000). 87 got a complete answer; the version before these builds were added completed none of 151. Most of the 87 are simple: 80 have no policy at all. The other 50 use code or a delegated signer these checks cannot judge, and the output says which.
 
 ## What it cannot judge
 

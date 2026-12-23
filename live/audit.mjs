@@ -81,7 +81,7 @@ function permission(rule, state, key) {
     id: rule.id, name: rule.name, contract: rule.contract, on: rule.contract && contractName(rule.contract),
     may: scope.may, scope, needed, held, alone: held >= needed, signers: rule.signers.length,
     uncounted: rule.policies.length > 0 && !policy(rule, 'threshold'),
-    limit: frequency ? `at most ${frequency.max_calls} calls every ${frequency.window_secs} seconds` : null,
+    limit: frequency ? `up to ${frequency.max_calls} calls ${Number(frequency.window_secs) === 3600 ? 'an hour' : `every ${frequency.window_secs} seconds`}` : null,
     expired: rule.validUntil !== null && rule.validUntil < state.ledgers.to,
   };
 }
@@ -173,4 +173,11 @@ export function audit(state, { key = null } = {}) {
     })),
     findings, unknown: unknowns(keys, state),
   };
+}
+
+/** One permission of one key, as a phrase. */
+export function describe(item) {
+  const signatures = item.needed === item.signers ? `all ${item.signers} signers` : `${item.needed} of ${item.signers} signers`;
+  const parts = [`may ${item.may}${item.on ? ` on ${item.on}` : ''}`, item.limit, item.alone ? 'with this key alone' : `with ${signatures}`, item.expired && 'EXPIRED'];
+  return parts.filter(Boolean).join(', ');
 }

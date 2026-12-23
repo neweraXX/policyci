@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import * as sdk from '@stellar/stellar-sdk';
-import { audit } from './audit.mjs';
+import { audit, describe } from './audit.mjs';
 import { NotAnAccount, readAccount } from './chain.mjs';
 
 const USAGE = 'usage: node live/cli.mjs check <C… account> [--key <hex or G…>] [--json] [--rpc <url>]';
@@ -26,11 +26,7 @@ function publicKeyHex(key) {
   throw new UsageError('--key must be 64 hex characters or a G… address');
 }
 
-function permissionLine(item) {
-  const signing = item.alone ? 'this key alone' : item.needed === item.signers ? `with all ${item.signers} signers` : `with ${item.needed} of ${item.signers} signers`;
-  const parts = [`may ${item.may}${item.on ? ` on ${item.on}` : ''}`, item.limit, signing, item.expired && 'EXPIRED'];
-  return `  permission ${item.id} "${plain(item.name)}": ${parts.filter(Boolean).join(', ')}`;
-}
+const permissionLine = (item) => `  permission ${item.id} "${plain(item.name)}": ${describe(item)}`;
 
 function print({ findings, unknown, keys, permissions, ledgers }) {
   const headline = findings.length ? `${findings.length} problem${findings.length === 1 ? '' : 's'} found` : 'No problem found by these checks';

@@ -74,3 +74,9 @@ test('README bypass links and cost range match the published file', () => {
   assert.ok(cost.every((row) => row.n === 3));
   assert.ok(readme.includes(`about ${percents[0]}-${percents.at(-1)}% more CPU per call`));
 });
+
+test('the survey numbers are the same in the README and on the first page', async () => {
+  const home = await fs.readFile(new URL('report/home.mjs', root), 'utf8');
+  for (const text of [readme, home]) for (const number of ['3,168', '499']) assert.ok(text.includes(number), number);
+  assert.ok(readme.includes(`(${Math.round((499 / 3168) * 100)}%)`));
+});

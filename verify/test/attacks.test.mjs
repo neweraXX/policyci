@@ -31,7 +31,7 @@ function attack(name, experiment, edit, reason) {
   });
 }
 
-for (const name of ['token-matrix', 'blend-matrix', 'blend-extra']) {
+for (const name of ['token-matrix', 'blend-matrix', 'blend-extra', 'two-accounts']) {
   test(`${name} passes without its checksums`, async () => {
     assert.deepEqual((await verify(await load(name), name)).errors, []);
   });
@@ -123,6 +123,26 @@ attack('a stolen amount is inflated only in the saved balances', 'blend-extra', 
   const { state_before: before, state_after: after } = pick(doc, 'P0/K7').evaluation;
   after.values['xlm.delegate'] = String(BigInt(before.values['xlm.delegate']) + 5n);
 }, /K7\/P0: saved recipient balance changed by 5/);
+
+attack('stolen rewards are inflated everywhere we wrote them', 'two-accounts', (doc) => {
+  const { state_before: before, state_after: after, harm } = pick(doc, 'open/T4').evaluation;
+  after.values['blnd.delegate'] = String(BigInt(before.values['blnd.delegate']) + 5_000_000n);
+  harm.recipient_delta = '5000000';
+}, /T4\/open: saved recipient balance changed by 5000000, events transfer 209/);
+
+attack('stolen rewards are called collateral', 'two-accounts', (doc) => {
+  pick(doc, 'open/T4').evaluation.harm.asset = 'XLM collateral';
+}, /T4\/open: harm.asset does not match/);
+
+attack('the open and the guarded account trade places', 'two-accounts', (doc) => {
+  const [open, guarded] = [pick(doc, 'open/T1'), pick(doc, 'guarded/T1')];
+  [open.config_id, guarded.config_id] = ['guarded', 'open'];
+}, /installed policies differ from configuration open/);
+
+attack('the two-signer permission that held is shown as the one that leaked', 'two-accounts', (doc) => {
+  const [joint, rate] = [pick(doc, 'joint/T3'), pick(doc, 'joint-rate/T3')];
+  [joint.config_id, rate.config_id] = ['joint-rate', 'joint'];
+}, /T3\/joint: /);
 
 attack('one event comes from another transaction', 'blend-matrix', (doc) => {
   eventsOf(pick(doc, 'P1/K3'))[0] = eventsOf(pick(doc, 'P0/K1'))[0];

@@ -9,7 +9,7 @@ import { checkEvidence, escapeHtml } from '../page.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const PUBLISHED = path.join(ROOT, 'evidence/published');
-const FILES = ['blend-matrix-results.json', 'token-matrix-results.json', 'blend-extra-results.json'];
+const FILES = ['blend-matrix-results.json', 'token-matrix-results.json', 'blend-extra-results.json', 'two-accounts-results.json'];
 const load = async (file) => JSON.parse(await fs.readFile(path.join(PUBLISHED, file), 'utf8'));
 const tempDir = () => fs.mkdtemp(path.join(os.tmpdir(), 'policyci-report-'));
 
@@ -31,7 +31,7 @@ async function tampered(mutate) {
 
 test('every evidence cell is shown once, with its transaction link and error code', async () => {
   const { html, cells } = await build();
-  assert.equal(cells, 59);
+  assert.equal(cells, 71);
   assert.equal((html.match(/data-cell="/g) || []).length, cells - 20, '16 cost repeats and 4 controls are not tabled');
   assert.equal((html.match(/Not run/g) || []).length, 1, 'only K7 under P2');
   for (const file of FILES) {
@@ -82,16 +82,16 @@ test('a missing cell stops the build and keeps the previous page', async () => {
 });
 
 test('evidence that no longer supports the wording is refused', async () => {
-  const [blend, payments, extra] = await Promise.all(FILES.map(load));
-  checkEvidence(blend, payments, extra);
+  const [blend, payments, extra, separate] = await Promise.all(FILES.map(load));
+  checkEvidence(blend, payments, extra, separate);
   const change = (config, id, edit) => { const doc = structuredClone(blend); edit(doc.cells.find((c) => c.config_id === config && c.case_id === id)); return doc; };
-  assert.throws(() => checkEvidence(change('P1', 'K3', (c) => { c.evaluation.call.args[0] = 'other'; }), payments, extra), /not the same call/);
-  assert.throws(() => checkEvidence(change('P1', 'K3', (c) => { c.evaluation.state_after.values['xlm.delegate'] = '1'; }), payments, extra), /changed the bot balance/);
-  assert.throws(() => checkEvidence(change('P2', 'K5', (c) => { c.execution.error.code = 3304; }), payments, extra), /#3307/);
-  assert.throws(() => checkEvidence(change('P0', 'K1', (c) => { c.execution.capture.rpc_events_b64 = []; }), payments, extra), /claim did not return 0/);
+  assert.throws(() => checkEvidence(change('P1', 'K3', (c) => { c.evaluation.call.args[0] = 'other'; }), payments, extra, separate), /not the same call/);
+  assert.throws(() => checkEvidence(change('P1', 'K3', (c) => { c.evaluation.state_after.values['xlm.delegate'] = '1'; }), payments, extra, separate), /changed the bot balance/);
+  assert.throws(() => checkEvidence(change('P2', 'K5', (c) => { c.execution.error.code = 3304; }), payments, extra, separate), /#3307/);
+  assert.throws(() => checkEvidence(change('P0', 'K1', (c) => { c.execution.capture.rpc_events_b64 = []; }), payments, extra, separate), /claim did not return 0/);
   const cheaper = structuredClone(payments);
   cheaper.cells.find((c) => c.config_id === 'B' && c.case_id === 'K2').evaluation.call.args[2] = '1';
-  assert.throws(() => checkEvidence(blend, cheaper, extra), /does not pay 20 XLM/);
+  assert.throws(() => checkEvidence(blend, cheaper, extra, separate), /does not pay 20 XLM/);
 });
 
 test('text from evidence is escaped', () => {

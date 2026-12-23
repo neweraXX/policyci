@@ -10,35 +10,57 @@ const blend = await load('blend');
 const token = await load('token');
 const extra = JSON.parse(await fs.readFile(new URL('evidence/published/blend-extra-results.json', root), 'utf8'));
 
+const two = JSON.parse(await fs.readFile(new URL('evidence/published/two-accounts-results.json', root), 'utf8'));
+const cellOf = (doc, config, id) => doc.cells.find((cell) => cell.config_id === config && cell.case_id === id);
+const linkTo = ({ execution: { hash } }) => `[\`${hash.slice(0, 8)}\`](https://stellar.expert/explorer/testnet/tx/${hash})`;
+
 const ROWS = [
-  ['claim rewards for the account', 'K1'],
-  ["withdraw collateral to the bot's address", 'K3'],
-  ["claim rewards to the bot's address", 'K2'],
+  ['claim rewards for the account', 'T1'],
+  ['withdraw 1 XLM to the account', 'T2'],
+  ["withdraw 1 XLM to the bot's address", 'T3'],
+  ["claim rewards to the bot's address", 'T4'],
+  ['borrow USDC inside a withdrawal', 'T5'],
 ];
 
-test('README result table matches the published Blend cells', () => {
+test('README result table matches the published cells', () => {
   for (const [text, caseId] of ROWS) {
     const row = readme.split('\n').find((line) => line.startsWith('|') && line.includes(text));
     assert.ok(row, `missing README row: ${text}`);
-    const [p0, p1] = row.split('|').slice(2, 4);
-    for (const [configId, column] of [['P0', p0], ['P1', p1]]) {
-      const cell = blend.cells.find((c) => c.config_id === configId && c.case_id === caseId);
-      const { hash, status, error } = cell.execution;
-      const link = `[\`${hash.slice(0, 8)}\`](https://stellar.expert/explorer/testnet/tx/${hash})`;
-      assert.ok(column.includes(link), `${configId}/${caseId} link`);
+    const [open, guarded] = row.split('|').slice(2, 4);
+    for (const [configId, column] of [['open', open], ['guarded', guarded]]) {
+      const cell = cellOf(two, configId, caseId);
+      const { status, error } = cell.execution;
+      assert.ok(column.includes(linkTo(cell)), `${configId}/${caseId} link`);
       if (status === 'FAILED') assert.ok(column.includes(`#${error.code}`), `${configId}/${caseId} error code`);
-      else assert.match(column, cell.evaluation.label === 'dangerous_leaked' ? /leaks/ : /passes/);
+      else assert.match(column, cell.evaluation.label === 'dangerous_leaked' ? /takes/ : /passes/);
     }
   }
-  assert.equal((readme.match(/testnet\/tx\/[0-9a-f]{64}/g) || []).length, 8, 'every README transaction link is checked in this file');
+  const rewards = Number(cellOf(two, 'open', 'T4').evaluation.harm.recipient_delta) / 1e7;
+  assert.ok(readme.includes(`takes ${rewards.toFixed(7)} BLND`));
+  assert.equal((readme.match(/testnet\/tx\/[0-9a-f]{64}/g) || []).length, 14, 'every README transaction link is checked in this file');
+});
+
+test('README two-signer links match the published cells', () => {
+  const [joint, rate] = ['joint', 'joint-rate'].map((config) => cellOf(two, config, 'T3'));
+  assert.deepEqual([joint.evaluation.label, rate.evaluation.label], ['dangerous_blocked_by_host', 'dangerous_leaked']);
+  assert.ok(readme.includes(`#${joint.execution.error.code}`));
+  for (const cell of [joint, rate]) assert.ok(readme.includes(linkTo(cell)));
+});
+
+test('README names the published test accounts', async () => {
+  const { accounts } = JSON.parse(await fs.readFile(new URL('live/accounts.json', root), 'utf8'));
+  for (const name of ['open', 'guarded', 'joint']) {
+    assert.equal(accounts[name].account, two.setup.accounts[name].contract);
+    assert.ok(readme.includes(accounts[name].account), name);
+  }
 });
 
 test('README counts and ledger ranges match the published files', () => {
-  for (const doc of [blend, token, extra]) {
+  for (const doc of [blend, token, extra, two]) {
     const ledgers = doc.cells.map((c) => c.execution.ledger);
     assert.ok(readme.includes(`ledgers ${Math.min(...ledgers)}-${Math.max(...ledgers)}`));
   }
-  const total = blend.cells.length + token.cells.length + extra.cells.length;
+  const total = blend.cells.length + token.cells.length + extra.cells.length + two.cells.length;
   assert.ok(readme.includes(`VERIFIED ${total}/${total}`));
 });
 

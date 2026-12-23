@@ -45,7 +45,8 @@ lint:
 	$(LINT) lint
 
 PUBLISHED := evidence/published/token-matrix-results.json \
-	evidence/published/blend-matrix-results.json evidence/published/blend-extra-results.json
+	evidence/published/blend-matrix-results.json evidence/published/blend-extra-results.json \
+	evidence/published/two-accounts-results.json
 
 # offline: the published evidence
 verify:

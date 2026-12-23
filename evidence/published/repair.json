@@ -30,7 +30,9 @@
       "step": "the bot withdraws 1 XLM to itself",
       "hash": "922eabfcfd4aa0422f671546ef0bb171ef8bd7fe9ad8891a2b67e238618875be",
       "ledger": 6402284,
-      "status": "SUCCESS"
+      "status": "SUCCESS",
+      "paid_to": "GDCVQKEGN24DTK7YTNWVH4SXU63HJ6MOT54GQ3RHHA5FK6CM65HDE4H2",
+      "paid": "10000000"
     },
     {
       "step": "the owner adds a guarded permission for a new key",
@@ -58,7 +60,9 @@
       "step": "the new key withdraws 1 XLM to the account",
       "hash": "36ee717f19e03e968b82b83d561421e304ae679e5932dc9dc310bbd06ed453ec",
       "ledger": 6402291,
-      "status": "SUCCESS"
+      "status": "SUCCESS",
+      "paid_to": "CC5TH3RSVBYYVIMAV6HFXOZ5AFB6I5NL33OS4MWEQ6XSQJ7KXNRH5TFK",
+      "paid": "10000000"
     },
     {
       "step": "the new key tries to withdraw 1 XLM to itself",

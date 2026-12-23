@@ -19,10 +19,20 @@ function answerFor({ permissions, problems, not_judged: unknown }) {
   return problems.length ? `<strong class="bad">${problems.map((id) => PROBLEMS[id]).join(', ')}</strong>` : '<strong class="good">no problem found</strong>';
 }
 
+/** What a withdrawal did, from its own events. A block counts only when our guard raised it. */
+function effectOf({ status, paid_to: paidTo, paid, refused_by: refusedBy, error }, account, guard) {
+  if (status === 'FAILED') {
+    if (refusedBy !== guard) throw new Error('the repair record has a refusal that call_guard did not raise');
+    return `<strong class="stopped">Blocked by call_guard, #${error}. Nobody was paid</strong>`;
+  }
+  if (paid !== '10000000') throw new Error('the repair record has a withdrawal that did not pay 1 XLM');
+  return paidTo === account ? '1 XLM went to the account' : '<strong class="bad">1 XLM went to the bot</strong>';
+}
+
 /** The guide done once on testnet, from evidence/published/repair.json. */
-function walkthrough({ account, new_key: newKey, date, steps }) {
+function walkthrough({ account, new_key: newKey, date, steps }, guard) {
   const rows = steps.map((step) => {
-    const checks = step.old_key ? `<td data-config="Old key">${answerFor(step.old_key)}</td><td data-config="New key">${answerFor(step.new_key)}</td>` : `<td colspan="2">${step.status === 'FAILED' ? `<strong class="stopped">Blocked by call_guard, #${step.error}</strong>` : 'Went through'}</td>`;
+    const checks = step.old_key ? `<td data-config="Old key">${answerFor(step.old_key)}</td><td data-config="New key">${answerFor(step.new_key)}</td>` : `<td colspan="2">${effectOf(step, account, guard)}</td>`;
     return `<tr><th scope="row">${escapeHtml(step.step[0].toUpperCase() + step.step.slice(1))}<small>${txLink({ execution: step })}</small></th>${checks}</tr>`;
   });
   return `<section class="log" id="log"><h2>We did this once, on a real testnet account</h2>
@@ -33,7 +43,7 @@ ${rows.join('\n')}
 <p><a href="index.html?account=${account}&amp;key=${newKey}">Check that account now</a></p></section>`;
 }
 
-export function protectPage({ guardRule, separate, extra, repair }) {
+export function protectPage({ guardRule, separate, extra, repair, demo }) {
   const guarded = indexCells(separate);
   const bypass = indexCells(extra).get('P0/K7');
   const body = `<div class="intro"><h1>Give the bot a key that stays inside its job</h1>
@@ -66,7 +76,7 @@ ${command(`make check ACCOUNT=C… KEY=G…old\n${run} remove C…account NUMBER
 <p>It protects one permission. Any looser permission of the same key stays open.</p></aside>
 </div>
 
-${walkthrough(repair)}`;
+${walkthrough(repair, demo.policies.call_guard)}`;
   return page({
     file: 'protect.html', title: 'policyci: protect an account', body,
     description: 'Four steps to give a bot a key on a Stellar smart account that can claim and withdraw to the account, and nothing else.',

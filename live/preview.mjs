@@ -6,7 +6,10 @@ const CHANGES = ['add_context_rule', 'remove_context_rule'];
 
 export class NotAChange extends Error {}
 
-/** The one permission change in a base64 transaction, or NotAChange with the reason. Anything else in it would go unjudged. */
+/**
+ * The one permission change in a base64 transaction, or NotAChange with the reason. Anything else in it would go unjudged.
+ * Only the call is used: XDR does not say which network it is for, and its sequence, fee, expiry and signatures are not checked.
+ */
 export function changeIn(sdk, encoded) {
   let transaction;
   try { transaction = sdk.TransactionBuilder.fromXDR(encoded.replace(/\s/g, ''), sdk.Networks.TESTNET); } catch {
@@ -23,14 +26,22 @@ export function changeIn(sdk, encoded) {
   return { account: sdk.Address.fromScAddress(call.contractAddress()).toString(), fn, args: call.args() };
 }
 
+// A loose permission is the same problem whether or not a guarded one stands next to it.
+const problemOf = ({ id, permissions, text }) => (['any-function', 'way-around'].includes(id) ? `loose ${permissions.at(-1)}` : text);
+
+/** The problems a change adds and the ones it ends. */
+export function difference(now, then) {
+  const missingFrom = (list, others) => list.filter((finding) => !others.some((other) => problemOf(other) === problemOf(finding)));
+  return { appears: missingFrom(then, now), goes: missingFrom(now, then) };
+}
+
 /** What `audit` says now and would say after the change. `appears` and `goes` are the problems that differ. */
 export async function preview(server, sdk, encoded, { key = null } = {}) {
   const change = changeIn(sdk, encoded);
   const { before, after, id } = await readAfter(server, sdk, change);
   const [now, then] = [audit(before, { key }), audit(after, { key })];
-  const missingFrom = (list, others) => list.filter(({ text }) => !others.some((other) => other.text === text));
   return {
     account: change.account, adds: change.fn === 'add_context_rule', id, now, then,
-    appears: missingFrom(then.findings, now.findings), goes: missingFrom(now.findings, then.findings),
+    ...difference(now.findings, then.findings),
   };
 }

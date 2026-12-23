@@ -160,7 +160,7 @@ export async function readAccount(server, sdk, account) {
   if (rules.length !== before.count) missing.push(`${rules.length} of ${before.count} permissions were found`);
   const after = await readSize(chain, account);
   if (after.count !== before.count || after.nextId !== before.nextId) missing.push('the account changed while it was being read');
-  return { account, ledgers: { from, to: await chain.ledger() }, count: before.count, rules, missing: [...new Set(missing)] };
+  return { account, ledgers: { from, to: await chain.ledger() }, count: before.count, nextId: before.nextId, rules, missing: [...new Set(missing)] };
 }
 
 // What each policy is told when it is installed, in the shape it later keeps.
@@ -171,22 +171,30 @@ const INSTALLED_SETTINGS = {
 
 /**
  * The account as it would be after a permission is added or removed, from the arguments of that call.
- * The network simulates the call, so a change it would refuse throws, and the new permission gets its real number.
+ * The network simulates the call, so a change it would refuse now throws, and the new permission gets its real number.
  */
 export async function readAfter(server, sdk, { account, fn, args }) {
   const before = await readAccount(server, sdk, account);
   const chain = reader(server, sdk);
   const missing = [...before.missing];
   const result = await chain.call(account, fn, ...args);
-  if (fn === 'remove_context_rule') {
-    const id = sdk.scValToNative(args[0]);
-    return { before, id, after: { ...before, count: before.count - 1, rules: before.rules.filter((rule) => rule.id !== id) } };
+  const size = await readSize(chain, account);
+  if (size.count !== before.count || size.nextId !== before.nextId) missing.push('the account changed while the change was being previewed');
+  const adds = fn === 'add_context_rule';
+  const id = Number(adds ? result.id : sdk.scValToNative(args[0]));
+  let rule = before.rules.find((item) => item.id === id);
+  if (adds) {
+    if (id !== before.nextId) missing.push(`the new permission would be number ${id}, not ${before.nextId} as expected`);
+    if (id >= MAX_IDS) missing.push(`only the first ${MAX_IDS} permission ids are read`);
+    const parameters = sdk.scValToNative(args[4]);
+    rule = await toRule(chain, result, id, {
+      kinds: new Map(), missing, settingsOf: async (contract, kind) => INSTALLED_SETTINGS[kind](parameters[contract]) ?? null,
+    });
   }
-  const id = Number(result.id);
-  if (before.rules.some((rule) => rule.id === id)) missing.push(`the new permission has the number of an old one, ${id}`);
-  const parameters = sdk.scValToNative(args[4]);
-  const rule = await toRule(chain, result, id, {
-    kinds: new Map(), missing, settingsOf: async (contract, kind) => INSTALLED_SETTINGS[kind](parameters[contract]) ?? null,
-  });
-  return { before, id, after: { ...before, count: before.count + 1, rules: [...before.rules, rule], missing: [...new Set(missing)] } };
+  // The account calls each policy when it is installed or removed, and the policy may do more than that.
+  for (const { contract, kind } of rule?.policies ?? []) {
+    if (kind === 'unknown') missing.push(`what the policy ${contract} does when it is ${adds ? 'installed' : 'removed'} is not known, so other permissions may change too`);
+  }
+  const rules = adds ? [...before.rules, rule] : before.rules.filter((item) => item.id !== id);
+  return { before, id, after: { ...before, count: before.count + (adds ? 1 : -1), rules, missing: [...new Set(missing)] } };
 }

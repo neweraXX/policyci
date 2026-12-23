@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as sdk from '@stellar/stellar-sdk';
-import { changeIn, NotAChange } from '../preview.mjs';
+import { changeIn, difference, NotAChange } from '../preview.mjs';
 
 const { Account, Asset, Keypair, Networks, Operation, TransactionBuilder, nativeToScVal } = sdk;
 const ACCOUNT = 'CCJZLX5G2VJXPREITPYT3BB5SZQX6QSWCADNL3MIUTWLFHWPAL6CWWDE';
@@ -27,3 +27,11 @@ for (const [name, encoded, reason] of [
   ['a change it does not understand', encode(call('add_signer')), /calls add_signer; only/],
   ['a change wrapped in execute', encode(call('execute')), /calls execute; only/],
 ]) test(`refuses ${name}, so nothing goes unjudged`, () => assert.throws(() => changeIn(sdk, encoded), (error) => error instanceof NotAChange && reason.test(error.message)));
+
+test('a guard next to an open permission neither creates nor solves a problem', () => {
+  const open = { id: 'any-function', permissions: [1], text: 'open' };
+  const around = { id: 'way-around', permissions: [2, 1], text: 'guarded, but' };
+  assert.deepEqual(difference([open], [around]), { appears: [], goes: [] });
+  assert.deepEqual(difference([], [around]), { appears: [around], goes: [] });
+  assert.deepEqual(difference([open], []), { appears: [], goes: [open] });
+});

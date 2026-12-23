@@ -48,7 +48,7 @@ export async function buildReport({
     const pages = {
       'index.html': homePage({ separate: separate.doc, plan: experiments['two-accounts'], demo }),
       'evidence.html': evidencePage({ blend, payments, extra, separate }),
-      'protect.html': protectPage({ guardRule: await fs.readFile(path.join(ROOT, 'live/guard-rule.mjs'), 'utf8'), separate: separate.doc, extra: extra.doc, repair: await readJson(path.join(ROOT, 'evidence/published/repair.json')) }),
+      'protect.html': protectPage({ guardRule: await fs.readFile(path.join(ROOT, 'live/guard-rule.mjs'), 'utf8'), separate: separate.doc, extra: extra.doc, repair: await readJson(path.join(ROOT, 'evidence/published/repair.json')), demo }),
     };
 
     // Nothing above touches the previous output, so a refused build leaves it in place.

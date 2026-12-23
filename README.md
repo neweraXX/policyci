@@ -58,7 +58,7 @@ It reads every permission of an OpenZeppelin smart account on testnet, says what
 make preview TX=change.xdr       # an unsigned transaction in base64, or a file with it; add KEY=<bot key>
 ```
 
-A guard protects one permission, not the key, so a later "quick fix" permission can undo it. `make preview` takes a transaction that adds or removes a permission, has the network simulate it against the account as it is now, and answers what `make check` would answer afterwards. It fails when a problem is left, so a CI job can stop the change before anyone signs. [What it accepts](docs/CHECK.md#before-a-change-is-signed). OZ Policy Builder does a similar overlap check for policies it installs itself; this one reads any such transaction, whoever made it.
+A guard protects one permission, not the key, so a later "quick fix" permission can undo it. `make preview` takes a transaction that adds or removes a permission, has the network simulate it against the account as it is now, and answers what `make check` would answer on the account with that change. It fails when these checks find a problem or cannot judge everything, so a CI job can stop the change before anyone signs. [What it accepts](docs/CHECK.md#before-a-change-is-signed). OZ Policy Builder does a similar overlap check for policies it installs itself; this one reads such a transaction whoever made it. On 23 December 2026 we previewed 40 changes on five account builds, made them, and read the accounts again: all 40 answers were the same.
 
 ## What is in the 71 transactions
 

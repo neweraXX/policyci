@@ -17,9 +17,13 @@ Without `KEY`, a key that may do anything is listed but not reported, because it
 
 `make preview TX=… [KEY=…] [JSON=1]` reads a transaction that is not signed yet. It accepts exactly one kind: a single call of `add_context_rule` or `remove_context_rule` on the account, as base64 XDR. Anything else, such as a second operation, `add_signer` or a call wrapped in `execute`, is refused with code 2, because part of it would go unjudged.
 
-The network simulates the call, so a change the account would refuse is an error, and the new permission gets the number it would really have. The settings of its policies come from the arguments of the call. The rest is the same check as above, on the account with the change applied. The exit codes are the same too.
+The network simulates the call, so a change the account refuses at that moment is an error, and the new permission gets the number it would really have. The settings of its policies come from the arguments of the call. The rest is the same check as above, on the account with the change applied. The exit codes are the same too.
 
-The answer holds for the account as it was when it was read. If someone changes the account before the transaction is sent, preview it again. It does not check who signs the transaction, or whether it will be sent.
+The answer holds for the account as it was when it was read. If someone changes the account before the transaction is sent, preview it again. Only the call is read. XDR does not say which network a transaction is for, and this always asks testnet. The sequence number, fee, expiry and signatures are not checked, so a change that previews well can still fail to go through.
+
+An account calls a policy when it is installed or removed. What an unknown policy does then is not known, so such a change is always incomplete, code 2. And as with `make check`, a key with full control is only reported when you name it with `KEY`.
+
+`scripts/known-behaviour.mjs` previews eight changes on each of the five account builds it creates, makes them, and compares the preview with a fresh check. All 40 were the same on 23 December 2026. They use only policies these checks know.
 
 ## Which accounts it knows
 

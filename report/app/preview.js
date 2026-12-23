@@ -12,7 +12,7 @@ const examples = [...document.querySelectorAll('[data-example]')];
 const counted = (number) => `${number} problem${number === 1 ? '' : 's'}`;
 
 function showChange({ account, adds, id, then, appears, goes, encoded }, key) {
-  const what = `Permission ${id} would be ${adds ? 'added to' : 'removed from'} ${short(account)}. This is a simulation; nothing was sent.`;
+  const what = `Permission ${id} would be ${adds ? 'added to' : 'removed from'} ${short(account)}. Only the change was simulated, not the fee, expiry or signatures of the transaction, and nothing was sent.`;
   const effect = [appears.length && `creates ${counted(appears.length)}`, goes.length && `solves ${counted(goes.length)}`].filter(Boolean).join(' and ');
   report.replaceChildren(...answer(
     then, key, (choice) => load(encoded, choice), el('p', { class: 'scope' }, what),

@@ -46,7 +46,8 @@ function print({ findings, unknown, keys, permissions, ledgers }) {
 }
 
 function printPreview({ account, adds, id, appears, goes }) {
-  console.log(`If this is signed, permission ${id} is ${adds ? 'added to' : 'removed from'} ${account}.`);
+  console.log(`This change on testnet would ${adds ? 'add' : 'remove'} permission ${id} ${adds ? 'to' : 'from'} ${account}.`);
+  console.log('Only the change was simulated, not the fee, sequence, expiry or signatures of the transaction.');
   for (const { text } of appears) console.log(`+ new problem: ${text}`);
   for (const { text } of goes) console.log(`- no longer a problem: ${text}`);
   console.log(appears.length || goes.length ? '\nAfter that:\n' : 'The problems found stay the same.\n\nAfter that:\n');

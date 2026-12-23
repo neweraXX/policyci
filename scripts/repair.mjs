@@ -25,6 +25,13 @@ const HORIZON = 'https://horizon-testnet.stellar.org';
 
 const hex = (key) => key.rawPublicKey().toString('hex');
 
+/** What a transaction did: XLM the bot or the account received from the pool, and the contract that refused it. */
+function effectOf({ envelopeXdr, diagnosticEventsXdr }) {
+  const { rejection, transfers } = factsFrom({ envelope_xdr: envelopeXdr, events: diagnosticEventsXdr });
+  const [paid] = transfers.filter(({ asset_contract: asset, from }) => asset === XLM && from === BLEND_POOL);
+  return { ...(paid && { paid_to: paid.to, paid: String(paid.amount) }), ...(rejection && { refused_by: rejection.contract, error: rejection.code }) };
+}
+
 /** What `make check KEY=…` answers for one key. */
 async function checkKey(rpc, account, key) {
   const state = await readAccount(rpc, sdk, account);
@@ -41,7 +48,7 @@ async function run() {
   for (const key of [owner, oldBot, newBot]) await friendbot(key.publicKey());
   const steps = [];
   const note = (step, { hash, result }, check = {}) => {
-    steps.push({ step, hash, ledger: Number(result.ledger), status: result.status, ...check });
+    steps.push({ step, hash, ledger: Number(result.ledger), status: result.status, ...effectOf(result), ...check });
     console.log(step, result.status, hash);
   };
   const submit = (id, operation, controlSimulation = null) => submitSoroban({ rpcServer: rpc, keypair: owner, operation, journal: JOURNAL, caseId: id, configId: 'repair', controlSimulation });
@@ -68,8 +75,7 @@ async function run() {
     });
     if (!step) return attempt;
     const sent = await submit(step, attempt.operation, attempt.simulationError ? donor.simulation : null);
-    const { rejection } = factsFrom({ envelope_xdr: sent.result.envelopeXdr, events: sent.result.diagnosticEventsXdr });
-    note(step, sent, rejection && { refused_by: rejection.contract, error: rejection.code });
+    note(step, sent);
     return attempt;
   };
   const both = async () => ({ old_key: await checkKey(rpc, account, hex(oldBot)), new_key: await checkKey(rpc, account, hex(newBot)) });
@@ -98,18 +104,27 @@ async function run() {
   }, null, 2)}\n`);
 }
 
+// The RPC keeps a transaction's events for about a week; after that only status and ledger can be compared.
+async function sameEffect(rpc, step) {
+  const found = await rpc._getTransaction(step.hash);
+  if (found.status === 'NOT_FOUND') return true;
+  const { paid_to: paidTo, paid, refused_by: refusedBy, error } = step;
+  return JSON.stringify(effectOf(found)) === JSON.stringify(JSON.parse(JSON.stringify({ paid_to: paidTo, paid, refused_by: refusedBy, error })));
+}
+
 async function verify() {
   const { account, steps, old_key: oldKey, new_key: newKey } = JSON.parse(await fs.readFile(RECORD, 'utf8'));
   const problems = [];
-  for (const { step, hash, ledger, status } of steps) {
+  const { rpc } = makeServers();
+  for (const item of steps) {
+    const { step, hash, ledger, status } = item;
     const response = await fetch(`${HORIZON}/transactions/${hash}`);
     if (!response.ok) throw new Error(`Horizon: HTTP ${response.status} for ${hash}`);
     const transaction = await response.json();
-    const same = transaction.successful === (status === 'SUCCESS') && transaction.ledger === ledger;
+    const same = transaction.successful === (status === 'SUCCESS') && transaction.ledger === ledger && await sameEffect(rpc, item);
     if (!same) problems.push(step);
     console.log(`${same ? 'ok  ' : 'FAIL'} ${step}: ${status} ${hash.slice(0, 8)}`);
   }
-  const { rpc } = makeServers();
   const last = steps.at(-1);
   for (const [name, key] of [['old_key', oldKey], ['new_key', newKey]]) {
     const now = await checkKey(rpc, account, key);

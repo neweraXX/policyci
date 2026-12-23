@@ -15,3 +15,9 @@ jobs:
       - run: make verify
       - run: make demo
       - run: make report
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: make test-contract
+      - run: make build-contract

@@ -17,9 +17,10 @@
   },
   "call_guard": {
     "path": "../call_guard/out/call_guard.wasm",
-    "sha256": "865381d517bf310dbd094ce8ac328bbde8ce8d9f80557033eaa257cd0eb7faa7",
-    "source_commit": "5d26e7efbf11d3a7aa33d502752e45adfc2b8b51",
+    "sha256": "d1b1cf479f7c6e78157f25ab51d996e2cdfad45173204bf669f31d577ec61038",
+    "source_sha256": "7b20edf6b875cb3ae9ec96587f2e758f0bc326594b0ec8cb9aaeb6bf7d4e2d93",
     "oz_rev": "c7e9cc845ccffc21a4caf24fca02eb84727db66f",
-    "date": "2026-12-21"
+    "date": "2026-12-23",
+    "wrapper_wasms": "spike_account.wasm, matrix_account.wasm, and callguard_account.wasm are prebuilt; their source code is not in this repository"
   }
 }

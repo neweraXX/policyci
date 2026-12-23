@@ -66,14 +66,14 @@ This repo adds:
 
 | Path | Contents |
 |---|---|
-| [`contracts/call_guard`](contracts/call_guard) | the policy (Rust, 18 tests; not run by `make test`) |
+| [`contracts/call_guard`](contracts/call_guard) | the policy (Rust, 24 tests; run by `make test-contract`) |
 | [`runner`](runner) | creates accounts, installs policies, sends the cases to testnet |
 | [`verify`](verify) | offline and online verifier, facts/labels, lint, tests |
 | [`configs`](configs), [`schema`](schema) | permission configurations and data formats |
 | [`evidence/published`](evidence/published) | the 51 published cells |
 | [`docs`](docs) | [data format](docs/SCHEMA.md), [how evidence is judged](docs/EVIDENCE.md), [status](docs/STATUS.md) |
 
-Other commands: `make test`, `make lint`, `make verify`, `make clean-clone-check`. To make new evidence, commit first, then run
+Other commands: `make test`, `make test-contract`, `make build-contract`, `make lint`, `make verify`, `make clean-clone-check`. The contract targets fetch Rust dependencies on their first run and need network access. To make new evidence, commit first, then run
 `NET=1 scripts/noderun.sh node runner/cli.mjs run-blend --out evidence/blend-matrix.json` (about 5 minutes, free testnet funds).
 
 MIT, see [LICENSE](LICENSE).

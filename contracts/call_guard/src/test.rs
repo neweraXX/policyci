@@ -3,7 +3,7 @@ extern crate std;
 use soroban_sdk::{
     auth::{Context, ContractContext, CustomAccountInterface},
     contract, contractimpl,
-    testutils::Address as _,
+    testutils::{storage::Persistent as _, Address as _, Ledger as _},
     vec, Address, Bytes, BytesN, Env, Error, IntoVal, Map, String, Symbol, TryFromVal, Val, Vec,
 };
 use stellar_accounts::smart_account::{
@@ -11,7 +11,10 @@ use stellar_accounts::smart_account::{
     Signer, SmartAccount, SmartAccountError,
 };
 
-use crate::contract::{CallGuardAccountParams, CallGuardPolicyContract, FunctionGuard, Request, MAX_FUNCTIONS};
+use crate::contract::{
+    CallGuardAccountParams, CallGuardPolicyContract, CallGuardStorageKey, FunctionGuard, Request,
+    MAX_FUNCTIONS,
+};
 
 #[contract]
 struct MockPool;
@@ -136,14 +139,20 @@ impl RoutingFixture {
 
         let p0 = add_rule("P0", None);
         let p1 = add_rule("P1", Some(vec![&e, claim_guard(&e)]));
-        let p2 = add_rule(
-            "P2",
-            Some(vec![&e, claim_guard(&e), submit_guard(&e)]),
-        );
+        let p2 = add_rule("P2", Some(vec![&e, claim_guard(&e), submit_guard(&e)]));
         let delegate = Address::generate(&e);
         // From this point on every check uses the real account routing path.
         e.set_auths(&[]);
-        Self { e, account, pool, delegate, signer, p0, p1, p2 }
+        Self {
+            e,
+            account,
+            pool,
+            delegate,
+            signer,
+            p0,
+            p1,
+            p2,
+        }
     }
 
     fn context(&self, function: &str, args: Vec<Val>) -> Context {
@@ -220,11 +229,32 @@ impl RoutingFixture {
             Err(Err(_)) => Err(u32::MAX),
         }
     }
+
+    fn check_contexts(&self, rule_ids: Vec<u32>, contexts: Vec<Context>) -> Result<(), u32> {
+        let signatures = AuthPayload {
+            context_rule_ids: rule_ids,
+            signers: Map::from_array(
+                &self.e,
+                [(self.signer.clone(), Bytes::from_array(&self.e, &[9; 64]))],
+            ),
+        };
+        match self.e.try_invoke_contract_check_auth::<Error>(
+            &self.account,
+            &BytesN::from_array(&self.e, &[7; 32]),
+            signatures.into_val(&self.e),
+            &contexts,
+        ) {
+            Ok(()) => Ok(()),
+            Err(Ok(error)) => Err(error.get_code()),
+            Err(Err(_)) => Err(u32::MAX),
+        }
+    }
 }
 
 struct DirectFixture {
     e: Env,
     client: crate::contract::CallGuardPolicyContractClient<'static>,
+    policy: Address,
     account: Address,
     pool: Address,
     rule: ContextRule,
@@ -244,17 +274,50 @@ impl DirectFixture {
             name: String::from_str(&e, "direct"),
             signers: vec![
                 &e,
-                Signer::External(
-                    Address::generate(&e),
-                    Bytes::from_array(&e, &[2; 32]),
-                ),
+                Signer::External(Address::generate(&e), Bytes::from_array(&e, &[2; 32])),
             ],
             signer_ids: vec![&e, 0],
-            policies: vec![&e, policy],
+            policies: vec![&e, policy.clone()],
             policy_ids: vec![&e, 0],
             valid_until: None,
         };
-        Self { e, client, account, pool, rule }
+        Self {
+            e,
+            client,
+            policy,
+            account,
+            pool,
+            rule,
+        }
+    }
+
+    fn new_without_auth() -> Self {
+        let e = Env::default();
+        let policy = e.register(CallGuardPolicyContract, ());
+        let client = crate::contract::CallGuardPolicyContractClient::new(&e, &policy);
+        let account = Address::generate(&e);
+        let pool = e.register(MockPool, ());
+        let rule = ContextRule {
+            id: 1,
+            context_type: ContextRuleType::CallContract(pool.clone()),
+            name: String::from_str(&e, "direct"),
+            signers: vec![
+                &e,
+                Signer::External(Address::generate(&e), Bytes::from_array(&e, &[2; 32])),
+            ],
+            signer_ids: vec![&e, 0],
+            policies: vec![&e, policy.clone()],
+            policy_ids: vec![&e, 0],
+            valid_until: None,
+        };
+        Self {
+            e,
+            client,
+            policy,
+            account,
+            pool,
+            rule,
+        }
     }
 
     fn params(&self, functions: Vec<FunctionGuard>) -> CallGuardAccountParams {
@@ -271,15 +334,13 @@ impl DirectFixture {
     }
 
     fn enforce(&self, context: Context) -> Result<(), Result<Error, soroban_sdk::InvokeError>> {
-        match self.client.try_enforce(
-            &context,
-            &self.rule.signers,
-            &self.rule,
-            &self.account,
-        ) {
+        match self
+            .client
+            .try_enforce(&context, &self.rule.signers, &self.rule, &self.account)
+        {
             Ok(Ok(())) => Ok(()),
             Ok(Err(_)) => panic!("conversion"),
-            Err(error) => Err(error.map(|value| value)),
+            Err(error) => Err(error),
         }
     }
 }
@@ -320,10 +381,7 @@ fn submit_allowed_withdraw_to_self_passes() {
 #[test]
 fn unlisted_function_is_blocked() {
     let f = RoutingFixture::new();
-    let context = f.context(
-        "set_admin",
-        (Address::generate(&f.e),).into_val(&f.e),
-    );
+    let context = f.context("set_admin", (Address::generate(&f.e),).into_val(&f.e));
     assert_eq!(f.check(f.p1, context), Err(3304));
 }
 
@@ -341,17 +399,30 @@ fn wrong_argument_count_is_blocked() {
 fn malformed_pinned_argument_is_blocked() {
     let f = RoutingFixture::new();
     let ids: Vec<u32> = vec![&f.e, 6];
-    let context = f.context(
-        "claim",
-        (f.account.clone(), ids, 7u32).into_val(&f.e),
-    );
+    let context = f.context("claim", (f.account.clone(), ids, 7u32).into_val(&f.e));
     assert_eq!(f.check(f.p1, context), Err(3309));
 }
 
 #[test]
 fn no_signer_is_rejected_by_policy_on_the_routing_path() {
     let f = RoutingFixture::new();
-    assert_eq!(f.check_without_signature(f.p1, f.claim(&f.account)), Err(3303));
+    assert_eq!(
+        f.check_without_signature(f.p1, f.claim(&f.account)),
+        Err(3303)
+    );
+}
+
+#[test]
+fn two_contexts_are_checked_against_their_matching_rules() {
+    let f = RoutingFixture::new();
+    let contexts = vec![&f.e, f.claim(&f.account), f.submit(&f.account, &[3])];
+    assert_eq!(f.check_contexts(vec![&f.e, f.p1, f.p2], contexts), Ok(()));
+
+    let wrong_context_order = vec![&f.e, f.submit(&f.account, &[3]), f.claim(&f.account)];
+    assert_eq!(
+        f.check_contexts(vec![&f.e, f.p1, f.p2], wrong_context_order),
+        Err(3304)
+    );
 }
 
 #[test]
@@ -405,17 +476,136 @@ fn unknown_signer_is_rejected_by_account_routing() {
 }
 
 #[test]
-fn muxed_address_is_not_supported_and_non_address_value_is_rejected() {
+fn muxed_address_is_rejected_as_a_malformed_pinned_argument() {
     let f = RoutingFixture::new();
-    // Soroban Address is the only address ABI this policy decodes. A muxed or
-    // otherwise non-Address value is therefore intentionally not advertised as
-    // supported; the representative malformed value fails closed with 3309.
     let ids: Vec<u32> = vec![&f.e, 6];
-    let context = f.context(
-        "claim",
-        (f.account.clone(), ids, 7u32).into_val(&f.e),
+    let muxed = soroban_sdk::MuxedAddress::from_str(
+        &f.e,
+        "MA3D5KRYM6CB7OWQ6TWYRR3Z4T7GNZLKERYNZGGA5SOAOPIFY6YQGAAAAAAAAAPCICBKU",
     );
+    let context = f.context("claim", (f.account.clone(), ids, muxed).into_val(&f.e));
     assert_eq!(f.check(f.p1, context), Err(3309));
+}
+
+#[test]
+fn every_ambiguous_install_configuration_is_rejected_with_3310() {
+    let f = DirectFixture::new();
+    let invalid = |functions: Vec<FunctionGuard>| {
+        let result = f
+            .client
+            .try_install(&f.params(functions), &f.rule, &f.account);
+        assert_eq!(result.unwrap_err().unwrap(), contract_error(3310));
+    };
+
+    invalid(Vec::new(&f.e));
+
+    invalid(vec![&f.e, claim_guard(&f.e), claim_guard(&f.e)]);
+
+    let mut out_of_range = claim_guard(&f.e);
+    out_of_range.pinned_to_account = vec![&f.e, 3];
+    invalid(vec![&f.e, out_of_range]);
+
+    let mut duplicate_pin = claim_guard(&f.e);
+    duplicate_pin.pinned_to_account = vec![&f.e, 0, 0];
+    invalid(vec![&f.e, duplicate_pin]);
+
+    let mut request_out_of_range = submit_guard(&f.e);
+    request_out_of_range.requests_arg = 4;
+    invalid(vec![&f.e, request_out_of_range]);
+
+    let mut request_is_pinned = submit_guard(&f.e);
+    request_is_pinned.requests_arg = 0;
+    invalid(vec![&f.e, request_is_pinned]);
+
+    let mut request_types_empty = submit_guard(&f.e);
+    request_types_empty.allowed_request_types = Vec::new(&f.e);
+    invalid(vec![&f.e, request_types_empty]);
+
+    let mut unused_request_types = claim_guard(&f.e);
+    unused_request_types.allowed_request_types = vec![&f.e, 3];
+    invalid(vec![&f.e, unused_request_types]);
+}
+
+#[test]
+fn install_and_uninstall_require_account_auth_without_auth_mocks() {
+    let f = DirectFixture::new_without_auth();
+    let install = f.client.try_install(
+        &f.params(vec![&f.e, claim_guard(&f.e)]),
+        &f.rule,
+        &f.account,
+    );
+    assert!(install.is_err());
+
+    let uninstall = f.client.try_uninstall(&f.rule, &f.account);
+    assert!(uninstall.is_err());
+}
+
+#[test]
+fn uninstall_removes_config_and_install_can_restore_it() {
+    let f = DirectFixture::new();
+    let params = f.params(vec![&f.e, claim_guard(&f.e)]);
+    f.client.install(&params, &f.rule, &f.account);
+    assert_eq!(
+        f.client.get_config(&f.account, &f.rule.id),
+        Some(params.functions.clone())
+    );
+
+    f.client.uninstall(&f.rule, &f.account);
+    assert_eq!(f.client.get_config(&f.account, &f.rule.id), None);
+
+    f.client.install(&params, &f.rule, &f.account);
+    assert_eq!(
+        f.client.get_config(&f.account, &f.rule.id),
+        Some(params.functions)
+    );
+}
+
+#[test]
+fn account_and_rule_configurations_do_not_mix() {
+    let f = DirectFixture::new();
+    let account_two = Address::generate(&f.e);
+    let rule_two = ContextRule {
+        id: 2,
+        ..f.rule.clone()
+    };
+    let first = vec![&f.e, claim_guard(&f.e)];
+    let second = vec![&f.e, submit_guard(&f.e)];
+
+    f.client
+        .install(&f.params(first.clone()), &f.rule, &f.account);
+    f.client
+        .install(&f.params(second.clone()), &rule_two, &account_two);
+
+    assert_eq!(f.client.get_config(&f.account, &f.rule.id), Some(first));
+    assert_eq!(
+        f.client.get_config(&account_two, &rule_two.id),
+        Some(second)
+    );
+    assert_eq!(f.client.get_config(&account_two, &f.rule.id), None);
+    assert_eq!(f.client.get_config(&f.account, &rule_two.id), None);
+}
+
+#[test]
+fn install_and_successful_enforce_extend_config_ttl() {
+    let f = DirectFixture::new();
+    let params = f.params(vec![&f.e, claim_guard(&f.e)]);
+    let key = CallGuardStorageKey::Functions(f.account.clone(), f.rule.id);
+
+    f.client.install(&params, &f.rule, &f.account);
+    let installed_at = f.e.ledger().sequence();
+    let ttl_after_install =
+        f.e.as_contract(&f.policy, || f.e.storage().persistent().get_ttl(&key));
+    assert!(ttl_after_install > 500_000);
+
+    f.e.ledger().set_sequence_number(installed_at + 501_121);
+    let ttl_before_enforce =
+        f.e.as_contract(&f.policy, || f.e.storage().persistent().get_ttl(&key));
+    assert!(ttl_before_enforce < ttl_after_install);
+    assert_eq!(f.enforce(f.claim_context(&f.account)), Ok(()));
+
+    let ttl_after_enforce =
+        f.e.as_contract(&f.policy, || f.e.storage().persistent().get_ttl(&key));
+    assert!(ttl_after_enforce > ttl_before_enforce);
 }
 
 #[test]
@@ -463,21 +653,17 @@ fn only_call_contract_and_function_count_limits_keep_their_codes() {
         context_type: ContextRuleType::Default,
         ..f.rule.clone()
     };
-    let only_call = f.client.try_install(
-        &f.params(Vec::new(&f.e)),
-        &default_rule,
-        &f.account,
-    );
+    let only_call = f
+        .client
+        .try_install(&f.params(Vec::new(&f.e)), &default_rule, &f.account);
     assert_eq!(only_call.unwrap_err().unwrap(), contract_error(3302));
 
     let mut too_many = Vec::new(&f.e);
     for _ in 0..=MAX_FUNCTIONS {
         too_many.push_back(claim_guard(&f.e));
     }
-    let too_many_result = f.client.try_install(
-        &f.params(too_many),
-        &f.rule,
-        &f.account,
-    );
+    let too_many_result = f
+        .client
+        .try_install(&f.params(too_many), &f.rule, &f.account);
     assert_eq!(too_many_result.unwrap_err().unwrap(), contract_error(3308));
 }

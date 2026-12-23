@@ -1,0 +1,137 @@
+// Turns what `readAccount` found into what each key may do, and what looks wrong. Pure: no network, no SDK.
+import { BLEND_POOL, contractName, XLM } from './known.mjs';
+
+const NO_REQUESTS = 0xffffffff; // call_guard's "this function takes no request list"
+const WITHDRAW = 3;
+// The only shapes of a Blend guard that keep money inside the account.
+const BLEND_GUARDS = {
+  claim: { args: 3, pins: [0, 2], requests: NO_REQUESTS, types: [], may: 'claim rewards, paid to this account only' },
+  submit: { args: 4, pins: [0, 1, 2], requests: 3, types: [WITHDRAW], may: 'withdraw its deposit, to this account only' },
+};
+
+const equal = (left, right) => JSON.stringify(left) === JSON.stringify(right);
+const policy = (rule, kind) => rule.policies.find((item) => item.kind === kind);
+const sorted = (values) => [...values].map(Number).sort((a, b) => a - b);
+
+function guardMatches(guard, shape) {
+  return guard.arg_count === shape.args && equal(sorted(guard.pinned_to_account), shape.pins)
+    && guard.requests_arg === shape.requests && equal(sorted(guard.allowed_request_types), shape.types);
+}
+
+function guardedScope(rule) {
+  const guards = policy(rule, 'call_guard').settings;
+  if (!guards) return { kind: 'unknown', may: 'call only the functions its guard lists, which could not be read' };
+  const names = guards.map((guard) => String(guard.fn_name));
+  if (rule.contract !== BLEND_POOL) {
+    return { kind: 'narrow', may: `call only ${names.join(', ')}`, unjudged: 'these checks have no rule for what its guard should pin on this contract' };
+  }
+  const weak = guards.filter((guard) => BLEND_GUARDS[guard.fn_name] && !guardMatches(guard, BLEND_GUARDS[guard.fn_name]));
+  const other = names.filter((name) => !BLEND_GUARDS[name]);
+  return {
+    kind: 'narrow',
+    may: guards.map((guard) => (weak.includes(guard) || other.includes(String(guard.fn_name))
+      ? `call ${guard.fn_name}` : BLEND_GUARDS[guard.fn_name].may)).join('; '),
+    weak: weak.map((guard) => String(guard.fn_name)),
+    unjudged: other.length ? `these checks have no rule for ${other.join(', ')}` : null,
+  };
+}
+
+function transferScope(rule) {
+  const limit = policy(rule, 'spending_limit')?.settings;
+  const recipients = policy(rule, 'recipient_guard')?.settings;
+  const units = (value) => (rule.contract === XLM ? `${Number(value) / 1e7} XLM` : `${value} units`);
+  const amount = limit ? `up to ${units(limit.spending_limit)} every ${limit.period_ledgers} ledgers` : 'any amount';
+  const to = recipients ? `to ${recipients.length} listed address${recipients.length === 1 ? '' : 'es'} only` : 'to anyone';
+  return { kind: 'narrow', may: `transfer ${amount}, ${to}`, unjudged: 'whether that amount and those recipients are right is for you to decide' };
+}
+
+/** How far one permission reaches: everything, one whole contract, a narrow set of calls, or unknown. */
+function scopeOf(rule, account) {
+  if (rule.policies.some(({ kind }) => kind === 'unknown')) return { kind: 'unknown', may: 'do what a policy unknown to these checks allows' };
+  if (policy(rule, 'call_guard')) return guardedScope(rule);
+  if (policy(rule, 'spending_limit') || policy(rule, 'recipient_guard')) return transferScope(rule);
+  if (rule.context === 'Default') return { kind: 'everything', may: 'do anything, including change permissions' };
+  if (rule.context !== 'CallContract') return { kind: 'unknown', may: 'deploy contracts', unjudged: 'these checks do not cover deployments' };
+  if (rule.contract === account) return { kind: 'everything', may: 'call this account itself, so it can change permissions' };
+  return { kind: 'contract', may: `call every function${rule.contract === BLEND_POOL ? ', withdrawals to anyone included,' : ''}` };
+}
+
+// With a policy on the permission the account leaves signatures to it, and no known policy counts them.
+const signsAlone = (rule) => rule.signers.length === 1 || rule.policies.length > 0;
+
+function permission(rule, state) {
+  const frequency = policy(rule, 'frequency_limit')?.settings;
+  const scope = scopeOf(rule, state.account);
+  return {
+    id: rule.id, name: rule.name, contract: rule.contract, on: rule.contract && contractName(rule.contract),
+    may: scope.may, scope, alone: signsAlone(rule), signers: rule.signers.length, hasPolicy: rule.policies.length > 0,
+    limit: frequency ? `at most ${frequency.max_calls} calls every ${frequency.window_secs} seconds` : null,
+    expired: rule.validUntil !== null && rule.validUntil < state.ledgers.to,
+  };
+}
+
+function groupByKey(state) {
+  const keys = new Map();
+  for (const rule of state.rules) {
+    for (const signer of rule.signers) {
+      const id = `${signer.type} ${signer.verifier ?? ''} ${signer.key}`;
+      if (!keys.has(id)) keys.set(id, { ...signer, permissions: [] });
+      keys.get(id).permissions.push(permission(rule, state));
+    }
+  }
+  return [...keys.values()];
+}
+
+function looseFinding(item, usable) {
+  const guard = usable.find((other) => other.scope.kind === 'narrow' && (item.contract === null || other.contract === item.contract));
+  const reach = item.scope.kind === 'everything' ? item.may
+    : `call every function of ${item.on}${item.contract === BLEND_POOL ? ', including withdrawals to anyone' : ''}`;
+  if (!guard) return { id: 'any-function', permissions: [item.id], text: `Permission ${item.id} lets this key ${reach}.` };
+  return {
+    id: 'way-around', permissions: [guard.id, item.id],
+    text: `Permission ${guard.id} is guarded, but this key may use permission ${item.id} instead and ${reach}.`,
+  };
+}
+
+function keyFindings(key, chosen) {
+  const usable = key.permissions.filter((item) => !item.expired);
+  const findings = [];
+  for (const item of usable) {
+    const loose = item.scope.kind === 'contract' || (item.scope.kind === 'everything' && chosen);
+    if (loose && item.alone) findings.push(looseFinding(item, usable));
+    for (const name of item.scope.weak ?? []) {
+      findings.push({
+        id: 'weak-guard', permissions: [item.id],
+        text: `Permission ${item.id} is guarded, but its rule for ${name} does not keep the money in this account.`,
+      });
+    }
+    if (item.signers > 1 && item.hasPolicy && item.scope.kind !== 'unknown') {
+      findings.push({
+        id: 'one-signer-is-enough', permissions: [item.id],
+        text: `Permission ${item.id} lists ${item.signers} signers, but any one of them can use it alone: `
+          + 'once a permission has a policy, the account no longer asks for every signature, and none of these policies count them.',
+      });
+    }
+  }
+  return findings;
+}
+
+function unknowns(keys, state) {
+  const unjudged = keys.flatMap((key) => key.permissions).filter((item) => !item.expired)
+    .filter((item) => item.scope.unjudged || item.scope.kind === 'unknown')
+    .map((item) => `permission ${item.id}: it may ${item.may}; ${item.scope.unjudged ?? 'these checks cannot judge that'}`);
+  return [...new Set([...state.missing, ...unjudged])];
+}
+
+/** `key` (hex, or a G address for a delegated signer) limits the answer to one key. Without it, full control is not a finding. */
+export function audit(state, { key = null } = {}) {
+  const keys = groupByKey(state).filter((item) => !key || item.key === key);
+  const findings = keys.flatMap((item) => keyFindings(item, Boolean(key)).map((finding) => ({ ...finding, key: item.key })));
+  return {
+    account: state.account, ledgers: state.ledgers, permissions: { read: state.rules.length, total: state.count },
+    keys: keys.map(({ permissions, ...signer }) => ({
+      ...signer, permissions: permissions.map(({ scope, hasPolicy, ...item }) => ({ ...item, reach: scope.kind })),
+    })),
+    findings, unknown: unknowns(keys, state),
+  };
+}

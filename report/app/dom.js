@@ -8,8 +8,8 @@ export function el(tag, attributes = {}, ...children) {
 
 export const txLink = (hash) => el('a', { class: 'tx', href: `https://stellar.expert/explorer/testnet/tx/${hash}` }, hash.slice(0, 8));
 
-/** What went wrong, for a reader. The browser only says "Failed to fetch" when it cannot reach the network. */
-export const reason = (error) => (error instanceof TypeError ? 'the test network could not be reached' : error.message);
+/** What went wrong, for a reader. Each browser has its own words for "no answer", and the SDK rewraps them. */
+export const reason = ({ message }) => (/failed to fetch|load failed|networkerror|network error/i.test(message) ? 'the test network could not be reached' : message);
 
 /** Runs one task at a time: the button is off meanwhile, and a newer run makes an older answer void. */
 export function runner(button, busyText) {

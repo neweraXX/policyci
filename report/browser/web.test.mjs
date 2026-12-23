@@ -1,0 +1,131 @@
+// The built site in a real browser, with its content security policy on. Run with `make test-browser`.
+// Without network it checks what a visitor sees when testnet is down. With LIVE=1 it also runs the five calls on testnet.
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import test, { after, before } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { openBrowser, serve } from './chrome.mjs';
+
+const OUT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../out');
+const PAGES = ['index.html', 'evidence.html', 'protect.html'];
+const LIVE = process.env.LIVE === '1';
+let site;
+let browser;
+before(async () => { [site, browser] = [await serve(OUT), await openBrowser()]; });
+after(async () => { await browser.close(); site.close(); });
+
+const go = async (page, size) => { browser.errors.length = 0; await browser.open(`${site.url}/${page}`, size); };
+const click = (selector) => browser.run(`document.querySelector(${JSON.stringify(selector)}).click()`);
+const textOf = (selector) => browser.run(`document.querySelector(${JSON.stringify(selector)}).innerText`);
+const states = () => browser.run(`[...document.querySelectorAll('.scene')].map((scene) => scene.dataset.state)`);
+const choose = (id) => click(`input[value=${id}]`);
+const RECORDED = { T1: ['fine', 'fine'], T2: ['fine', 'fine'], T3: ['taken', 'blocked'], T4: ['taken', 'blocked'], T5: ['loan', 'blocked'] };
+
+for (const page of PAGES) for (const width of [390, 768, 1440]) {
+  test(`${page} at ${width}px: nothing overflows, nothing is refused by the security policy`, async () => {
+    await go(page, { width, height: 844 });
+    assert.ok(await browser.run('document.documentElement.scrollWidth <= innerWidth'), 'the page scrolls sideways');
+    assert.equal(await browser.run(`document.fonts.ready.then(() => document.fonts.check('16px "IBM Plex Sans"'))`), true);
+    assert.deepEqual(browser.errors.filter((text) => /Content Security Policy|Refused|SyntaxError|TypeError|404/.test(text)), []);
+  });
+}
+
+test('on a phone both results are on the first screen', async () => {
+  await go('index.html', { width: 390, height: 844 });
+  const bottoms = await browser.run(`[...document.querySelectorAll('.verdict')].map((node) => node.getBoundingClientRect().bottom)`);
+  assert.ok(bottoms.length === 2 && bottoms.every((bottom) => bottom <= 844), String(bottoms));
+});
+
+test('choosing a call shows what was recorded for it', async () => {
+  await go('index.html');
+  for (const [id, expected] of Object.entries(RECORDED)) {
+    await choose(id);
+    assert.deepEqual(await states(), expected, id);
+    assert.match(await textOf('#open .source'), /^Recorded/);
+  }
+});
+
+test('the calls can be chosen with the keyboard', async () => {
+  await go('index.html');
+  await browser.run(`document.querySelector('input[value=T3]').focus()`);
+  await browser.press('ArrowRight', 39);
+  assert.equal(await browser.run(`document.querySelector('input:checked').value`), 'T4');
+  assert.equal(await textOf('#open .verdict'), 'The bot took the rewards');
+});
+
+test('when testnet cannot be reached, the recorded result stays and the failure is said', async () => {
+  await go('index.html');
+  await browser.send('Network.setBlockedURLs', { urls: ['*soroban-testnet.stellar.org*'] });
+  await click('#try .go');
+  await browser.until(`document.querySelectorAll('.failed').length === 2`);
+  assert.deepEqual(await states(), RECORDED.T3);
+  assert.match(await textOf('#open .source'), /^Recorded[\s\S]*Could not simulate it: the test network could not be reached/);
+  assert.equal(await browser.run(`document.querySelector('#try .go').disabled`), false);
+  await browser.run(`document.querySelectorAll('[data-account]')[0].click()`);
+  await browser.until(`/Could not check/.test(document.querySelector('#report').innerText)`);
+  await browser.send('Network.setBlockedURLs', { urls: [] });
+});
+
+test('an address that is not a contract is refused without asking the network', async () => {
+  await go('index.html?account=nonsense');
+  await browser.until(`/not a contract address/.test(document.querySelector('#report').innerText)`);
+});
+
+// An account whose permission name is markup, answered inside the page instead of by testnet.
+const HOSTILE = '<img src=x onerror="window.hacked = true">';
+const FAKE_TESTNET = `(() => {
+  let sdk;
+  Object.defineProperty(window, 'StellarSdk', { configurable: true, get: () => sdk, set: (value) => {
+    sdk = value;
+    const { xdr, nativeToScVal } = value;
+    const u32 = (n) => nativeToScVal(n, { type: 'u32' });
+    const symbol = (text) => xdr.ScVal.scvSymbol(text);
+    const signer = xdr.ScVal.scvVec([symbol('Delegated'), nativeToScVal(value.StrKey.encodeEd25519PublicKey(new Uint8Array(32).fill(7)), { type: 'address' })]);
+    const rule = xdr.ScVal.scvMap([
+      ['context_type', xdr.ScVal.scvVec([symbol('Default')])], ['name', xdr.ScVal.scvString(${JSON.stringify(HOSTILE)})], ['policies', xdr.ScVal.scvVec([])],
+      ['signers', xdr.ScVal.scvVec([signer])], ['valid_until', xdr.ScVal.scvVoid()],
+    ].map(([key, val]) => new xdr.ScMapEntry({ key: symbol(key), val })));
+    const instance = xdr.ScVal.scvContractInstance(new xdr.ScContractInstance({
+      executable: xdr.ContractExecutable.contractExecutableWasm(new Uint8Array(32)), storage: [new xdr.ScMapEntry({ key: xdr.ScVal.scvVec([symbol('NextId')]), val: u32(1) })],
+    }));
+    value.rpc.Server.prototype.getLatestLedger = async () => ({ sequence: 50 });
+    value.rpc.Server.prototype.getLedgerEntries = async () => ({ entries: [{ val: { contractData: () => ({ val: () => instance }) } }] });
+    value.rpc.Server.prototype._simulateTransaction = async (transaction) => {
+      const name = transaction.operations[0].func.invokeContract().functionName().toString();
+      return { results: [{ xdr: (name === 'get_context_rules_count' ? u32(1) : rule).toXDR('base64') }] };
+    };
+  } });
+})()`;
+
+test('a permission name with markup in it is shown as text, and full control is reported once the key is picked', async () => {
+  const { identifier } = await browser.send('Page.addScriptToEvaluateOnNewDocument', { source: FAKE_TESTNET });
+  await go('index.html?account=CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF');
+  await browser.until(`document.querySelector('.key')`);
+  assert.ok((await textOf('.key')).includes(HOSTILE));
+  assert.equal(await browser.run(`document.querySelectorAll('#report img').length + Number(Boolean(window.hacked))`), 0);
+  assert.match(await textOf('#report'), /incomplete[\s\S]*Which key is the bot’s\?/);
+  await click('.pick');
+  assert.match(await textOf('#report'), /This key can do too much[\s\S]*lets this key do anything/);
+  assert.match(await browser.run('location.search'), /&key=(07){32}$/);
+  await browser.send('Page.removeScriptToEvaluateOnNewDocument', { identifier });
+});
+
+test('testnet still answers the five calls the way it did when they were recorded', { skip: !LIVE && 'set LIVE=1 to use the network' }, async () => {
+  await go('index.html');
+  for (const [id, expected] of Object.entries(RECORDED)) {
+    await choose(id);
+    await click('#try .go');
+    await browser.until(`document.querySelectorAll('.source .live').length === 2`, 40_000);
+    assert.deepEqual(await states(), expected, id);
+    for (const name of ['open', 'guarded']) assert.match(await textOf(`#${name} .source`), /nothing sent, same outcome as/, `${id} ${name}`);
+  }
+});
+
+test('testnet: our open account has a problem and our guarded one has none', { skip: !LIVE && 'set LIVE=1 to use the network' }, async () => {
+  await go('index.html');
+  for (const [index, answer] of [/^This key can do too much/, /^No problem found by these checks\n/].entries()) {
+    await browser.run(`document.querySelectorAll('[data-account]')[${index}].click()`);
+    await browser.until(`document.querySelectorAll('[data-account]')[${index}].getAttribute('aria-pressed') === 'true' && document.querySelector('.key') && !document.querySelector('#ask .go').disabled`, 40_000);
+    assert.match(await textOf('#report'), answer);
+  }
+});

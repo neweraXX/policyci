@@ -7,10 +7,10 @@ NODE  ?= node
 PYTHON ?= python
 LINT  := $(RUN) python -m policyci_lint
 
-.PHONY: build test test-contract build-contract lint verify verify-online report reset demo clean clean-clone-check check help
+.PHONY: build test test-browser test-contract build-contract lint verify verify-online report reset demo clean clean-clone-check check help
 
 help:
-	@echo "targets: build demo check test test-contract build-contract lint verify verify-online report reset"
+	@echo "targets: build demo check test test-browser test-contract build-contract lint verify verify-online report reset"
 	@echo "        clean clean-clone-check help (see README.md)"
 
 build:
@@ -22,6 +22,10 @@ test:
 	$(NODE_RUN) node --test report/test/*.test.mjs
 	$(NODE_RUN) node --test live/test/*.test.mjs
 	$(RUN) $(PYTHON) -m unittest discover -s verify/lint/tests -v
+
+# the built site in a real browser (first run downloads the Playwright image); LIVE=1 also runs the calls on testnet
+test-browser: report
+	scripts/browser.sh
 
 # what each key may do on a testnet smart account; fails when it finds a problem
 check:

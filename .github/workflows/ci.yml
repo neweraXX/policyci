@@ -30,3 +30,12 @@ jobs:
           fetch-depth: 0   # prediction commits are checked against history
       - run: make build
       - run: make verify-online
+  # the site in a real browser, and the five calls on testnet
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: make build
+      - run: make test-browser LIVE=1

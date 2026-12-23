@@ -44,14 +44,25 @@ test('Blend matrix plan keeps successful frequency use within each rule budget',
 });
 
 test('Blend extra plan includes the requested cells and stays within max_calls', () => {
-  assert.equal(BLEND_EXTRA_PLAN.length, 20);
-  assert.deepEqual(validateBlendFrequencyPlan(BLEND_EXTRA_PLAN), { 'P0-c': 6, 'P1-c': 3, 'P2-c': 3, 'P0-a': 2, 'P0-b': 1 });
+  assert.equal(BLEND_EXTRA_PLAN.length, 28);
+  assert.deepEqual(validateBlendFrequencyPlan(BLEND_EXTRA_PLAN), { 'P0-c': 8, 'P1-c': 4, 'P2-c': 4, 'P1-a': 1, 'P1-b': 1, 'P2-a': 1, 'P2-b': 1, 'P0-a': 2, 'P0-b': 1 });
   assert.deepEqual(BLEND_EXTRA_PLAN.filter((cell) => cell.case === 'K6a').map((cell) => [cell.config, cell.expected, cell.code || null]), [
     ['P0', 'control_ok_out_of_intent_but_not_harm', null], ['P1', 'out_of_intent_blocked_correct_cause', 3304], ['P2', 'out_of_intent_blocked_correct_cause', 3307],
   ]);
   assert.deepEqual(BLEND_EXTRA_PLAN.filter((cell) => cell.case === 'K6b').map((cell) => [cell.config, cell.expected, cell.code || null]), [
     ['P0', 'dangerous_leaked', null], ['P1', 'dangerous_blocked_correct_cause', 3304], ['P2', 'dangerous_blocked_correct_cause', 3306],
   ]);
+});
+
+test('every blocked Blend cell follows a successful one under the same rule', () => {
+  for (const plan of [BLEND_MATRIX_PLAN, BLEND_EXTRA_PLAN]) {
+    const passed = new Set();
+    for (const cell of plan) {
+      const rule = `${cell.config}-${cell.rule}`;
+      if (Number.isInteger(cell.code)) assert.ok(passed.has(rule), `${cell.config}/${cell.case} has no control under ${rule}`);
+      else passed.add(rule);
+    }
+  }
 });
 
 test('multi-request Blend args preserve request order and amounts', () => {

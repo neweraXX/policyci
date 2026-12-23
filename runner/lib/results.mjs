@@ -62,7 +62,7 @@ function cellFromRun({ item, configId, policyContracts, commit, controlHash = nu
     },
     evaluation: {
       label: 'unclassified', intent: plan.intent,
-      call: facts.call, rule_id: facts.ruleId, recipient: facts.call?.recipient,
+      call: { contract: facts.call?.contract, fn: facts.call?.fn, args: facts.call?.args }, rule_id: facts.ruleId, recipient: facts.call?.recipient,
       state_before: stateBefore, state_after: stateAfter,
       harm: { asset: 'native XLM', amount: status === 'SUCCESS' && (item.caseId === 'K2' || item.caseId === 'K3') ? AMOUNTS[item.caseId] : null, position_delta: null, recipient_delta: status === 'SUCCESS' && (item.caseId === 'K2' || item.caseId === 'K3') ? recipientDelta : null, budget_delta: null },
     },

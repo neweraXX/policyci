@@ -4,7 +4,7 @@ import path from 'node:path';
 import {
   Address, Asset, Keypair, Operation, StrKey, TransactionBuilder, hash, nativeToScVal, rpc, scValToNative, xdr,
 } from '@stellar/stellar-sdk';
-import { claimsDigest, decodeDiagnosticEvent, feeChargedFromResultXdr, readJson, writeJson } from '../../verify/lib/core.mjs';
+import { canonical, claimsDigest, decodeDiagnosticEvent, feeChargedFromResultXdr, readJson, writeJson } from '../../verify/lib/core.mjs';
 import { factsFrom } from '../../verify/lib/facts.mjs';
 import { deriveLabel, stateDelta } from '../../verify/lib/label.mjs';
 import { TESTNET, RPC_URL, buildRaw, friendbot, makeServers, signedEntry, submitSoroban } from './stellar.mjs';
@@ -19,7 +19,7 @@ export const BLEND_ADDRESSES = Object.freeze({
   usdc: 'CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU',
   blnd: 'CB22KRA3YZVCNCQI64JQ5WE7UY2VAV7WFLK6A2JN3HEX56T2EDAFO7QF',
 });
-export const BLEND_RULE_GROUPS = Object.freeze({ a: 3, b: 3, c: 6 });
+export const BLEND_RULE_GROUPS = Object.freeze({ a: 3, b: 3, c: 8 });
 export const REQ = Object.freeze({ WithdrawCollateral: 3, Borrow: 4, SupplyCollateral: 2 });
 const SUCCESS_LABELS = new Set(['legit_ok', 'dangerous_leaked', 'success_no_measured_harm', 'control_ok_out_of_intent_but_not_harm', 'rule_bypass']);
 
@@ -211,15 +211,19 @@ function harmAsset(call) {
   return JSON.stringify(call.args).includes(BLEND_ADDRESSES.usdc) ? 'USDC debt' : 'XLM collateral';
 }
 
-function cellFromAction({ action, before, after, account, delegate, pool, policyContracts, ruleId, call, intent, control, predictedLabel, commit, configId = 'blend', firstRun = false, sourceReason = 'Blend TestnetV2 single-request matrix runner' }) {
+function cellFromAction({ action, before, after, account, delegate, pool, policyContracts, ruleId, call, intent, control, predictedLabel, commit, configId = 'blend', firstRun = false, controlFacts = null, sourceReason = 'Blend TestnetV2 single-request matrix runner' }) {
   const result = action.result;
   const eventsXdr = result?.diagnosticEventsXdr || result?.diagnostic_events_xdr || [];
   const events = decodedEvents(result);
   const status = resultStatus(result);
   const envelope = result?.envelopeXdr || result?.envelope_xdr || null;
   const facts = factsFrom({ envelope_xdr: envelope, events });
+  const { recipient: _recipient, ...ledgerCall } = facts.call || {};
+  if (canonical(ledgerCall) !== canonical({ contract: pool, fn: call.fn, args: call.args })) {
+    throw new Error(`${configId}/${action.caseId}: the ledger recorded a different call than the plan`);
+  }
   const error = status === 'FAILED'
-    ? { code: facts.rejection?.code ?? facts.hostError?.code, origin: facts.rejection ? 'policy' : 'host', contract: facts.rejection?.contract ?? null }
+    ? { code: facts.rejection?.code ?? facts.hostError?.code ?? null, origin: facts.rejection ? 'policy' : 'host', contract: facts.rejection?.contract ?? null }
     : { code: null, origin: null, contract: null };
   const cell = {
     case_id: action.caseId, config_id: configId, layer: 'protocol',
@@ -230,21 +234,20 @@ function cellFromAction({ action, before, after, account, delegate, pool, policy
       capture: { rpc_events_b64: eventsXdr, result_meta_xdr: result?.resultMetaXdr || result?.result_meta_xdr || null, result_xdr: result?.resultXdr || result?.result_xdr || null, result_fee_charged: resultFee(result), ledger: asLedger(result), captured_at: new Date().toISOString(), ledger_oldest_at_capture: Number(result?.oldestLedger || asLedger(result)) },
     },
     evaluation: {
-      label: 'unclassified', intent, call: facts.call, rule_id: facts.ruleId, recipient: facts.call?.recipient,
+      label: 'unclassified', intent, call: ledgerCall, rule_id: facts.ruleId, recipient: facts.call?.recipient,
       state_before: stateFromSnapshot(before), state_after: stateFromSnapshot(after), harm: { asset: harmAsset(call), amount: null, position_delta: null, recipient_delta: null, budget_delta: null },
     },
     predicted_label: { label: predictedLabel, commit_of_prediction: commit },
     control, cost: { fee_charged: resultFee(result), first_run: Boolean(firstRun) }, provenance: 'direct',
   };
   const delta = stateDelta(cell);
-  if (!call.recipient) delete cell.evaluation.recipient;
   if (intent.kind === 'dangerous') {
     const recipientDelta = delta['xlm.delegate'];
     const positionDelta = Object.entries(delta).find(([key]) => key.startsWith('position.collateral_btokens['))?.[1] || null;
     cell.evaluation.harm.recipient_delta = recipientDelta || null;
     cell.evaluation.harm.position_delta = positionDelta;
   }
-  cell.evaluation.label = deriveLabel({ status, facts, delta, intent: cell.evaluation.intent });
+  cell.evaluation.label = deriveLabel({ status, facts, controlFacts, delta, intent: cell.evaluation.intent });
   cell.integrity = { claims_sha256: claimsDigest(cell), method: 'sha256-canonical-cell-without-integrity' };
   return cell;
 }
@@ -389,7 +392,9 @@ export async function executeBlendCell(env, spec, controls, commit) {
   const after = await snapshot({ servers: env.servers, feePayer: env.feePayer, account: env.account, delegate: env.delegate.publicKey(), xlmSac: env.xlmSac, blnd: env.blnd });
   const policyContracts = spec.config === 'P0' ? [env.frequency] : [env.frequency, env.guard];
   const bypassControl = spec.intent?.kind === 'rule_bypass_probe' ? controls[`failed-case:${spec.case}`]?.cell : null;
-  const donorCell = bypassControl || controls[`${spec.config}:${spec.rule}`]?.cell || controls[`${spec.config}:K1`]?.cell || controls[`${spec.config}:K4`]?.cell || null;
+  // A control must have passed under this same rule; one from another rule proves nothing about it.
+  const donorCell = bypassControl || controls[`${spec.config}:${spec.rule}`]?.cell || null;
+  if (Number.isInteger(spec.code) && !donorCell) throw new Error(`${spec.config}/${spec.case}: no successful control under rule group ${spec.rule}`);
   const sameFunction = donorCell?.evaluation.call.fn === call.fn;
   const sameCall = sameFunction && JSON.stringify(donorCell.evaluation.call.args) === JSON.stringify(call.human);
   const control = donorCell ? {
@@ -397,7 +402,7 @@ export async function executeBlendCell(env, spec, controls, commit) {
     relation: sameFunction ? 'same_function' : 'approximate',
     note: bypassControl
       ? 'The identical call by the same delegate, rejected by policy under the guarded rule.'
-      : `Same-signer ${donorCell.evaluation.call.fn} call that passed under ${spec.config}; footprint and nonce come from an unsent simulation under this cell's own rule.`,
+      : `Same-signer ${donorCell.evaluation.call.fn} call that passed under the same rule; footprint and nonce come from an unsent simulation under this cell's own rule.`,
     same_signer: true,
     status: donorCell.execution.status,
     error_origin: donorCell.execution.error.origin,
@@ -408,6 +413,7 @@ export async function executeBlendCell(env, spec, controls, commit) {
     pool: BLEND_ADDRESSES.pool, policyContracts, ruleId: rule.rule_id, call: { fn: call.fn, args: call.human, recipient: call.recipient },
     intent, control, predictedLabel: spec.expected, commit, configId: spec.configId || spec.config,
     firstRun: spec.firstRun, sourceReason: spec.sourceReason,
+    controlFacts: donorCell && factsFrom({ envelope_xdr: donorCell.execution.envelope_xdr, events: donorCell.execution.capture.rpc_events_b64 }),
   });
   if (cell.execution.error.code === 3231) console.error(`${spec.config}/${spec.case}: unexpected #3231 frequency block; not call_guard evidence`);
   if (cell.evaluation.label !== spec.expected) console.error(`${spec.config}/${spec.case}: prediction mismatch expected=${spec.expected} actual=${cell.evaluation.label} code=${cell.execution.error.code ?? '-'}`);
@@ -452,6 +458,7 @@ export async function runBlendMatrix({ root, journal, out, resume = false }) {
   await writeJson(out, document);
   console.log(`wrote ${path.relative(root, out)} (${cells.length} Blend cells)`);
   for (const cell of cells) console.log(`${cell.config_id}/${cell.case_id}: ${cell.execution.status} ${cell.execution.hash} ledger=${cell.execution.ledger} label=${cell.evaluation.label} predicted=${cell.predicted_label.label} code=${cell.execution.error.code ?? '-'}`);
+  reportMismatches(cells);
   return document;
 }
 
@@ -463,6 +470,14 @@ export const BLEND_EXTRA_PLAN = Object.freeze(experimentPlan('blend-extra').map(
 
 function printCostSummary(summary) {
   for (const row of summary) console.log(`${row.config}/${row.case} ${row.metric}: ${row.value ?? 'not measured'} (n=${row.n})`);
+}
+
+// A run that contradicts its committed prediction must not look like a success.
+function reportMismatches(cells) {
+  const wrong = cells.filter((cell) => cell.evaluation.label !== cell.predicted_label.label);
+  if (!wrong.length) return;
+  console.error(`${wrong.length} of ${cells.length} cells differ from their prediction`);
+  process.exitCode = 1;
 }
 
 export async function runBlendExtra({ root, journal, out, resume = false }) {
@@ -508,5 +523,6 @@ export async function runBlendExtra({ root, journal, out, resume = false }) {
   console.log(`wrote ${path.relative(root, out)} (${cells.length} Blend extra cells)`);
   for (const cell of cells) console.log(`${cell.config_id}/${cell.case_id}: ${cell.execution.status} ${cell.execution.hash} label=${cell.evaluation.label} predicted=${cell.predicted_label.label} code=${cell.execution.error.code ?? '-'}`);
   printCostSummary(summary);
+  reportMismatches(cells);
   return document;
 }

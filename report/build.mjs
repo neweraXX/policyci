@@ -15,7 +15,7 @@ async function readVerified(evidenceDir, name, workDir) {
   const bytes = await fs.readFile(path.join(evidenceDir, name));
   const input = path.join(workDir, name);
   await fs.writeFile(input, bytes);
-  const result = await verifyOffline({ input, report: path.join(workDir, `${name}.report.json`) });
+  const result = await verifyOffline({ input, report: path.join(workDir, `${name}.report.json`), experiment: name.replace('-results.json', '') });
   if (!result.ok) {
     throw new Error(`report refused: ${name} failed offline verification (${(result.errors || []).slice(0, 5).join('; ')})`);
   }

@@ -182,7 +182,7 @@
         "evaluation": {
           "type": "object",
           "additionalProperties": false,
-            "required": ["label", "intent", "call", "rule_id", "recipient", "state_before", "state_after", "harm"],
+          "required": ["label", "intent", "call", "rule_id", "recipient", "state_before", "state_after", "harm"],
           "properties": {
             "label": { "$ref": "#/$defs/label" },
             "intent": {
@@ -262,7 +262,8 @@
           "required": ["fee_charged", "first_run"],
           "properties": {
             "fee_charged": { "oneOf": [{ "$ref": "urn:policyci:schema:common.v1#/$defs/intstr" }, { "type": "null" }] },
-            "first_run": { "type": "boolean", "description": "true when the run created state (deploy/first auth); keep out of steady-state cost" }
+            "first_run": { "type": "boolean", "description": "true when the run created state (deploy/first auth); informational, costSummary() orders by ledger" },
+            "cpu_sim": { "type": ["integer", "null"], "description": "Older runs only. Not read: CPU comes from core_metrics in the transaction's own events." }
           }
         },
         "provenance": { "enum": ["direct", "stored_snapshot_only", "unreadable"] },

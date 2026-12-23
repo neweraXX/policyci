@@ -1,30 +1,23 @@
 #!/usr/bin/env bash
-set -eu
+# Checks that each published run names a commit that came before it in this history,
+# and that the commit already held the same plan (cells, expected labels, error codes).
+set -euo pipefail
+cd "$(dirname "$0")/.."
 
-files="evidence/published/token-matrix-results.json evidence/published/blend-matrix-results.json evidence/published/blend-extra-results.json"
-if ! git rev-parse --verify HEAD >/dev/null 2>&1; then
-  echo "skipped: no git history"
-  exit 0
-fi
-for file in $files; do
-  line=$(git grep -m1 '"commit"' HEAD -- "$file" || true)
-  line=${line##*:}
-  line=${line#*commit}
-  line=${line#*:}
-  line=${line#*\"}
-  commit=${line%%\"*}
-  if [ -z "$commit" ]; then
-    echo "$file: missing run.commit"
-    exit 1
+if ! git rev-parse --verify -q HEAD >/dev/null; then echo "predictions: skipped, no git history"; exit 0; fi
+if [[ $(git rev-parse --is-shallow-repository) == true ]]; then echo "predictions: skipped, shallow clone"; exit 0; fi
+
+old=$(mktemp -d .predictions.XXXXXX)
+trap 'rm -rf "$old"' EXIT
+for file in evidence/published/*-results.json; do
+  commit=$(sed -n 's/.*"commit": "\([0-9a-f]*\)".*/\1/p' "$file" | head -1)
+  if ! git merge-base --is-ancestor "$commit" HEAD 2>/dev/null; then
+    echo "FAIL $file: prediction commit '$commit' is not in this history"; exit 1
   fi
-  if ! git merge-base --is-ancestor "$commit" HEAD; then
-    echo "$file: prediction commit is not an ancestor of HEAD"
-    exit 1
-  fi
-  if ! git cat-file -e "$commit:configs/experiments.json" 2>/dev/null; then
-    echo "$file: plan predates experiments.json"
-  elif [ "$(git show "$commit:configs/experiments.json")" != "$(git show HEAD:configs/experiments.json)" ]; then
-    echo "$file: experiment plan differs from prediction commit"
-    exit 1
+  if git cat-file -e "$commit:configs/experiments.json" 2>/dev/null; then
+    git show "$commit:configs/experiments.json" > "$old/$(basename "$file")"
+  else
+    echo "note $file: plan was in runner code at ${commit:0:12}, before configs/experiments.json"
   fi
 done
+scripts/noderun.sh node scripts/check-predictions.mjs "$old"

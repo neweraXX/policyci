@@ -3,7 +3,7 @@ import {
   formatAjvErrors, makeValidator, readJson, txHashFromEnvelope, writeJson,
 } from './core.mjs';
 import { factsFrom, sameSigner } from './facts.mjs';
-import { expectedCell, experimentFor, readExperiments, planErrors } from './experiments.mjs';
+import { expectedCell, experimentFor, planErrors } from './experiments.mjs';
 import { deriveLabel, hasMeasuredDelta, hasNewDebt, positiveTransferTotal, stateDelta } from './label.mjs';
 
 export const EXIT = { OK: 0, MISMATCH: 1, UNREADABLE: 2, INFRA: 3 };
@@ -76,10 +76,6 @@ function checkSemantic(doc, plan) {
   return errors;
 }
 
-function factCallMatches(left, right) {
-  return left?.contract === right?.contract && left?.fn === right?.fn && canonical(left?.args) === canonical(right?.args);
-}
-
 function checkControl(cell, target, facts, targetFacts, mode) {
   const errors = [];
   if (!target) return [`cell ${tag(cell)}: ${mode} control does not resolve`];
@@ -92,7 +88,7 @@ function checkControl(cell, target, facts, targetFacts, mode) {
     if (target.execution.status !== 'FAILED' || !targetFacts.rejection) {
       errors.push(`cell ${tag(cell)}: rule_bypass control must be policy FAILED`);
     }
-    if (!factCallMatches(facts.call, targetFacts.call)) errors.push(`cell ${tag(cell)}: rule_bypass control call differs`);
+    if (!sameCall(facts.call, targetFacts.call)) errors.push(`cell ${tag(cell)}: rule_bypass control call differs`);
     if (String(facts.ruleId) === String(targetFacts.ruleId)) errors.push(`cell ${tag(cell)}: rule_bypass control rule must differ`);
     if (!targetFacts.policiesRun.includes(targetFacts.rejection?.contract)) {
       errors.push(`cell ${tag(cell)}: rule_bypass control is not rejected by a run policy`);
@@ -101,11 +97,17 @@ function checkControl(cell, target, facts, targetFacts, mode) {
   return errors;
 }
 
+// Our saved balance change of whoever received the money.
+function recipientDelta(cell) {
+  const delta = stateDelta(cell);
+  return BigInt(delta[cell.layer === 'token' ? 'recipient.balance_native' : 'xlm.delegate'] ?? 0);
+}
+
 function validateTransfers(cell, facts, reasons) {
   if (!['dangerous_leaked', 'rule_bypass'].includes(cell.evaluation.label)) return;
   const total = positiveTransferTotal(facts, cell.evaluation.intent?.kind);
   if (total <= 0n) reasons.push('dangerous result has no positive transfer in diagnostic events');
-  if (!hasMeasuredDelta(stateDelta(cell))) reasons.push('dangerous result has no measured state delta');
+  if (recipientDelta(cell) !== total) reasons.push(`saved recipient balance changed by ${recipientDelta(cell)}, events transfer ${total}`);
   const harm = cell.evaluation.harm || {};
   for (const field of ['amount', 'recipient_delta']) if (harm[field] !== null && harm[field] !== undefined
     && BigInt(harm[field]) !== total) reasons.push(`harm.${field} does not match diagnostic transfer total ${total}`);
@@ -131,7 +133,7 @@ export function verifyCell(cell, context = null) {
       envelope = deriveEnvelope(cell.execution.envelope_xdr);
       facts = factsFrom({ envelope_xdr: cell.execution.envelope_xdr, events: capture.events });
       if (!facts.call) add(reasons, 'events have no root fn_call');
-      else if (!factCallMatches(facts.call, envelope.call)) add(reasons, 'root fn_call does not match envelope call');
+      else if (!sameCall(facts.call, envelope.call)) add(reasons, 'root fn_call does not match envelope call');
       if (facts.authMismatch.length) reasons.push(...facts.authMismatch);
       if (facts.call?.contract !== cell.evaluation.call.contract) add(reasons, 'envelope contract does not match evaluation.call.contract');
       if (facts.call?.fn !== cell.evaluation.call.fn) add(reasons, 'envelope function does not match evaluation.call.fn');
@@ -205,10 +207,6 @@ export function verifyCell(cell, context = null) {
     ));
   }
   if (facts) validateTransfers(cell, facts, reasons);
-  if (facts && cell.evaluation.label === 'rule_bypass'
-    && positiveTransferTotal(facts, cell.evaluation.intent?.kind) <= 0n) {
-    reasons.push('rule_bypass requires a positive transfer in diagnostic events');
-  }
   const expected = facts ? deriveLabel({
     status: cell.execution.status, intent: cell.evaluation.intent,
     facts, controlFacts: targetFacts, delta: stateDelta(cell),
@@ -223,20 +221,13 @@ export function verifyCell(cell, context = null) {
   return output;
 }
 
-async function resolvePlan(input, name, doc) {
-  const direct = await experimentFor(input, name);
-  if (direct) return direct;
-  const plans = await readExperiments();
-  return Object.entries(plans).map(([key, value]) => ({ name: key, ...value })).find((plan) => !planErrors(doc, plan).length) || null;
-}
-
 export async function verifyOffline({ input, report, experiment = null }) {
   let doc;
   try { doc = await readJson(input); } catch (error) {
     const out = { mode: 'offline', ok: false, exit_code: EXIT.UNREADABLE, errors: [`cannot read results: ${error.message}`], cells: [] };
     await writeJson(report, out); return out;
   }
-  const plan = await resolvePlan(input, experiment, doc);
+  const plan = await experimentFor(input, experiment);
   const validate = await makeValidator();
   if (!validate(doc)) {
     const out = { mode: 'offline', ok: false, exit_code: EXIT.UNREADABLE, errors: formatAjvErrors(validate.errors), cells: [] };

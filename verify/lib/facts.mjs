@@ -1,5 +1,5 @@
 import { StrKey } from '@stellar/stellar-sdk';
-import { decodeDiagnosticEvent, deriveEnvelope } from './core.mjs';
+import { canonical, decodeDiagnosticEvent, deriveEnvelope } from './core.mjs';
 
 const CONTRACT_HEX = /^[0-9a-f]{64}$/i;
 const KEY_HEX = /^[0-9a-f]{64}$/i;
@@ -42,48 +42,34 @@ function authEvent(events) {
   }) || null;
 }
 
-function authFacts(event) {
-  if (!event) return { account: null, ruleId: null, signers: [] };
-  const payload = event.data[1];
-  const ids = mapValue(payload, 'context_rule_ids');
-  const rawSigners = mapValue(payload, 'signers') || [];
-  const signers = rawSigners.flatMap((item) => {
-    const key = item?.key;
-    return Array.isArray(key) && key.length >= 3
-      ? [{ type: String(key[0]), verifier: String(key[1]), key: String(key[2]) }]
-      : [];
-  });
-  return { account: contract(event.topics[1]), ruleId: ids?.length ? String(ids[0]) : null, signers };
+function signersOf(payload) {
+  return (mapValue(payload, 'signers') || []).flatMap(({ key } = {}) => (
+    Array.isArray(key) && key.length >= 3 ? [{ type: String(key[0]), verifier: String(key[1]), key: String(key[2]) }] : []));
 }
 
-function sameAuthFacts(auth, envelope) {
+function authFacts(event) {
+  if (!event) return { account: null, ruleId: null, signers: [], payload: null };
+  const payload = event.data[1];
+  const ids = mapValue(payload, 'context_rule_ids');
+  return { account: contract(event.topics[1]), ruleId: ids.length ? String(ids[0]) : null, signers: signersOf(payload), payload };
+}
+
+// The events must describe this envelope's authorization, down to the signature bytes.
+function authMismatch(auth, envelope) {
+  const payload = envelope.authSignatures?.find((value) => mapValue(value, 'context_rule_ids'));
+  if (!payload) return ['envelope has no auth signature with context_rule_ids'];
   const errors = [];
-  const signature = envelope.authSignatures?.find((value) => mapValue(value, 'context_rule_ids'));
-  if (!signature) return ['envelope has no auth signature with context_rule_ids'];
-  const envelopeRule = mapValue(signature, 'context_rule_ids')?.[0];
-  if (String(auth.ruleId) !== String(envelopeRule)) errors.push('event ruleId differs from envelope auth');
-  const expected = (mapValue(signature, 'signers') || []).flatMap((item) => {
-    const key = item?.key;
-    return Array.isArray(key) && key.length >= 3
-      ? [{ type: String(key[0]), verifier: String(key[1]), key: String(key[2]) }]
-      : [];
-  });
-  if (!sameSigner(auth.signers, expected)) errors.push('event signers differ from envelope auth');
-  const account = envelope.authAccounts?.[0] || null;
-  if (auth.account !== account) errors.push('event account differs from envelope auth');
+  if (canonical(auth.payload) !== canonical(payload)) errors.push('event auth payload differs from envelope auth');
+  if (auth.account !== (envelope.authAccounts?.[0] || null)) errors.push('event account differs from envelope auth');
   return errors;
 }
 
+// `run`: policies the account actually called. `installed`: the rule's policy list, as the account passed it.
 function enforceFacts(events, account) {
-  const enforce = events.find((event) => event?.topics?.[0] === 'fn_call'
+  const calls = events.filter((event) => account && event?.topics?.[0] === 'fn_call'
     && event.topics[2] === 'enforce' && event.contract === account);
-  if (!enforce) return { run: [], installed: [] };
-  const contextRule = enforce.data?.[2];
-  const installed = (mapValue(contextRule, 'policies') || []).filter((item) => typeof item === 'string');
-  const topic = enforce.topics[1];
-  const topicPolicies = Array.isArray(topic) ? topic.filter((item) => typeof item === 'string') : [];
-  const run = topicPolicies.length ? topicPolicies : installed;
-  return { run: [...new Set(run)], installed: [...new Set(installed)] };
+  const installed = (mapValue(calls[0]?.data?.[2], 'policies') || []).filter((item) => typeof item === 'string');
+  return { run: [...new Set(calls.map((event) => contract(event.topics[1])))], installed: [...new Set(installed)] };
 }
 
 function firstError(events, policiesRun) {
@@ -114,8 +100,7 @@ function metric(events, name) {
 export function factsFrom({ envelope_xdr: envelopeXdr, events: inputEvents }) {
   const events = eventsOf(inputEvents);
   const call = rootCall(events);
-  const authEventValue = authEvent(events);
-  const auth = authFacts(authEventValue);
+  const auth = authFacts(authEvent(events));
   const envelope = deriveEnvelope(envelopeXdr);
   const policies = enforceFacts(events, auth.account);
   const failure = firstError(events, policies.run);
@@ -126,7 +111,7 @@ export function factsFrom({ envelope_xdr: envelopeXdr, events: inputEvents }) {
     account: auth.account,
     ruleId: auth.ruleId,
     signers: auth.signers,
-    authMismatch: sameAuthFacts(auth, envelope),
+    authMismatch: authMismatch(auth, envelope),
     policiesRun: policies.run,
     policiesInstalled: policies.installed,
     rejection: failure.rejection,

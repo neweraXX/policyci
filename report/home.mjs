@@ -66,7 +66,7 @@ function signers(cell, title, text, bad) {
 export function homePage({ separate, plan, demo }) {
   const cells = indexCells(separate);
   const data = demoData(cells, plan, demo);
-  const body = `<div class="intro split"><h1>Your bot may claim rewards.<br>Can it also take your money?</h1>
+  const body = `<div class="intro split"><h1>Your bot may claim rewards. <br>Can it also take your money?</h1>
 <p>policyci shows what a bot’s key can really do. On Stellar’s test network, a rate limit alone let a bot take money. Adding <code>call_guard</code> stopped the same call.</p></div>
 
 <section class="duel" aria-label="The same call on two accounts">

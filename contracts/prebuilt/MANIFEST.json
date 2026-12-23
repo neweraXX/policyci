@@ -1,6 +1,6 @@
 {
   "version": "v080",
-  "source": "OpenZeppelin v0.8.0 and main c7e9cc8 builds from spike-k2/spike-matrix, 2026-12-19..20",
+  "source": "OpenZeppelin/stellar-contracts v0.8.0 (ddc327e) and main (c7e9cc8), with the crates in contracts/fixtures; rebuild with scripts/rebuild-prebuilt.sh",
   "files": {
     "v080/multisig_ed25519_verifier_example.wasm": "e52f9ec4ab5ba4960a6a22f9e3506e1f0e08dc8e289fba54ce43c5812e1b5d29",
     "v080/multisig_spending_limit_policy_example.wasm": "96b51fd0c67c146c526f607a6b84b37417be25efb2d19fc000caf26e4b0195f5",
@@ -20,7 +20,6 @@
     "sha256": "d1b1cf479f7c6e78157f25ab51d996e2cdfad45173204bf669f31d577ec61038",
     "source_sha256": "7b20edf6b875cb3ae9ec96587f2e758f0bc326594b0ec8cb9aaeb6bf7d4e2d93",
     "oz_rev": "c7e9cc845ccffc21a4caf24fca02eb84727db66f",
-    "date": "2026-12-23",
-    "wrapper_wasms": "spike_account.wasm, matrix_account.wasm, and callguard_account.wasm are prebuilt; their source code is not in this repository"
+    "date": "2026-12-23"
   }
 }

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import test from 'node:test';
-import { costSummary } from '../lib/cost.mjs';
+import { guardOverhead } from '../lib/cost.mjs';
 
 const root = new URL('../../', import.meta.url);
 const readme = await fs.readFile(new URL('README.md', root), 'utf8');
@@ -47,6 +47,8 @@ test('README bypass links and cost range match the published file', () => {
   assert.equal(find('P0', 'K7').evaluation.label, 'rule_bypass');
   assert.equal(find('P1', 'K7').execution.error.code, 3304);
   for (const config of ['P0', 'P1']) assert.ok(readme.includes(`testnet/tx/${find(config, 'K7').execution.hash}`));
-  assert.match(readme, /CPU measured from the transactions/i);
-  assert.ok(costSummary(extra.cells).some((row) => row.metric === 'cpu_insn'));
+  const cost = guardOverhead(extra.cells);
+  const percents = cost.map((row) => row.percent).sort((a, b) => a - b);
+  assert.ok(cost.every((row) => row.n === 3));
+  assert.ok(readme.includes(`about ${percents[0]}-${percents.at(-1)}% more CPU per call`));
 });

@@ -2,7 +2,7 @@
 // Offline replay of the published testnet evidence. Optional args: token file, Blend file, Blend extra file.
 import { readJson } from '../verify/lib/core.mjs';
 import { verifyOffline } from '../verify/lib/verifier.mjs';
-import { costSummary } from '../verify/lib/cost.mjs';
+import { guardOverhead } from '../verify/lib/cost.mjs';
 
 const MATRICES = [
   {
@@ -64,7 +64,7 @@ for (const { title, input, configs, cases } of MATRICES) {
   const widths = table[0].map((_, column) => Math.max(...table.map((row) => row[column].length)));
   console.log(title);
   for (const row of table) console.log(`  ${row.map((value, column) => value.padEnd(widths[column])).join('  ').trimEnd()}`);
-  for (const row of costSummary(doc.cells)) if (row.metric === 'cpu_insn') console.log(`  cost ${row.config}/${row.case}: CPU ${row.value ?? 'not measured'} (n=${row.n})`);
+  for (const row of guardOverhead(doc.cells)) console.log(`  cost: ${row.case} under ${row.config} uses ${row.percent}% more CPU than under P0 (on-ledger, median of ${row.n})`);
   console.log('');
   total += doc.cells.length;
 }

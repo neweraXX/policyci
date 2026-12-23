@@ -34,3 +34,12 @@ export function costSummary(cells) {
   }
   return rows;
 }
+
+// Extra CPU of a guarded permission over P0 for the same call, in percent of P0.
+export function guardOverhead(cells) {
+  const rows = costSummary(cells).filter((row) => row.metric === 'cpu_insn' && row.value !== null);
+  return rows.filter((row) => row.config !== 'P0').map((row) => {
+    const base = rows.find((other) => other.config === 'P0' && other.case === row.case);
+    return { case: row.case, config: row.config, n: Math.min(row.n, base.n), percent: Math.round((row.value / base.value - 1) * 100) };
+  });
+}

@@ -1,6 +1,6 @@
 # How evidence is recorded and judged
 
-Published evidence is three files: [`token-matrix-results.json`](../evidence/published/token-matrix-results.json) (16 cells), [`blend-matrix-results.json`](../evidence/published/blend-matrix-results.json) (15 cells) and [`blend-extra-results.json`](../evidence/published/blend-extra-results.json) (20 cells). Field definitions and experiment plans are in [SCHEMA.md](SCHEMA.md) and `configs/experiments.json`.
+Published evidence is three files: [`token-matrix-results.json`](../evidence/published/token-matrix-results.json) (16 cells), [`blend-matrix-results.json`](../evidence/published/blend-matrix-results.json) (15 cells) and [`blend-extra-results.json`](../evidence/published/blend-extra-results.json) (28 cells). Field definitions and experiment plans are in [SCHEMA.md](SCHEMA.md) and `configs/experiments.json`.
 
 ## From prediction to label
 
@@ -32,9 +32,13 @@ Soroban RPC drops old transactions, usually after about a week. After that, Hori
 |---|---|
 | envelope byte or transaction hash | XDR decoding and recomputed Stellar hash |
 | recipient, arguments or rule ID | the decoded call and its authorization entry |
-| event byte | XDR decoding of the event chain |
+| events, wholly or partly from another transaction | the first event must repeat the envelope's call, and the authorization in the events must equal the envelope's, signature included |
 | error code, or which policy rejected the call | the first decoded `ScError` and event-derived policy calls |
 | ledger | the ledger saved with the RPC capture |
-| before/after state or transfer amount | the saved state delta and diagnostic transfer events must agree; missing balances are not treated as zero |
+| before/after state or transfer amount | the recipient's saved balance change must equal the token transfers in the events |
+| cells dropped, added or relabelled | `configs/experiments.json` lists every cell, its intent and its expected result |
+| a control that failed, used another key or passed under another rule | the control's own transaction |
 
-These cases are tests in [`verify/test`](../verify/test).
+These cases are tests in [`verify/test/attacks.test.mjs`](../verify/test/attacks.test.mjs).
+
+What it cannot catch offline: a file whose saved events were invented together with everything else. `make verify-online` reads the events from the network while the RPC still has them.

@@ -31,9 +31,10 @@ lint:
 
 PUBLISHED := evidence/published/token-matrix-results.json evidence/published/blend-matrix-results.json evidence/published/blend-extra-results.json
 
-# offline: the published evidence, then the 41-cell verifier fixture
+# offline: the published evidence
 verify:
-	@set -e; for f in $(PUBLISHED) verify/testdata/results.json; do echo "== $$f"; $(NODE_RUN) node verify/cli.mjs verify --input $$f; done
+	@scripts/check-predictions.sh
+	@set -e; for f in $(PUBLISHED); do echo "== $$f"; $(NODE_RUN) node verify/cli.mjs verify --input $$f; done
 
 # network: re-reads every published transaction from Horizon and Soroban RPC
 verify-online:

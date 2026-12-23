@@ -47,7 +47,7 @@ The expected label of every cell was committed before the run; each cell names t
 - `call_guard` is **unaudited**. It checks the function name, pinned address arguments and Blend request types. It does not check amounts or the token inside a request (so P2 lets the bot withdraw any amount to the account), and it does not support muxed addresses.
 - A rule guards only calls made through that rule. If the same signer also has an unguarded rule, the guard is bypassed. We tested this: the call blocked under P1 [`cefbad18`](https://stellar.expert/explorer/testnet/tx/cefbad18f252ac56c1a24771cefa0a3a994250656b99004cc8ad884c51e4d88d) took 1 XLM when the bot named the P0 rule instead [`ae9499ae`](https://stellar.expert/explorer/testnet/tx/ae9499aeba68abf6835d41f9833b3abffd0f98a54641c4cad89a6f6fb6f1c4f7).
 - In this run all three Blend permissions sat on one test account, so the bot still had the unguarded one available.
-- Cost: the historical table reports about 14-16% simulated CPU per call (median of 3); the captured `core_metrics/cpu_insn` fact is context only and `cost.cpu_sim` is not used in any verifier conclusion. The saved evidence is not a fresh performance benchmark.
+- Cost: CPU measured from the transactions’ `core_metrics/cpu_insn` events; repeated-run summaries report the real `n` after dropping the smallest-ledger run.
 - Testnet only. No outside developer has reviewed or used this yet.
 - `make demo` proves only that the saved evidence is consistent. `make verify-online` confirms each transaction's status, hash, ledger and call on the network, and its events while the RPC still keeps them (about a week). Balances before and after a call are our own saved measurements.
 - The verifier compares the fee payer of the two calls, not the bot key inside the authorization. The runner uses one bot key per account.
@@ -68,7 +68,7 @@ This repo adds:
 |---|---|
 | [`contracts/call_guard`](contracts/call_guard) | the policy (Rust, 18 tests; not run by `make test`) |
 | [`runner`](runner) | creates accounts, installs policies, sends the cases to testnet |
-| [`verify`](verify) | offline and online verifier, classifier, lint, tests |
+| [`verify`](verify) | offline and online verifier, facts/labels, lint, tests |
 | [`configs`](configs), [`schema`](schema) | permission configurations and data formats |
 | [`evidence/published`](evidence/published) | the 51 published cells |
 | [`docs`](docs) | [data format](docs/SCHEMA.md), [how evidence is judged](docs/EVIDENCE.md), [status](docs/STATUS.md) |

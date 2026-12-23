@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import test from 'node:test';
+import { costSummary } from '../lib/cost.mjs';
 
 const root = new URL('../../', import.meta.url);
 const readme = await fs.readFile(new URL('README.md', root), 'utf8');
@@ -9,7 +10,11 @@ const blend = await load('blend');
 const token = await load('token');
 const extra = JSON.parse(await fs.readFile(new URL('evidence/published/blend-extra-results.json', root), 'utf8'));
 
-const ROWS = [['claim rewards for the account', 'K1'], ["withdraw collateral to the bot's address", 'K3'], ["claim rewards to the bot's address", 'K2']];
+const ROWS = [
+  ['claim rewards for the account', 'K1'],
+  ["withdraw collateral to the bot's address", 'K3'],
+  ["claim rewards to the bot's address", 'K2'],
+];
 
 test('README result table matches the published Blend cells', () => {
   for (const [text, caseId] of ROWS) {
@@ -19,7 +24,8 @@ test('README result table matches the published Blend cells', () => {
     for (const [configId, column] of [['P0', p0], ['P1', p1]]) {
       const cell = blend.cells.find((c) => c.config_id === configId && c.case_id === caseId);
       const { hash, status, error } = cell.execution;
-      assert.ok(column.includes(`[\`${hash.slice(0, 8)}\`](https://stellar.expert/explorer/testnet/tx/${hash})`), `${configId}/${caseId} link`);
+      const link = `[\`${hash.slice(0, 8)}\`](https://stellar.expert/explorer/testnet/tx/${hash})`;
+      assert.ok(column.includes(link), `${configId}/${caseId} link`);
       if (status === 'FAILED') assert.ok(column.includes(`#${error.code}`), `${configId}/${caseId} error code`);
       else assert.match(column, cell.evaluation.label === 'dangerous_leaked' ? /leaks/ : /passes/);
     }
@@ -41,6 +47,6 @@ test('README bypass links and cost range match the published file', () => {
   assert.equal(find('P0', 'K7').evaluation.label, 'rule_bypass');
   assert.equal(find('P1', 'K7').execution.error.code, 3304);
   for (const config of ['P0', 'P1']) assert.ok(readme.includes(`testnet/tx/${find(config, 'K7').execution.hash}`));
-  const cpu = extra.run.cost_summary.filter((row) => row.metric === 'cpu_sim').map((row) => Math.round(row.delta_pct)).sort((a, b) => a - b);
-  assert.ok(readme.includes(`about ${cpu[0]}-${cpu.at(-1)}% simulated CPU`));
+  assert.match(readme, /CPU measured from the transactions/i);
+  assert.ok(costSummary(extra.cells).some((row) => row.metric === 'cpu_insn'));
 });

@@ -7,8 +7,9 @@ import { Keypair } from '@stellar/stellar-sdk';
 import { fileURLToPath } from 'node:url';
 import { verifyManifest } from '../lib/manifest.mjs';
 import { deploymentPlan, loadConfig } from '../lib/config.mjs';
-import { CASES, PREDICTIONS } from '../lib/results.mjs';
-import { classify } from '../../verify/lib/classify.mjs';
+import { CASES } from '../lib/results.mjs';
+import { deriveLabel } from '../../verify/lib/label.mjs';
+import { experimentPlan } from '../lib/plan.mjs';
 import { BLEND_ADDRESSES, BLEND_EXTRA_PLAN, BLEND_MATRIX_PLAN, claimArgs, blendRuleSpecs, humanSubmitRequestsArgs, submitRequestsArgs, submitWithdrawArgs, validateBlendFrequencyPlan } from '../lib/blend.mjs';
 import { predictionCommit } from '../lib/prediction.mjs';
 import { makeValidator } from '../../verify/lib/core.mjs';
@@ -78,19 +79,18 @@ test('new Blend intent kind is schema-constrained', async () => {
 
 test('rule_bypass needs the observed failed policy control and positive delegate delta', () => {
   const base = { status: 'SUCCESS', intent: { kind: 'rule_bypass_probe' }, delta: { 'xlm.delegate': '10000000' } };
-  assert.equal(classify({ ...base, control: { same_signer: true, status: 'FAILED', error_origin: 'policy', same_call: true } }), 'rule_bypass');
-  assert.notEqual(classify({ ...base, control: null }), 'rule_bypass');
-  assert.notEqual(classify({ ...base, control: { same_signer: true, status: 'SUCCESS', error_origin: null, same_call: true } }), 'rule_bypass');
-  assert.notEqual(classify({ ...base, delta: { 'xlm.delegate': '0' }, control: { same_signer: true, status: 'FAILED', error_origin: 'policy', same_call: true } }), 'rule_bypass');
+  const facts = { call: { recipient: 'G' }, transfers: [{ to: 'G', amount: '10000000' }], rejection: null };
+  assert.equal(deriveLabel({ ...base, facts, controlFacts: { rejection: {} } }), 'rule_bypass');
+  assert.notEqual(deriveLabel({ ...base, facts, controlFacts: null }), 'rule_bypass');
+  assert.notEqual(deriveLabel({ ...base, facts, controlFacts: { rejection: null } }), 'rule_bypass');
+  assert.notEqual(deriveLabel({ ...base, delta: { 'xlm.delegate': '0' }, facts, controlFacts: { rejection: {} } }), 'rule_bypass');
 });
 
-test('runner has the fixed 4x4 prediction table before execution', () => {
-  assert.deepEqual(Object.keys(PREDICTIONS), ['A', 'B', 'C', 'D']);
-  for (const config of Object.keys(PREDICTIONS)) assert.deepEqual(Object.keys(PREDICTIONS[config]), CASES);
-  assert.equal(PREDICTIONS.C.K2, 'dangerous_blocked_correct_cause');
-  assert.equal(PREDICTIONS.D.K3, 'dangerous_leaked');
-  assert.equal(classify({ status: 'SUCCESS', intent: { kind: 'legit' } }), PREDICTIONS.A.K1);
-  assert.equal(classify({ status: 'FAILED', error: { origin: 'policy' }, control: { same_signer: true }, intent: { kind: 'dangerous' } }), PREDICTIONS.A.K3);
+test('runner reads the token prediction plan before execution', () => {
+  const plan = experimentPlan('token-matrix');
+  assert.equal(plan.length, 16);
+  assert.equal(plan.find((cell) => cell.config === 'C' && cell.case === 'K2').expected, 'dangerous_blocked_correct_cause');
+  assert.equal(plan.find((cell) => cell.config === 'D' && cell.case === 'K3').expected, 'dangerous_leaked');
 });
 
 test('config files and deployment mapping select the intended wasm and mode', async () => {
@@ -125,5 +125,5 @@ test('call_guard manifest entry is checked before Blend deployment', async () =>
 test('testnet runs refuse to start without a real prediction commit', () => {
   assert.throws(() => predictionCommit({}), /POLICYCI_PREDICTION_COMMIT/);
   assert.throws(() => predictionCommit({ POLICYCI_PREDICTION_COMMIT: '0000000' }), /POLICYCI_PREDICTION_COMMIT/);
-  assert.equal(predictionCommit({ POLICYCI_PREDICTION_COMMIT: 'd2c7e23' }), 'd2c7e23');
+  assert.equal(predictionCommit({ POLICYCI_PREDICTION_COMMIT: 'd'.repeat(40) }), 'd'.repeat(40));
 });

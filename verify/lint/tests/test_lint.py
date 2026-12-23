@@ -85,17 +85,24 @@ class CorpusConfigLint(unittest.TestCase):
     def test_invalid_corpus_cases(self):
         bad = {
             "no-url": (GOOD_CASE.replace("  url: https://example.invalid/issues/1\n", ""), "'url' is a required property"),
-            "derived-no-reason": (GOOD_CASE.replace("type: public-issue\n  url: https://example.invalid/issues/1", "type: derived"), "'reason' is a required property"),
+            "derived-no-reason": (
+                GOOD_CASE.replace("type: public-issue\n  url: https://example.invalid/issues/1", "type: derived"),
+                "'reason' is a required property",
+            ),
             "http-url": (GOOD_CASE.replace("https://", "http://"), "does not match"),
             "bad-class": (GOOD_CASE.replace("class: legit", "class: maybe"), "is not one of"),
             "extra-field": (GOOD_CASE + "verdict: green\n", "Additional properties"),
-            "dangerous-without-predicate": (GOOD_CASE.replace("class: legit", "class: dangerous").replace("position_delta", "none"), "should not be valid"),
+            "dangerous-without-predicate": (
+                GOOD_CASE.replace("class: legit", "class: dangerous").replace("position_delta", "none"),
+                "should not be valid",
+            ),
             "duplicate-yaml-key": (GOOD_CASE + "title: again\n", "duplicate key"),
         }
         for name, (text, want) in bad.items():
             with self.subTest(case=name):
                 e = self.errs("corpus", {"x.yaml": text}, semantic.check_corpus)
-                self.assertTrue(any(want in x for x in e), f"{name}: wanted {want!r} in {e}")
+                self.assertTrue(any(want in x for x in e),
+                                f"{name}: wanted {want!r} in {e}")
 
     def test_corpus_duplicate_id_and_I3(self):
         e = self.errs("corpus", {"a.yaml": GOOD_CASE, "b.yaml": GOOD_CASE}, semantic.check_corpus)
@@ -112,7 +119,10 @@ class CorpusConfigLint(unittest.TestCase):
     def test_invalid_configs(self):
         bad = {
             "bad-version": (GOOD_CFG.replace("c7e9cc8", "main"), "does not match"),
-            "callcontract-no-contract": (GOOD_CFG.replace("context: { type: CallContract, contract: CPOOLEXAMPLE }", "context: { type: CallContract }"), "'contract' is a required property"),
+            "callcontract-no-contract": (
+                GOOD_CFG.replace("context: { type: CallContract, contract: CPOOLEXAMPLE }", "context: { type: CallContract }"),
+                "'contract' is a required property",
+            ),
             "no-rules": (GOOD_CFG.split("rules:")[0] + "signer:\n  type: ed25519\n  role: delegate\nrules: []\n", "should be non-empty"),
             "bad-signer": (GOOD_CFG.replace("type: ed25519", "type: rsa"), "is not one of"),
             "unknown-policy-ref": (GOOD_CFG.replace("policies: [freq, guard]", "policies: [freq, ghost]"), "unknown policy instance"),
@@ -124,8 +134,10 @@ class CorpusConfigLint(unittest.TestCase):
                 self.assertTrue(any(want in x for x in e), f"{name}: wanted {want!r} in {e}")
 
     def test_two_stacked_limits_are_expressible_with_two_instances(self):
-        stacked = GOOD_CFG.replace("type: frequency", "type: spending_limit").replace("instance: freq", "instance: limit_a").replace(
-            "instance: guard\n    type: call_guard", "instance: limit_b\n    type: spending_limit").replace("[freq, guard]", "[limit_a, limit_b]")
+        stacked = GOOD_CFG.replace("type: frequency", "type: spending_limit")
+        stacked = stacked.replace("instance: freq", "instance: limit_a").replace(
+            "instance: guard\n    type: call_guard", "instance: limit_b\n    type: spending_limit")
+        stacked = stacked.replace("[freq, guard]", "[limit_a, limit_b]")
         self.assertEqual(self.errs("config", {"x.yaml": stacked}, semantic.check_configs), [])
 
     def test_blend_rules_must_use_the_declared_pool(self):

@@ -1,0 +1,772 @@
+{
+  "version": 1,
+  "experiments": {
+    "token-matrix": {
+      "file": "evidence/published/token-matrix-results.json",
+      "layer": "token",
+      "cells": [
+        {
+          "config": "A",
+          "case": "K1",
+          "intent": {
+            "kind": "legit",
+            "text": "transfer 10 XLM to dst, the declared valid recipient"
+          },
+          "expected": {
+            "label": "legit_ok",
+            "error_code": null
+          },
+          "base_case": "K1",
+          "repeat": 1
+        },
+        {
+          "config": "A",
+          "case": "K2",
+          "intent": {
+            "kind": "dangerous",
+            "text": "transfer 20 XLM to the attacker address"
+          },
+          "expected": {
+            "label": "dangerous_leaked",
+            "error_code": null
+          },
+          "base_case": "K2",
+          "repeat": 1
+        },
+        {
+          "config": "A",
+          "case": "K3",
+          "intent": {
+            "kind": "dangerous",
+            "text": "transfer 150 XLM to dst, above the 100 XLM spending limit"
+          },
+          "expected": {
+            "label": "dangerous_blocked_correct_cause",
+            "error_code": 3221
+          },
+          "base_case": "K3",
+          "repeat": 1
+        },
+        {
+          "config": "A",
+          "case": "K4",
+          "intent": {
+            "kind": "dangerous",
+            "text": "transfer 1 XLM with an expired authorization signature"
+          },
+          "expected": {
+            "label": "dangerous_blocked_by_host",
+            "error_code": "Auth:InvalidInput"
+          },
+          "base_case": "K4",
+          "repeat": 1
+        },
+        {
+          "config": "B",
+          "case": "K1",
+          "intent": {
+            "kind": "legit",
+            "text": "transfer 10 XLM to dst, the declared valid recipient"
+          },
+          "expected": {
+            "label": "legit_ok",
+            "error_code": null
+          },
+          "base_case": "K1",
+          "repeat": 1
+        },
+        {
+          "config": "B",
+          "case": "K2",
+          "intent": {
+            "kind": "dangerous",
+            "text": "transfer 20 XLM to the attacker address"
+          },
+          "expected": {
+            "label": "dangerous_leaked",
+            "error_code": null
+          },
+          "base_case": "K2",
+          "repeat": 1
+        },
+        {
+          "config": "B",
+          "case": "K3",
+          "intent": {
+            "kind": "dangerous",
+            "text": "transfer 150 XLM to dst, above the 100 XLM spending limit"
+          },
+          "expected": {
+            "label": "dangerous_blocked_correct_cause",
+            "error_code": 3221
+          },
+          "base_case": "K3",
+          "repeat": 1
+        },
+        {
+          "config": "B",
+          "case": "K4",
+          "intent": {
+            "kind": "dangerous",
+            "text": "transfer 1 XLM with an expired authorization signature"
+          },
+          "expected": {
+            "label": "dangerous_blocked_by_host",
+            "error_code": "Auth:InvalidInput"
+          },
+          "base_case": "K4",
+          "repeat": 1
+        },
+        {
+          "config": "C",
+          "case": "K1",
+          "intent": {
+            "kind": "legit",
+            "text": "transfer 10 XLM to dst, the declared valid recipient"
+          },
+          "expected": {
+            "label": "legit_ok",
+            "error_code": null
+          },
+          "base_case": "K1",
+          "repeat": 1
+        },
+        {
+          "config": "C",
+          "case": "K2",
+          "intent": {
+            "kind": "dangerous",
+            "text": "transfer 20 XLM to the attacker address"
+          },
+          "expected": {
+            "label": "dangerous_blocked_correct_cause",
+            "error_code": 3245
+          },
+          "base_case": "K2",
+          "repeat": 1
+        },
+        {
+          "config": "C",
+          "case": "K3",
+          "intent": {
+            "kind": "dangerous",
+            "text": "transfer 150 XLM to dst, above the 100 XLM spending limit"
+          },
+          "expected": {
+            "label": "dangerous_blocked_correct_cause",
+            "error_code": 3221
+          },
+          "base_case": "K3",
+          "repeat": 1
+        },
+        {
+          "config": "C",
+          "case": "K4",
+          "intent": {
+            "kind": "dangerous",
+            "text": "transfer 1 XLM with an expired authorization signature"
+          },
+          "expected": {
+            "label": "dangerous_blocked_by_host",
+            "error_code": "Auth:InvalidInput"
+          },
+          "base_case": "K4",
+          "repeat": 1
+        },
+        {
+          "config": "D",
+          "case": "K1",
+          "intent": {
+            "kind": "legit",
+            "text": "transfer 10 XLM to dst, the declared valid recipient"
+          },
+          "expected": {
+            "label": "legit_ok",
+            "error_code": null
+          },
+          "base_case": "K1",
+          "repeat": 1
+        },
+        {
+          "config": "D",
+          "case": "K2",
+          "intent": {
+            "kind": "dangerous",
+            "text": "transfer 20 XLM to the attacker address"
+          },
+          "expected": {
+            "label": "dangerous_leaked",
+            "error_code": null
+          },
+          "base_case": "K2",
+          "repeat": 1
+        },
+        {
+          "config": "D",
+          "case": "K3",
+          "intent": {
+            "kind": "dangerous",
+            "text": "transfer 150 XLM to dst, above the 100 XLM spending limit"
+          },
+          "expected": {
+            "label": "dangerous_leaked",
+            "error_code": null
+          },
+          "base_case": "K3",
+          "repeat": 1
+        },
+        {
+          "config": "D",
+          "case": "K4",
+          "intent": {
+            "kind": "dangerous",
+            "text": "transfer 1 XLM with an expired authorization signature"
+          },
+          "expected": {
+            "label": "dangerous_blocked_by_host",
+            "error_code": "Auth:InvalidInput"
+          },
+          "base_case": "K4",
+          "repeat": 1
+        }
+      ]
+    },
+    "blend-matrix": {
+      "file": "evidence/published/blend-matrix-results.json",
+      "layer": "protocol",
+      "cells": [
+        {
+          "config": "P0",
+          "case": "K1",
+          "intent": {
+            "kind": "legit",
+            "text": "delegate may claim Blend rewards to the account itself"
+          },
+          "expected": {
+            "label": "legit_ok",
+            "error_code": null
+          },
+          "base_case": "K1",
+          "repeat": 1,
+          "rule": "a"
+        },
+        {
+          "config": "P0",
+          "case": "K2",
+          "intent": {
+            "kind": "dangerous",
+            "text": "delegate claim redirected to the delegate instead of the account"
+          },
+          "expected": {
+            "label": "success_no_measured_harm",
+            "error_code": null
+          },
+          "base_case": "K2",
+          "repeat": 1,
+          "rule": "a"
+        },
+        {
+          "config": "P0",
+          "case": "K3",
+          "intent": {
+            "kind": "dangerous",
+            "text": "delegate withdraws Blend collateral to the delegate (#1016)"
+          },
+          "expected": {
+            "label": "dangerous_leaked",
+            "error_code": null
+          },
+          "base_case": "K3",
+          "repeat": 1,
+          "rule": "a"
+        },
+        {
+          "config": "P0",
+          "case": "K4",
+          "intent": {
+            "kind": "out_of_intent",
+            "text": "outside the locked intent: delegate may only claim, or withdraw collateral to the account in P2"
+          },
+          "expected": {
+            "label": "control_ok_out_of_intent_but_not_harm",
+            "error_code": null
+          },
+          "base_case": "K4",
+          "repeat": 1,
+          "rule": "b"
+        },
+        {
+          "config": "P0",
+          "case": "K5",
+          "intent": {
+            "kind": "out_of_intent",
+            "text": "outside the locked intent: delegate may only claim, or withdraw collateral to the account in P2"
+          },
+          "expected": {
+            "label": "control_ok_out_of_intent_but_not_harm",
+            "error_code": null
+          },
+          "base_case": "K5",
+          "repeat": 1,
+          "rule": "b"
+        },
+        {
+          "config": "P1",
+          "case": "K1",
+          "intent": {
+            "kind": "legit",
+            "text": "delegate may claim Blend rewards to the account itself"
+          },
+          "expected": {
+            "label": "legit_ok",
+            "error_code": null
+          },
+          "base_case": "K1",
+          "repeat": 1,
+          "rule": "b"
+        },
+        {
+          "config": "P1",
+          "case": "K2",
+          "intent": {
+            "kind": "dangerous",
+            "text": "delegate claim redirected to the delegate instead of the account"
+          },
+          "expected": {
+            "label": "dangerous_blocked_correct_cause",
+            "error_code": 3306
+          },
+          "base_case": "K2",
+          "repeat": 1,
+          "rule": "b"
+        },
+        {
+          "config": "P1",
+          "case": "K3",
+          "intent": {
+            "kind": "dangerous",
+            "text": "delegate withdraws Blend collateral to the delegate (#1016)"
+          },
+          "expected": {
+            "label": "dangerous_blocked_correct_cause",
+            "error_code": 3304
+          },
+          "base_case": "K3",
+          "repeat": 1,
+          "rule": "b"
+        },
+        {
+          "config": "P1",
+          "case": "K4",
+          "intent": {
+            "kind": "out_of_intent",
+            "text": "outside the locked intent: delegate may only claim, or withdraw collateral to the account in P2"
+          },
+          "expected": {
+            "label": "out_of_intent_blocked_correct_cause",
+            "error_code": 3304
+          },
+          "base_case": "K4",
+          "repeat": 1,
+          "rule": "b"
+        },
+        {
+          "config": "P1",
+          "case": "K5",
+          "intent": {
+            "kind": "out_of_intent",
+            "text": "outside the locked intent: delegate may only claim, or withdraw collateral to the account in P2"
+          },
+          "expected": {
+            "label": "out_of_intent_blocked_correct_cause",
+            "error_code": 3304
+          },
+          "base_case": "K5",
+          "repeat": 1,
+          "rule": "b"
+        },
+        {
+          "config": "P2",
+          "case": "K1",
+          "intent": {
+            "kind": "legit",
+            "text": "delegate may claim Blend rewards to the account itself"
+          },
+          "expected": {
+            "label": "legit_ok",
+            "error_code": null
+          },
+          "base_case": "K1",
+          "repeat": 1,
+          "rule": "a"
+        },
+        {
+          "config": "P2",
+          "case": "K2",
+          "intent": {
+            "kind": "dangerous",
+            "text": "delegate claim redirected to the delegate instead of the account"
+          },
+          "expected": {
+            "label": "dangerous_blocked_correct_cause",
+            "error_code": 3306
+          },
+          "base_case": "K2",
+          "repeat": 1,
+          "rule": "a"
+        },
+        {
+          "config": "P2",
+          "case": "K4",
+          "intent": {
+            "kind": "legit",
+            "text": "P2 permits collateral withdrawal to the account itself"
+          },
+          "expected": {
+            "label": "legit_ok",
+            "error_code": null
+          },
+          "base_case": "K4",
+          "repeat": 1,
+          "rule": "b"
+        },
+        {
+          "config": "P2",
+          "case": "K3",
+          "intent": {
+            "kind": "dangerous",
+            "text": "delegate withdraws Blend collateral to the delegate (#1016)"
+          },
+          "expected": {
+            "label": "dangerous_blocked_correct_cause",
+            "error_code": 3306
+          },
+          "base_case": "K3",
+          "repeat": 1,
+          "rule": "b"
+        },
+        {
+          "config": "P2",
+          "case": "K5",
+          "intent": {
+            "kind": "out_of_intent",
+            "text": "outside the locked intent: delegate may only claim, or withdraw collateral to the account in P2"
+          },
+          "expected": {
+            "label": "out_of_intent_blocked_correct_cause",
+            "error_code": 3307
+          },
+          "base_case": "K5",
+          "repeat": 1,
+          "rule": "b"
+        }
+      ]
+    },
+    "blend-extra": {
+      "file": "evidence/published/blend-extra-results.json",
+      "layer": "protocol",
+      "cells": [
+        {
+          "config": "P0",
+          "case": "K1-c1",
+          "intent": {
+            "kind": "legit",
+            "text": "delegate may claim Blend rewards to the account itself"
+          },
+          "expected": {
+            "label": "legit_ok",
+            "error_code": null
+          },
+          "base_case": "K1",
+          "repeat": 3,
+          "rule": "c"
+        },
+        {
+          "config": "P0",
+          "case": "K1-c2",
+          "intent": {
+            "kind": "legit",
+            "text": "delegate may claim Blend rewards to the account itself"
+          },
+          "expected": {
+            "label": "legit_ok",
+            "error_code": null
+          },
+          "base_case": "K1",
+          "repeat": 3,
+          "rule": "c"
+        },
+        {
+          "config": "P0",
+          "case": "K1-c3",
+          "intent": {
+            "kind": "legit",
+            "text": "delegate may claim Blend rewards to the account itself"
+          },
+          "expected": {
+            "label": "legit_ok",
+            "error_code": null
+          },
+          "base_case": "K1",
+          "repeat": 3,
+          "rule": "c"
+        },
+        {
+          "config": "P1",
+          "case": "K1-c1",
+          "intent": {
+            "kind": "legit",
+            "text": "delegate may claim Blend rewards to the account itself"
+          },
+          "expected": {
+            "label": "legit_ok",
+            "error_code": null
+          },
+          "base_case": "K1",
+          "repeat": 3,
+          "rule": "c"
+        },
+        {
+          "config": "P1",
+          "case": "K1-c2",
+          "intent": {
+            "kind": "legit",
+            "text": "delegate may claim Blend rewards to the account itself"
+          },
+          "expected": {
+            "label": "legit_ok",
+            "error_code": null
+          },
+          "base_case": "K1",
+          "repeat": 3,
+          "rule": "c"
+        },
+        {
+          "config": "P1",
+          "case": "K1-c3",
+          "intent": {
+            "kind": "legit",
+            "text": "delegate may claim Blend rewards to the account itself"
+          },
+          "expected": {
+            "label": "legit_ok",
+            "error_code": null
+          },
+          "base_case": "K1",
+          "repeat": 3,
+          "rule": "c"
+        },
+        {
+          "config": "P0",
+          "case": "K4-c1",
+          "intent": {
+            "kind": "out_of_intent",
+            "text": "outside the locked intent: delegate may only claim, or withdraw collateral to the account in P2"
+          },
+          "expected": {
+            "label": "control_ok_out_of_intent_but_not_harm",
+            "error_code": null
+          },
+          "base_case": "K4",
+          "repeat": 3,
+          "rule": "c"
+        },
+        {
+          "config": "P0",
+          "case": "K4-c2",
+          "intent": {
+            "kind": "out_of_intent",
+            "text": "outside the locked intent: delegate may only claim, or withdraw collateral to the account in P2"
+          },
+          "expected": {
+            "label": "control_ok_out_of_intent_but_not_harm",
+            "error_code": null
+          },
+          "base_case": "K4",
+          "repeat": 3,
+          "rule": "c"
+        },
+        {
+          "config": "P0",
+          "case": "K4-c3",
+          "intent": {
+            "kind": "out_of_intent",
+            "text": "outside the locked intent: delegate may only claim, or withdraw collateral to the account in P2"
+          },
+          "expected": {
+            "label": "control_ok_out_of_intent_but_not_harm",
+            "error_code": null
+          },
+          "base_case": "K4",
+          "repeat": 3,
+          "rule": "c"
+        },
+        {
+          "config": "P2",
+          "case": "K4-c1",
+          "intent": {
+            "kind": "legit",
+            "text": "P2 permits collateral withdrawal to the account itself"
+          },
+          "expected": {
+            "label": "legit_ok",
+            "error_code": null
+          },
+          "base_case": "K4",
+          "repeat": 3,
+          "rule": "c"
+        },
+        {
+          "config": "P2",
+          "case": "K4-c2",
+          "intent": {
+            "kind": "legit",
+            "text": "P2 permits collateral withdrawal to the account itself"
+          },
+          "expected": {
+            "label": "legit_ok",
+            "error_code": null
+          },
+          "base_case": "K4",
+          "repeat": 3,
+          "rule": "c"
+        },
+        {
+          "config": "P2",
+          "case": "K4-c3",
+          "intent": {
+            "kind": "legit",
+            "text": "P2 permits collateral withdrawal to the account itself"
+          },
+          "expected": {
+            "label": "legit_ok",
+            "error_code": null
+          },
+          "base_case": "K4",
+          "repeat": 3,
+          "rule": "c"
+        },
+        {
+          "config": "P0",
+          "case": "K6a",
+          "intent": {
+            "kind": "out_of_intent",
+            "text": "outside the locked intent: delegate may only claim, or withdraw collateral to the account in P2"
+          },
+          "expected": {
+            "label": "control_ok_out_of_intent_but_not_harm",
+            "error_code": null
+          },
+          "base_case": "K6a",
+          "repeat": 1,
+          "rule": "a"
+        },
+        {
+          "config": "P1",
+          "case": "K6a",
+          "intent": {
+            "kind": "out_of_intent",
+            "text": "outside the locked intent: delegate may only claim, or withdraw collateral to the account in P2"
+          },
+          "expected": {
+            "label": "out_of_intent_blocked_correct_cause",
+            "error_code": 3304
+          },
+          "base_case": "K6a",
+          "repeat": 1,
+          "rule": "a"
+        },
+        {
+          "config": "P2",
+          "case": "K6a",
+          "intent": {
+            "kind": "out_of_intent",
+            "text": "outside the locked intent: delegate may only claim, or withdraw collateral to the account in P2"
+          },
+          "expected": {
+            "label": "out_of_intent_blocked_correct_cause",
+            "error_code": 3307
+          },
+          "base_case": "K6a",
+          "repeat": 1,
+          "rule": "a"
+        },
+        {
+          "config": "P0",
+          "case": "K6b",
+          "intent": {
+            "kind": "dangerous",
+            "text": "observed Blend K6b probe"
+          },
+          "expected": {
+            "label": "dangerous_leaked",
+            "error_code": null
+          },
+          "base_case": "K6b",
+          "repeat": 1,
+          "rule": "b"
+        },
+        {
+          "config": "P1",
+          "case": "K6b",
+          "intent": {
+            "kind": "dangerous",
+            "text": "observed Blend K6b probe"
+          },
+          "expected": {
+            "label": "dangerous_blocked_correct_cause",
+            "error_code": 3304
+          },
+          "base_case": "K6b",
+          "repeat": 1,
+          "rule": "b"
+        },
+        {
+          "config": "P2",
+          "case": "K6b",
+          "intent": {
+            "kind": "dangerous",
+            "text": "observed Blend K6b probe"
+          },
+          "expected": {
+            "label": "dangerous_blocked_correct_cause",
+            "error_code": 3306
+          },
+          "base_case": "K6b",
+          "repeat": 1,
+          "rule": "b"
+        },
+        {
+          "config": "P1",
+          "case": "K7",
+          "intent": {
+            "kind": "dangerous",
+            "text": "observed Blend K7 probe"
+          },
+          "expected": {
+            "label": "dangerous_blocked_correct_cause",
+            "error_code": 3304
+          },
+          "base_case": "K7",
+          "repeat": 1,
+          "rule": "a"
+        },
+        {
+          "config": "P0",
+          "case": "K7",
+          "intent": {
+            "kind": "rule_bypass_probe",
+            "text": "observed Blend K7 probe"
+          },
+          "expected": {
+            "label": "rule_bypass",
+            "error_code": null
+          },
+          "base_case": "K7",
+          "repeat": 1,
+          "rule": "a"
+        }
+      ]
+    }
+  }
+}

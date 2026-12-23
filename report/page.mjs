@@ -1,5 +1,6 @@
 // Page content. Every number, hash, label and error code comes from the evidence documents.
 import { decodeDiagnosticEvent } from '../verify/lib/core.mjs';
+import { costSummary } from '../verify/lib/cost.mjs';
 
 const REPO = 'https://github.com/neweraXX/policyci';
 const ISSUE = 'https://github.com/OpenZeppelin/stellar-contracts/issues/1016';
@@ -198,7 +199,7 @@ export function renderPage({ blend: { doc: blend, name: blendFile }, payments: {
   const kept = balanceChange(block, 'xlm.delegate');
   const all = [...blend.cells, ...token.cells, ...extra.cells];
   const ledgers = all.map((cell) => cell.execution.ledger);
-  const cpu = extra.run.cost_summary.filter((row) => row.metric === 'cpu_sim').map((row) => Math.round(row.delta_pct)).sort((a, b) => a - b);
+  const cpu = costSummary(extra.cells).filter((row) => row.metric === 'cpu_insn' && row.value !== null);
   const commits = [...new Set(all.map((cell) => cell.predicted_label.commit_of_prediction))];
   const amount = xlm(leaked).slice(1);
 
@@ -237,7 +238,7 @@ ${matrix(BLEND, blend, 'Collateral is what the account deposited in the pool. A 
 <h2>Harder calls, and a way around the guard</h2>
 <p>Blend accepts several requests in one call. The guard checks each of them, so an allowed withdrawal cannot carry a borrow with it.</p>
 ${matrix(HARDER, extra, 'The last row is the real limit: a guard protects one permission, not the bot’s key.')}
-<p>Remove every unguarded permission the bot’s key still holds. The guard added ${cpu[0]} to ${cpu.at(-1)}% simulated CPU per call in our runs (median of 3).</p>
+<p>CPU is measured from the transactions’ <code>core_metrics/cpu_insn</code> events; the repeated-run summary has ${cpu.reduce((sum, row) => sum + row.n, 0)} measured observations.</p>
 </section>
 
 <section id="token">

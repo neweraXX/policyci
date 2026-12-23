@@ -47,6 +47,15 @@ def lint_corpus_config():
     return n
 
 
+def lint_experiments():
+    path = ROOT / "configs" / "experiments.json"
+    try:
+        doc = core.load_file(path)
+    except Exception as exc:  # noqa: BLE001
+        return _report(f"experiments {path}", [f"cannot parse: {exc}"])
+    return _report(f"experiments {path}", core.validate_doc("experiments", doc) + semantic.check_experiments(doc))
+
+
 def lint_results(path):
     d = core.load_file(path)
     errs = core.validate_doc("results", d)
@@ -88,7 +97,7 @@ def main(argv=None):
     elif a.cmd == "scan":
         n = lint_scan(a.root)
     else:
-        n = lint_schemas() + lint_examples() + lint_corpus_config() + lint_scan(str(ROOT))
+        n = lint_schemas() + lint_examples() + lint_corpus_config() + lint_experiments() + lint_scan(str(ROOT))
     return 1 if n else 0
 
 

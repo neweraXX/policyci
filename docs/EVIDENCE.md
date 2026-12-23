@@ -1,10 +1,10 @@
 # How evidence is recorded and judged
 
-Published evidence is three files: [`token-matrix-results.json`](../evidence/published/token-matrix-results.json) (16 cells), [`blend-matrix-results.json`](../evidence/published/blend-matrix-results.json) (15 cells) and [`blend-extra-results.json`](../evidence/published/blend-extra-results.json) (20 cells). Field definitions are in [SCHEMA.md](SCHEMA.md). `verify/testdata/results.json` is a separate 41-cell fixture from an earlier spike; it is used only to test the verifier and is not counted.
+Published evidence is three files: [`token-matrix-results.json`](../evidence/published/token-matrix-results.json) (16 cells), [`blend-matrix-results.json`](../evidence/published/blend-matrix-results.json) (15 cells) and [`blend-extra-results.json`](../evidence/published/blend-extra-results.json) (20 cells). Field definitions and experiment plans are in [SCHEMA.md](SCHEMA.md) and `configs/experiments.json`.
 
 ## From prediction to label
 
-1. The expected label of each cell is in the code or configuration. The runner refuses to start without a commit that already contains it, and writes that commit into every cell.
+1. The expected label, error code and intent of each cell are in `configs/experiments.json`. The runner refuses to start without a commit that already contains them, and writes that commit into every cell.
 2. The runner writes the final transaction hash, nonce and expiry ledger to a journal before broadcasting. It polls that hash only; a timeout never creates a replacement transaction.
 3. It saves the envelope, result metadata and diagnostic events, plus state before and after the call.
 4. The label is derived from the outcome, never copied from the prediction. A cell that differs from its prediction is reported as different.

@@ -2,7 +2,7 @@
 
 ## Done
 
-- Schemas and lint; offline and online verifier with mutation tests, and a 41-cell verifier fixture from an earlier spike.
+- Schemas and lint; offline and online verifier with mutation tests over the three published experiment files.
 - Token matrix: configurations A-D × cases K1-K4, 16 cells.
 - `contracts/call_guard` with 18 Rust tests and a prebuilt WASM.
 - Blend matrix: P0/P1/P2 × cases K1-K5, 15 cells.

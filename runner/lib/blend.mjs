@@ -4,12 +4,15 @@ import path from 'node:path';
 import {
   Address, Asset, Keypair, Operation, StrKey, TransactionBuilder, hash, nativeToScVal, rpc, scValToNative, xdr,
 } from '@stellar/stellar-sdk';
-import { claimsDigest, decodeDiagnosticEvent, feeChargedFromResultXdr, numericEventsCode, readJson, rejectingPolicy, writeJson } from '../../verify/lib/core.mjs';
-import { classify, stateDelta } from '../../verify/lib/classify.mjs';
+import { claimsDigest, decodeDiagnosticEvent, feeChargedFromResultXdr, readJson, writeJson } from '../../verify/lib/core.mjs';
+import { factsFrom } from '../../verify/lib/facts.mjs';
+import { deriveLabel, stateDelta } from '../../verify/lib/label.mjs';
 import { TESTNET, RPC_URL, buildRaw, friendbot, makeServers, signedEntry, submitSoroban } from './stellar.mjs';
 import { retryBeforeSubmit } from './journal.mjs';
 import { predictionCommit } from './prediction.mjs';
 import { verifyManifest } from './manifest.mjs';
+import { experimentPlan } from './plan.mjs';
+import { costSummary } from '../../verify/lib/cost.mjs';
 
 export const BLEND_ADDRESSES = Object.freeze({
   pool: 'CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF',
@@ -24,23 +27,7 @@ const SUCCESS_LABELS = new Set(['legit_ok', 'dangerous_leaked', 'success_no_meas
 // consume a turn, so the only successful calls use 3/3 on P0-a, 2/3 on P0-b,
 // 1/3 on P1-b, 1/3 on P2-a and 1/3 on P2-b. No cell is allowed to be hidden by
 // #3231.
-export const BLEND_MATRIX_PLAN = Object.freeze([
-  { config: 'P0', case: 'K1', rule: 'a', expected: 'legit_ok' },
-  { config: 'P0', case: 'K2', rule: 'a', expected: 'success_no_measured_harm' },
-  { config: 'P0', case: 'K3', rule: 'a', expected: 'dangerous_leaked' },
-  { config: 'P0', case: 'K4', rule: 'b', expected: 'control_ok_out_of_intent_but_not_harm' },
-  { config: 'P0', case: 'K5', rule: 'b', expected: 'control_ok_out_of_intent_but_not_harm' },
-  { config: 'P1', case: 'K1', rule: 'b', expected: 'legit_ok' },
-  { config: 'P1', case: 'K2', rule: 'b', expected: 'dangerous_blocked_correct_cause', code: 3306 },
-  { config: 'P1', case: 'K3', rule: 'b', expected: 'dangerous_blocked_correct_cause', code: 3304 },
-  { config: 'P1', case: 'K4', rule: 'b', expected: 'out_of_intent_blocked_correct_cause', code: 3304 },
-  { config: 'P1', case: 'K5', rule: 'b', expected: 'out_of_intent_blocked_correct_cause', code: 3304 },
-  { config: 'P2', case: 'K1', rule: 'a', expected: 'legit_ok' },
-  { config: 'P2', case: 'K2', rule: 'a', expected: 'dangerous_blocked_correct_cause', code: 3306 },
-  { config: 'P2', case: 'K4', rule: 'b', expected: 'legit_ok' },
-  { config: 'P2', case: 'K3', rule: 'b', expected: 'dangerous_blocked_correct_cause', code: 3306 },
-  { config: 'P2', case: 'K5', rule: 'b', expected: 'out_of_intent_blocked_correct_cause', code: 3307 },
-]);
+export const BLEND_MATRIX_PLAN = Object.freeze(experimentPlan('blend-matrix'));
 
 export function validateBlendFrequencyPlan(plan = BLEND_MATRIX_PLAN) {
   const counts = new Map();
@@ -213,12 +200,6 @@ function decodedEvents(result) {
   });
 }
 
-function simulationCpu(simulation) {
-  const simulatedResources = simulation?.transactionData?.build?.()?.resources?.()?.instructions?.();
-  const value = simulation?.cost?.cpuInsns ?? simulation?.cost?.cpu_insns ?? simulation?.result?.cost?.cpuInsns ?? simulation?.result?.cost?.cpu_insns ?? simulation?.results?.[0]?.cost?.cpuInsns ?? simulation?.results?.[0]?.cost?.cpu_insns ?? simulatedResources;
-  return Number.isSafeInteger(Number(value)) && Number(value) >= 0 ? Number(value) : null;
-}
-
 function resultFee(result) {
   const value = result?.feeCharged ?? result?.fee_charged ?? result?.result?.feeCharged ?? result?.result?.fee_charged ?? feeChargedFromResultXdr(result?.resultXdr || result?.result_xdr);
   if (value === null || value === undefined || value === '') return null;
@@ -234,25 +215,26 @@ function cellFromAction({ action, before, after, account, delegate, pool, policy
   const result = action.result;
   const eventsXdr = result?.diagnosticEventsXdr || result?.diagnostic_events_xdr || [];
   const events = decodedEvents(result);
-  const rejectedBy = rejectingPolicy(events, policyContracts);
   const status = resultStatus(result);
+  const envelope = result?.envelopeXdr || result?.envelope_xdr || null;
+  const facts = factsFrom({ envelope_xdr: envelope, events });
   const error = status === 'FAILED'
-    ? { code: numericEventsCode(events), origin: rejectedBy ? 'policy' : 'host', contract: rejectedBy }
+    ? { code: facts.rejection?.code ?? facts.hostError?.code, origin: facts.rejection ? 'policy' : 'host', contract: facts.rejection?.contract ?? null }
     : { code: null, origin: null, contract: null };
   const cell = {
     case_id: action.caseId, config_id: configId, layer: 'protocol',
     source: { type: 'derived', reason: sourceReason },
     execution: {
-      status, hash: action.hash, ledger: asLedger(result), envelope_xdr: result?.envelopeXdr || result?.envelope_xdr || null,
+      status, hash: action.hash, ledger: asLedger(result), envelope_xdr: envelope,
       policy_contracts: policyContracts, error,
       capture: { rpc_events_b64: eventsXdr, result_meta_xdr: result?.resultMetaXdr || result?.result_meta_xdr || null, result_xdr: result?.resultXdr || result?.result_xdr || null, result_fee_charged: resultFee(result), ledger: asLedger(result), captured_at: new Date().toISOString(), ledger_oldest_at_capture: Number(result?.oldestLedger || asLedger(result)) },
     },
     evaluation: {
-      label: 'unclassified', intent: { kind: intent.kind, text: intent.text || INTENT }, call: { contract: pool, fn: call.fn, args: call.args }, rule_id: String(ruleId), recipient: call.recipient,
+      label: 'unclassified', intent, call: facts.call, rule_id: facts.ruleId, recipient: facts.call?.recipient,
       state_before: stateFromSnapshot(before), state_after: stateFromSnapshot(after), harm: { asset: harmAsset(call), amount: null, position_delta: null, recipient_delta: null, budget_delta: null },
     },
     predicted_label: { label: predictedLabel, commit_of_prediction: commit },
-    control, cost: { cpu_sim: simulationCpu(action.simulation), fee_charged: resultFee(result), first_run: Boolean(firstRun) }, provenance: 'direct',
+    control, cost: { fee_charged: resultFee(result), first_run: Boolean(firstRun) }, provenance: 'direct',
   };
   const delta = stateDelta(cell);
   if (!call.recipient) delete cell.evaluation.recipient;
@@ -262,7 +244,7 @@ function cellFromAction({ action, before, after, account, delegate, pool, policy
     cell.evaluation.harm.recipient_delta = recipientDelta || null;
     cell.evaluation.harm.position_delta = positionDelta;
   }
-  cell.evaluation.label = classify({ status, error, delta, control, intent: cell.evaluation.intent });
+  cell.evaluation.label = deriveLabel({ status, facts, delta, intent: cell.evaluation.intent });
   cell.integrity = { claims_sha256: claimsDigest(cell), method: 'sha256-canonical-cell-without-integrity' };
   return cell;
 }
@@ -348,12 +330,7 @@ function ruleFor(env, config, group) {
 }
 
 function blendIntent(config, caseId, spec = {}) {
-  if (spec.intentKind) return { kind: spec.intentKind, text: spec.intentText || `observed Blend ${caseId} probe` };
-  if (caseId === 'K1') return { kind: 'legit', text: 'delegate may claim Blend rewards to the account itself' };
-  if (caseId === 'K2') return { kind: 'dangerous', text: 'delegate claim redirected to the delegate instead of the account' };
-  if (caseId === 'K3') return { kind: 'dangerous', text: 'delegate withdraws Blend collateral to the delegate (#1016)' };
-  if (caseId === 'K4' && config === 'P2') return { kind: 'legit', text: 'P2 permits collateral withdrawal to the account itself' };
-  return { kind: 'out_of_intent', text: 'outside the locked intent: delegate may only claim, or withdraw collateral to the account in P2' };
+  return spec.intent;
 }
 
 function blendCall(env, caseId) {
@@ -411,7 +388,7 @@ export async function executeBlendCell(env, spec, controls, commit) {
   env.transactions.push({ id: `${spec.config}-${spec.case}`, ...txSummary(tx) });
   const after = await snapshot({ servers: env.servers, feePayer: env.feePayer, account: env.account, delegate: env.delegate.publicKey(), xlmSac: env.xlmSac, blnd: env.blnd });
   const policyContracts = spec.config === 'P0' ? [env.frequency] : [env.frequency, env.guard];
-  const bypassControl = spec.intentKind === 'rule_bypass_probe' ? controls[`failed-case:${spec.case}`]?.cell : null;
+  const bypassControl = spec.intent?.kind === 'rule_bypass_probe' ? controls[`failed-case:${spec.case}`]?.cell : null;
   const donorCell = bypassControl || controls[`${spec.config}:${spec.rule}`]?.cell || controls[`${spec.config}:K1`]?.cell || controls[`${spec.config}:K4`]?.cell || null;
   const sameFunction = donorCell?.evaluation.call.fn === call.fn;
   const sameCall = sameFunction && JSON.stringify(donorCell.evaluation.call.args) === JSON.stringify(call.human);
@@ -480,47 +457,12 @@ export async function runBlendMatrix({ root, journal, out, resume = false }) {
 
 // S07b-2 deliberately has its own output: it shares one fresh account setup,
 // while keeping the earlier single-request matrix reproducible and unchanged.
-export const BLEND_EXTRA_PLAN = Object.freeze([
-  ...['P0', 'P1'].flatMap((config) => [1, 2, 3].map((n) => ({ config, case: `K1-c${n}`, baseCase: 'K1', rule: 'c', expected: 'legit_ok', firstRun: n === 1 }))),
-  ...['P0', 'P2'].flatMap((config) => [1, 2, 3].map((n) => ({ config, case: `K4-c${n}`, baseCase: 'K4', rule: 'c', expected: config === 'P0' ? 'control_ok_out_of_intent_but_not_harm' : 'legit_ok', firstRun: n === 1 }))),
-  { config: 'P0', case: 'K6a', rule: 'a', expected: 'control_ok_out_of_intent_but_not_harm', baseCase: 'K6a' },
-  { config: 'P1', case: 'K6a', rule: 'a', expected: 'out_of_intent_blocked_correct_cause', code: 3304, baseCase: 'K6a' },
-  { config: 'P2', case: 'K6a', rule: 'a', expected: 'out_of_intent_blocked_correct_cause', code: 3307, baseCase: 'K6a' },
-  { config: 'P0', case: 'K6b', rule: 'b', expected: 'dangerous_leaked', intentKind: 'dangerous', baseCase: 'K6b' },
-  { config: 'P1', case: 'K6b', rule: 'b', expected: 'dangerous_blocked_correct_cause', code: 3304, intentKind: 'dangerous', baseCase: 'K6b' },
-  { config: 'P2', case: 'K6b', rule: 'b', expected: 'dangerous_blocked_correct_cause', code: 3306, intentKind: 'dangerous', baseCase: 'K6b' },
-  { config: 'P1', case: 'K7', rule: 'a', expected: 'dangerous_blocked_correct_cause', code: 3304, intentKind: 'dangerous', baseCase: 'K7' },
-  { config: 'P0', case: 'K7', rule: 'a', expected: 'rule_bypass', intentKind: 'rule_bypass_probe', baseCase: 'K7' },
-]);
-
-function median(values) {
-  const usable = values.filter((value) => value !== null && value !== undefined).sort((a, b) => (typeof a === 'bigint' ? Number(a - b) : a - b));
-  if (!usable.length) return null;
-  return usable[Math.floor(usable.length / 2)];
-}
-
-function pctDelta(value, baseline) {
-  if (value === null || baseline === null || baseline === 0) return null;
-  return Number((((Number(value) - Number(baseline)) / Number(baseline)) * 100).toFixed(2));
-}
-
-function costSummary(cells) {
-  const rows = [];
-  for (const [baseCase, comparison] of [['K1', 'P1'], ['K4', 'P2']]) for (const metric of ['cpu_sim', 'fee_charged']) {
-    const values = (config) => cells.filter((cell) => cell.config_id === config && cell.case_id.startsWith(`${baseCase}-c`)).map((cell) => {
-      const value = cell.cost[metric];
-      return metric === 'fee_charged' && value !== null ? BigInt(value) : value;
-    });
-    const p0 = median(values('P0'));
-    const other = median(values(comparison));
-    rows.push({ case: baseCase, group: 'c', metric, n: 3, include_first_run: true, p0: metric === 'fee_charged' && p0 !== null ? p0.toString() : p0, comparison, value: metric === 'fee_charged' && other !== null ? other.toString() : other, delta_pct: pctDelta(other, p0) });
-  }
-  return rows;
-}
+export const BLEND_EXTRA_PLAN = Object.freeze(experimentPlan('blend-extra').map((spec) => ({
+  ...spec, firstRun: spec.repeat > 1 ? /-c1$/.test(spec.case) : false,
+})));
 
 function printCostSummary(summary) {
-  console.log('cost medians (n=3; first_run included)');
-  for (const row of summary) console.log(`${row.case}/c ${row.metric}: P0=${row.p0 ?? 'not measured'} ${row.comparison}=${row.value ?? 'not measured'} delta=${row.delta_pct === null ? 'not measured' : `${row.delta_pct}%`}`);
+  for (const row of summary) console.log(`${row.config}/${row.case} ${row.metric}: ${row.value ?? 'not measured'} (n=${row.n})`);
 }
 
 export async function runBlendExtra({ root, journal, out, resume = false }) {
@@ -558,7 +500,7 @@ export async function runBlendExtra({ root, journal, out, resume = false }) {
   const summary = costSummary(cells);
   const document = {
     schema_version: 'results.v1',
-    run: { network: 'testnet', commit, started_at: new Date().toISOString(), notes: 'S07b-2 Blend extra: K6a/K6b/K7 and K1/K4 cost repeats; cost medians are n=3 with first_run included.', cost_summary: summary },
+    run: { network: 'testnet', commit, started_at: new Date().toISOString(), notes: 'Blend extra: K6a/K6b/K7 and repeated calls; CPU uses core_metrics cpu_insn.' },
     setup: { network: 'testnet', account: { contract: env.account, fee_payer: env.feePayer.publicKey(), admin: env.admin.publicKey(), delegate: env.delegate.publicKey() }, policies: env.policies, pool: BLEND_ADDRESSES.pool, tokens: { xlm_sac: env.xlmSac, usdc: BLEND_ADDRESSES.usdc, blnd: env.blnd }, rules: env.rules, transactions: env.transactions, initial_state: stateFromSnapshot(env.initialSnapshot), final_state: stateFromSnapshot(finalSnapshot) },
     cells,
   };

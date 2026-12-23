@@ -65,7 +65,11 @@ function scAddressValue(value) {
   const address = typeof value.address === 'function' ? value.address() : value;
   const name = address.switch().name;
   if (name === 'scAddressTypeContract') return StrKey.encodeContract(Buffer.from(address.contractId().toString('hex'), 'hex'));
-  if (name === 'scAddressTypeAccount') return StrKey.encodeEd25519PublicKey(Buffer.from(address.accountId().ed25519().toString('hex'), 'hex'));
+  if (name === 'scAddressTypeAccount') {
+    return StrKey.encodeEd25519PublicKey(
+      Buffer.from(address.accountId().ed25519().toString('hex'), 'hex'),
+    );
+  }
   return name;
 }
 
@@ -159,9 +163,13 @@ export function deriveEnvelope(envelopeXdr) {
   const envelope = xdr.TransactionEnvelope.fromXDR(envelopeXdr, 'base64');
   const tx = envelopeTx(envelope);
   const op = tx.operations().find((candidate) => candidate.body().switch().name === 'invokeHostFunction');
-  if (!op) return { call: null, auth: [], signer: null, ruleId: null };
+  if (!op) {
+    return { call: null, auth: [], authAccounts: [], authSignatures: [], signer: null, ruleId: null };
+  }
   const host = op.body().invokeHostFunctionOp().hostFunction();
-  if (host.switch().name !== 'hostFunctionTypeInvokeContract') return { call: null, auth: [], signer: null, ruleId: null };
+  if (host.switch().name !== 'hostFunctionTypeInvokeContract') {
+    return { call: null, auth: [], authAccounts: [], authSignatures: [], signer: null, ruleId: null };
+  }
   const contractCall = host.invokeContract();
   const args = contractCall.args().map(scValValue);
   const call = {
@@ -170,7 +178,10 @@ export function deriveEnvelope(envelopeXdr) {
     args,
     recipient: recipientFromArgs(contractCall.functionName().toString(), args),
   };
-  const auth = op.body().invokeHostFunctionOp().auth().map(authorizedFunction).filter(Boolean);
+  const entries = op.body().invokeHostFunctionOp().auth();
+  const auth = entries.map(authorizedFunction).filter(Boolean);
+  const authAccounts = entries.map((entry) => scAddressValue(entry.credentials().address().address()));
+  const authSignatures = entries.map((entry) => scValValue(entry.credentials().address().signature()));
   let ruleId = findRuleId(auth);
   if (ruleId === null) ruleId = findRuleId(args);
   if (ruleId === null) {
@@ -181,7 +192,7 @@ export function deriveEnvelope(envelopeXdr) {
     const signatures = op.body().invokeHostFunctionOp().auth().map((entry) => entry.credentials().address().signature());
     ruleId = findContextRuleId(signatures.map(scValValue));
   }
-  return { call, auth, signer: tx.sourceAccount ? tx.sourceAccount().toXDR('base64') : null, ruleId };
+  return { call, auth, authAccounts, authSignatures, signer: tx.sourceAccount ? tx.sourceAccount().toXDR('base64') : null, ruleId };
 }
 
 export function decodeDiagnosticEvent(encoded) {
@@ -208,53 +219,7 @@ export function decodeCapture(capture) {
     try { events.push(decodeDiagnosticEvent(item)); }
     catch (error) { return { events, error: `diagnostic event XDR is unreadable: ${error.message}` }; }
   }
-  if (!events.some((event) => event.topics.includes('error')) && capture?.result_meta_xdr) {
-    try {
-      const meta = xdr.TransactionMeta.fromXDR(capture.result_meta_xdr, 'base64');
-      const name = meta.switch().name;
-      const soroban = meta[name]().sorobanMeta?.();
-      const diagnostic = soroban?.diagnosticEvents?.() || [];
-      if (diagnostic.length > events.length) return { events: diagnostic.map((event) => decodeDiagnosticEvent(event.toXDR('base64'))), error: null };
-    } catch { /* meta is optional; rpc_events_b64 remains the source of truth when it is usable */ }
-  }
   return { events, error: events.length ? null : 'capture has no diagnostic events' };
-}
-
-export function numericEventsCode(events) {
-  const findNumber = (value) => {
-    if (typeof value === 'number' && Number.isInteger(value) && value !== 0) return value;
-    if (typeof value === 'string' && /^-?\d+$/.test(value) && Number(value) !== 0) return Number(value);
-    if (Array.isArray(value)) {
-      for (const item of value) {
-        const found = findNumber(item);
-        if (found !== null) return found;
-      }
-    }
-    return null;
-  };
-  for (const event of [...events].reverse()) {
-    if (!event.topics.includes('host_fn_failed') && !event.topics.includes('error')) continue;
-    // A host footprint error carries the ledger key; a rule id inside it is not an error code.
-    if (Array.isArray(event.data) && /outside of the footprint/.test(String(event.data[0]))) continue;
-    const found = findNumber(event.data);
-    if (found !== null) return found;
-  }
-  return null;
-}
-
-export function eventChain(events) {
-  return events.flatMap((event) => event.topics.filter((topic) => typeof topic === 'string'));
-}
-
-// The policy that rejected the call: the first installed policy to emit an `error` diagnostic.
-// Other policies on the same rule also appear in the trace, because they ran and passed.
-export function rejectingPolicy(events, policyContracts = []) {
-  const event = events.find((item) => item.topics[0] === 'error' && contractMatchesPolicy(item.contract, policyContracts));
-  return event?.contract ?? null;
-}
-
-export function contractMatchesPolicy(contract, policyContracts = []) {
-  return Boolean(contract && policyContracts.includes(contract));
 }
 
 export function cloneWithoutIntegrity(cell) {

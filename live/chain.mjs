@@ -71,6 +71,7 @@ function reader(server, sdk) {
   }
 
   return {
+    signer: signerReader(sdk),
     ledger: async () => (await withRetry(() => server.getLatestLedger())).sequence,
     kind: async (contract) => KNOWN_WASM[(await instance(contract))?.wasm] ?? 'unknown',
     ruleCount: (account) => call(account, 'get_context_rules_count'),
@@ -89,8 +90,13 @@ function reader(server, sdk) {
 
 const hex = (bytes) => Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
 
-function signer([type, owner, key]) {
-  return type === 'External' ? { type, verifier: owner, key: hex(key) } : { type, key: owner };
+// `publicKey` is the same whether the key signs through a verifier contract or as its own G account.
+function signerReader({ StrKey }) {
+  return ([type, owner, key]) => {
+    if (type === 'External') return { type, verifier: owner, publicKey: hex(key) };
+    const isKey = StrKey.isValidEd25519PublicKey(owner);
+    return { type, address: owner, publicKey: isKey ? hex(StrKey.decodeEd25519PublicKey(owner)) : null };
+  };
 }
 
 async function readSize(chain, account) {
@@ -117,7 +123,7 @@ async function readRule(chain, account, id, kinds, missing) {
     if (!kinds.has(contract)) kinds.set(contract, chain.kind(contract));
     return kinds.get(contract);
   };
-  const signers = raw.signers.map(signer);
+  const signers = raw.signers.map(chain.signer);
   const policies = await Promise.all(raw.policies.map(async (contract) => {
     const kind = await kindOf(contract);
     const settings = kind in SETTINGS_KEY ? await chain.settings(contract, kind, account, id) : null;

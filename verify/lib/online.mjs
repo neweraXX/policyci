@@ -99,18 +99,19 @@ async function codeHash(net, contract) {
   return xdr.LedgerEntryData.fromXDR(entries[0].xdr, 'base64').contractData().val().instance().executable().wasmHash().toString('hex');
 }
 
-// The policies a configuration installed must run the code the plan names.
+// The policies a configuration installed must run the code the plan names. An archived contract proves nothing either way.
 async function codeReasons(doc, plan, facts, net) {
   const contracts = [...new Set([...facts.values()].flatMap((item) => item.policiesInstalled))];
   const hashes = new Map(await mapLimit(contracts, async (contract) => [contract, await codeHash(net, contract)]));
-  return new Map(doc.cells.map((cell) => {
+  const reasons = new Map(doc.cells.map((cell) => {
     const installed = facts.get(cell.execution.hash)?.policiesInstalled ?? [];
-    const actual = installed.map((contract) => hashes.get(contract));
+    const actual = installed.map((contract) => hashes.get(contract)).filter(Boolean);
     const planned = plan.configurations[cell.config_id].policies.map(({ wasm }) => wasm);
-    if (actual.includes(null)) return [cell.execution.hash, ['policy code is no longer readable on the network']];
-    const matches = canonical([...actual].sort()) === canonical([...planned].sort());
+    const matches = actual.length < installed.length ? actual.every((hash) => planned.includes(hash))
+      : canonical([...actual].sort()) === canonical([...planned].sort());
     return [cell.execution.hash, matches ? [] : [`policy code differs from configuration ${cell.config_id}`]];
   }));
+  return { reasons, unread: contracts.filter((contract) => !hashes.get(contract)) };
 }
 
 async function check(doc, plan, net, commitTime) {
@@ -120,12 +121,18 @@ async function check(doc, plan, net, commitTime) {
     [cell.execution.hash, await observe(cell, net, oldestLedger, commitTime)])));
   const facts = collectFacts(doc.cells, (cell) => seen.get(cell.execution.hash).events ?? cell.execution.capture.rpc_events_b64);
   const code = await codeReasons(doc, plan, facts.facts, net);
-  const observed = new Map([...seen].map(([hash, { reasons }]) => [hash, [...reasons, ...code.get(hash)]]));
+  const observed = new Map([...seen].map(([hash, { reasons }]) => [hash, [...reasons, ...code.reasons.get(hash)]]));
   const { cells, errors } = judge(doc, plan, facts, observed);
   cells.forEach((cell, index) => {
     if (cell.provenance !== 'unreadable' && seen.get(doc.cells[index].execution.hash).events) cell.provenance = 'direct';
   });
-  return { cells, errors };
+  const incomplete = code.unread.map((contract) => `the code of policy ${contract} can no longer be read, so it was not compared`);
+  return { cells, errors, incomplete };
+}
+
+function exitCode(errors, incomplete) {
+  if (errors.length) return EXIT.MISMATCH;
+  return incomplete.length ? EXIT.UNREADABLE : EXIT.OK;
 }
 
 export async function verifyOnline({ input, report, horizonUrl, rpcUrl, experiment = null, commitTimestamp = null }) {
@@ -133,10 +140,10 @@ export async function verifyOnline({ input, report, horizonUrl, rpcUrl, experime
   const { doc, plan, errors: unusable } = await loadRun(input, experiment);
   if (unusable) return finish(report, { mode, ok: false, exit_code: EXIT.UNREADABLE, errors: unusable, cells: [] });
   try {
-    const { cells, errors } = await check(doc, plan, network(horizonUrl, rpcUrl), commitTimestamp);
+    const { cells, errors, incomplete } = await check(doc, plan, network(horizonUrl, rpcUrl), commitTimestamp);
     return await finish(report, {
-      mode, ok: !errors.length, exit_code: errors.length ? EXIT.MISMATCH : EXIT.OK,
-      checksum_not_independent: true, summary: summarize(cells), cells, errors,
+      mode, ok: !errors.length && !incomplete.length, exit_code: exitCode(errors, incomplete),
+      checksum_not_independent: true, summary: summarize(cells), cells, errors, incomplete,
     });
   } catch (error) {
     return finish(report, { mode, ok: false, exit_code: EXIT.INFRA, errors: [error.message], cells: [] });

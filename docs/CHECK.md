@@ -20,7 +20,9 @@ These are printed as "Not judged" and make the result incomplete:
 - policies, signature verifiers or accounts whose code it does not know. It recognises the builds in [`live/known.mjs`](../live/known.mjs) by WASM hash;
 - `call_guard` on any contract other than the Blend testnet pool, and Blend functions other than `claim` and `submit`;
 - whether a spending limit or a recipient list is right for you;
-- anything it failed to read. It compares the number of permissions found with the number the account reports, and reads the account again at the end to see whether it changed.
+- anything it failed to read. It compares the number of permissions found with the number the account reports, and at the end compares the account's permission counters again. A change that leaves both counters alone, such as an edited signer, is not noticed;
+- who controls a delegated signer. That is another account, and its own keys are not read;
+- a permission that combines `call_guard` with another policy that limits calls.
 
 It does not look at contract code, amounts, or how the keys are stored. "No problem found by these checks" does not mean the account is secure.
 

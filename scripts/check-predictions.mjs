@@ -18,15 +18,25 @@ export function changedFields(before, now, at = '') {
   return Object.keys(before).flatMap((key) => changedFields(before[key], now[key], `${at}/${key}`));
 }
 
+/** Names of fields the plan gained after its commit. These were not predicted. */
+export function addedFields(before, now) {
+  if (now === null || typeof now !== 'object') return [];
+  const names = Object.keys(now).flatMap((key) => {
+    if (before !== null && typeof before === 'object' && key in before) return addedFields(before[key], now[key]);
+    return Array.isArray(now) ? [] : [key];
+  });
+  return [...new Set(names)].sort();
+}
+
 function compare(name, plan, committed) {
   if (!committed) {
     const known = name === BEFORE_PLANS.name && runOf(plan).commit === BEFORE_PLANS.commit;
     return { ok: known, text: known ? 'predicted in runner code, before plans had a file' : 'no plan at its prediction commit' };
   }
   const changed = changedFields(committed.experiments[name] ?? null, plan);
-  return changed.length
-    ? { ok: false, text: `changed after its prediction commit: ${changed.slice(0, 3).join(', ')}` }
-    : { ok: true, text: 'plan was committed before the run' };
+  if (changed.length) return { ok: false, text: `changed after its prediction commit: ${changed.slice(0, 3).join(', ')}` };
+  const added = addedFields(committed.experiments[name], plan);
+  return { ok: true, text: `predictions were committed before the run${added.length ? `; added since: ${added.join(', ')}` : ''}` };
 }
 
 function committedPlans() {

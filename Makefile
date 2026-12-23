@@ -54,7 +54,7 @@ verify:
 
 # network: re-reads every published transaction from Horizon and Soroban RPC
 verify-online:
-	@scripts/verify-online.sh $(PUBLISHED)
+	@scripts/verify-online.sh
 
 # removes local state only; every runner invocation creates new testnet accounts
 reset:

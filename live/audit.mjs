@@ -11,11 +11,11 @@ const BLEND_GUARDS = {
 
 const equal = (left, right) => JSON.stringify(left) === JSON.stringify(right);
 const policy = (rule, kind) => rule.policies.find((item) => item.kind === kind);
-const sorted = (values) => [...values].map(Number).sort((a, b) => a - b);
+const asSet = (values) => [...new Set(values.map(Number))].sort((a, b) => a - b);
 
 function guardMatches(guard, shape) {
-  return guard.arg_count === shape.args && equal(sorted(guard.pinned_to_account), shape.pins)
-    && guard.requests_arg === shape.requests && equal(sorted(guard.allowed_request_types), shape.types);
+  return guard.arg_count === shape.args && equal(asSet(guard.pinned_to_account), shape.pins)
+    && guard.requests_arg === shape.requests && equal(asSet(guard.allowed_request_types), shape.types);
 }
 
 function guardedScope(rule) {
@@ -45,9 +45,17 @@ function transferScope(rule) {
   return { kind: 'narrow', may: `transfer ${amount}, ${to}`, unjudged: 'whether that amount and those recipients are right is for you to decide' };
 }
 
+const LIMITS_CALLS = ['call_guard', 'spending_limit', 'recipient_guard'];
+const isTransferPair = (rule) => !policy(rule, 'call_guard')
+  && rule.policies.filter(({ kind }) => kind === 'spending_limit').length < 2
+  && rule.policies.filter(({ kind }) => kind === 'recipient_guard').length < 2;
+
 /** How far one permission reaches: everything, one whole contract, a narrow set of calls, or unknown. */
 function scopeOf(rule, account) {
   if (rule.policies.some(({ kind }) => kind === 'unknown')) return { kind: 'unknown', may: 'do what a policy unknown to these checks allows' };
+  if (rule.policies.filter(({ kind }) => LIMITS_CALLS.includes(kind)).length > 1 && !isTransferPair(rule)) {
+    return { kind: 'unknown', may: 'do what all of its policies allow together', unjudged: 'these checks do not combine those policies' };
+  }
   if (policy(rule, 'call_guard')) return guardedScope(rule);
   if (policy(rule, 'spending_limit') || policy(rule, 'recipient_guard')) return transferScope(rule);
   if (rule.context === 'Default') return { kind: 'everything', may: 'do anything, including change permissions' };
@@ -70,13 +78,15 @@ function permission(rule, state) {
   };
 }
 
+// One entry per private key: whoever holds it can use every permission that accepts it, in either form.
 function groupByKey(state) {
   const keys = new Map();
   for (const rule of state.rules) {
-    for (const signer of rule.signers) {
-      const id = `${signer.type} ${signer.verifier ?? ''} ${signer.key}`;
-      if (!keys.has(id)) keys.set(id, { ...signer, permissions: [] });
-      keys.get(id).permissions.push(permission(rule, state));
+    for (const { publicKey, address } of rule.signers) {
+      const key = publicKey ?? address;
+      if (!keys.has(key)) keys.set(key, { key, permissions: [] });
+      const { permissions } = keys.get(key);
+      if (!permissions.some(({ id }) => id === rule.id)) permissions.push(permission(rule, state));
     }
   }
   return [...keys.values()];
@@ -116,21 +126,27 @@ function keyFindings(key, chosen) {
   return findings;
 }
 
+// A delegated signer is another account. Whoever controls that account can sign, and we did not read who does.
+function delegations(state) {
+  return state.rules.flatMap((rule) => rule.signers.filter(({ type }) => type !== 'External')
+    .map(({ address }) => `permission ${rule.id} accepts the account ${address}; who else can sign for that account was not read`));
+}
+
 function unknowns(keys, state) {
   const unjudged = keys.flatMap((key) => key.permissions).filter((item) => !item.expired)
     .filter((item) => item.scope.unjudged || item.scope.kind === 'unknown')
     .map((item) => `permission ${item.id}: it may ${item.may}; ${item.scope.unjudged ?? 'these checks cannot judge that'}`);
-  return [...new Set([...state.missing, ...unjudged])];
+  return [...new Set([...state.missing, ...delegations(state), ...unjudged])];
 }
 
-/** `key` (hex, or a G address for a delegated signer) limits the answer to one key. Without it, full control is not a finding. */
+/** `key` (hex public key) limits the answer to one key. Without it, full control is not a finding. */
 export function audit(state, { key = null } = {}) {
   const keys = groupByKey(state).filter((item) => !key || item.key === key);
   const findings = keys.flatMap((item) => keyFindings(item, Boolean(key)).map((finding) => ({ ...finding, key: item.key })));
   return {
     account: state.account, ledgers: state.ledgers, permissions: { read: state.rules.length, total: state.count },
-    keys: keys.map(({ permissions, ...signer }) => ({
-      ...signer, permissions: permissions.map(({ scope, hasPolicy, ...item }) => ({ ...item, reach: scope.kind })),
+    keys: keys.map(({ key: publicKey, permissions }) => ({
+      key: publicKey, permissions: permissions.map(({ scope, hasPolicy, ...item }) => ({ ...item, reach: scope.kind })),
     })),
     findings, unknown: unknowns(keys, state),
   };

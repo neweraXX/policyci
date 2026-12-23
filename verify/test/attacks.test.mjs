@@ -69,6 +69,16 @@ attack('two real transactions trade places', 'blend-matrix', (doc) => {
   [withdraw.case_id, borrow.case_id] = ['K5', 'K4'];
 }, /K4\/P0: request list differs from the planned call/);
 
+attack('a claim made under the broader rule is credited to the narrower one', 'blend-matrix', (doc) => {
+  const [narrow, broad] = [pick(doc, 'P1/K1'), pick(doc, 'P2/K1')];
+  [narrow.config_id, broad.config_id] = ['P2', 'P1'];
+}, /does not fit the planned rule P1-b/);
+
+attack('two rules of one configuration trade places', 'blend-extra', (doc) => {
+  const [a, b] = [pick(doc, 'P1/K1-a'), pick(doc, 'P1/K1-b')];
+  [a.case_id, b.case_id] = ['K1-b', 'K1-a'];
+}, /does not fit the planned rule P1-/);
+
 attack('one withdrawal is shown as two', 'blend-extra', async (doc) => {
   const single = structuredClone(pick(await load('blend-matrix'), 'P0/K3'));
   doc.cells[doc.cells.indexOf(pick(doc, 'P0/K6b'))] = { ...single, case_id: 'K6b' };

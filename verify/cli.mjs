@@ -30,6 +30,7 @@ function printReport(report) {
     console.log('note: stored-file checksum is an internal tamper signal, '
       + 'not independent network confirmation.');
   }
+  for (const text of report.incomplete ?? []) console.error(`incomplete: ${text}`);
   if (report.errors?.length) console.error(report.errors.map((e) => `error: ${e}`).join('\n'));
 }
 

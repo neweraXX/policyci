@@ -42,6 +42,25 @@ function rolesFor(plan, configId, cells, facts) {
   return { account: first?.account, bot: first?.bot, destination: recipientOf('destination'), attacker: recipientOf('attacker') };
 }
 
+/** Cells planned under one rule must have used one rule on the ledger, and no other rule group may share it. */
+function ruleErrors(doc, plan, facts) {
+  const errors = [];
+  const [groupOf, ruleOf] = [new Map(), new Map()];
+  for (const cell of doc.cells) {
+    const fact = facts.get(cell.execution.hash);
+    const planned = plannedCell(plan, cell);
+    if (!fact || !planned) continue;
+    const group = `${cell.config_id}-${planned.rule ?? ''}`;
+    const rule = `${fact.account}/${fact.ruleId}`;
+    if ((ruleOf.get(group) ?? rule) !== rule || (groupOf.get(rule) ?? group) !== group) {
+      errors.push(`${cellId(cell)}: rule ${fact.ruleId} does not fit the planned rule ${group}`);
+    }
+    ruleOf.set(group, ruleOf.get(group) ?? rule);
+    groupOf.set(rule, groupOf.get(rule) ?? group);
+  }
+  return errors;
+}
+
 function planReasons(cell, facts, plan, roles) {
   const planned = plannedCell(plan, cell);
   if (!planned) return [];
@@ -180,7 +199,7 @@ export function judge(doc, plan, { facts, errors: unreadable }, observed = new M
     if (cell.evaluation.intent.kind === 'out_of_intent' && hasNewDebt(cell)) result.side_effect = 'new_debt';
     return result;
   });
-  const errors = [...documentErrors(doc, plan), ...cells.flatMap(({ id, reasons }) => reasons.map((reason) => `${id}: ${reason}`))];
+  const errors = [...documentErrors(doc, plan), ...ruleErrors(doc, plan, facts), ...cells.flatMap(({ id, reasons }) => reasons.map((reason) => `${id}: ${reason}`))];
   return { cells, errors };
 }
 

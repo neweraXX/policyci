@@ -4,7 +4,7 @@ Published evidence is three files: [`token-matrix-results.json`](../evidence/pub
 
 ## From prediction to label
 
-1. The expected label, error code, intent and machine-readable role-based call of each cell are in `configs/experiments.json`. The runner refuses to start without a commit that already contains the predictions, and writes that commit into every cell.
+1. The expected label, error code, intent and call of each cell are in `configs/experiments.json`. For the runs published so far, the exact call and the policy code hashes were added to that file after the run: they are checks, not predictions. `make verify` prints which fields came later. The runner refuses to start without a commit that already contains the predictions, and writes that commit into every cell.
 2. The runner writes the final transaction hash, nonce and expiry ledger to a journal before broadcasting. It polls that hash only; a timeout never creates a replacement transaction.
 3. It saves the envelope, result metadata and diagnostic events, plus state before and after the call.
 4. The label is derived from the outcome, never copied from the prediction. A cell that differs from its prediction is reported as different.
@@ -34,7 +34,7 @@ Online verification first collects facts for every cell, then checks all cells a
 |---|---|
 | envelope byte or transaction hash | XDR decoding and recomputed Stellar hash |
 | recipient, arguments or rule ID | the decoded call and its authorization entry |
-| two real transactions trading places | each cell's call, account, key and number of policies must match `configs/experiments.json` |
+| two real transactions trading places | each cell's call, account, key, permission and number of policies must match `configs/experiments.json`, and cells planned under one permission must have used the same one |
 | events, wholly or partly from another transaction | the first event must repeat the envelope's call, and the authorization in the events must equal the envelope's, signature included |
 | error code, or which policy rejected the call | the first decoded `ScError` and event-derived policy calls |
 | ledger | the ledger saved with the RPC capture |

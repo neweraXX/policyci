@@ -143,7 +143,12 @@ rejected('policies that run other code than the plan names', {
   network: { getLedgerEntries: ({ keys }) => ({ entries: [{ xdr: instanceEntry(requestedContract(keys), '0'.repeat(64)) }] }) },
 }, /policy code differs from configuration P1/);
 
-rejected('policy code that cannot be read', { network: { getLedgerEntries: () => ({ entries: [] }) } }, /no longer readable/);
+test('policy code that can no longer be read leaves the result incomplete, not wrong', async () => {
+  const report = await verify({ network: { getLedgerEntries: () => ({ entries: [] }) } });
+  assert.deepEqual(report.errors, []);
+  assert.equal(report.exit_code, 2);
+  assert.match(report.incomplete.join('\n'), /can no longer be read/);
+});
 
 rejected('a prediction commit dated after the transactions', { commitTimestamp: '2026-12-23T10:00:00+07:00' }, /dated after/);
 

@@ -4,8 +4,9 @@ import { audit } from '../audit.mjs';
 import { BLEND_POOL, XLM } from '../known.mjs';
 
 const ACCOUNT = 'C-ACCOUNT';
-const BOT = { type: 'External', verifier: 'C-VERIFIER', key: 'b0' };
-const OWNER = { type: 'External', verifier: 'C-VERIFIER', key: 'a0' };
+const BOT = { type: 'External', verifier: 'C-VERIFIER', publicKey: 'b0' };
+const OWNER = { type: 'External', verifier: 'C-VERIFIER', publicKey: 'a0' };
+const BOT_AS_ACCOUNT = { type: 'Delegated', address: 'G-BOT', publicKey: 'b0' };
 const NONE = 0xffffffff;
 
 const claim = { fn_name: 'claim', arg_count: 3, pinned_to_account: [0, 2], requests_arg: NONE, allowed_request_types: [] };
@@ -43,16 +44,32 @@ test('a looser permission of the same key is a way around the guard', () => {
   assert.deepEqual(found([rule(1, [rate], { contract: 'C-OTHER' }), rule(2, [guard(claim)])]), [['any-function', 1]], 'another contract');
 });
 
-test('the same key under another verifier is another signer', () => {
-  const twin = { ...BOT, verifier: 'C-OTHER-VERIFIER' };
-  assert.deepEqual(found([rule(1, [rate], { signers: [twin] }), rule(2, [guard(claim)])]), [['any-function', 1]]);
+test('one private key is followed through every form in which it can sign', () => {
+  for (const twin of [{ ...BOT, verifier: 'C-OTHER-VERIFIER' }, BOT_AS_ACCOUNT]) {
+    const rules = [rule(1, [guard(claim)]), rule(2, [], { signers: [twin] })];
+    assert.deepEqual(found(rules, { key: BOT.publicKey }), [['way-around', 1, 2]]);
+  }
+});
+
+test('a delegated signer leaves the answer incomplete: its own keys were not read', () => {
+  const result = check([rule(1, [guard(claim)], { signers: [BOT_AS_ACCOUNT] })], { key: 'some other key' });
+  assert.match(result.unknown.join('\n'), /accepts the account G-BOT/);
+});
+
+test('policies that limit calls together are not judged one by one', () => {
+  const second = { ...guard({ ...claim, pinned_to_account: [0] }), contract: 'C-GUARD-2' };
+  for (const policies of [[guard(claim), second], [second, guard(claim)], [guard(claim), spending]]) {
+    const result = check([rule(1, policies)]);
+    assert.deepEqual(result.findings, []);
+    assert.match(result.unknown.join('\n'), /do not combine those policies/);
+  }
 });
 
 test('full control is a finding only for the key that was asked about', () => {
   assert.deepEqual(found([everything(0)]), []);
-  assert.deepEqual(found([everything(0)], { key: OWNER.key }), [['any-function', 0]]);
-  assert.deepEqual(found([everything(0, BOT), rule(1, [guard(claim)])], { key: BOT.key }), [['way-around', 1, 0]]);
-  assert.deepEqual(found([rule(1, [rate], { contract: ACCOUNT })], { key: BOT.key }), [['any-function', 1]], 'the account itself');
+  assert.deepEqual(found([everything(0)], { key: OWNER.publicKey }), [['any-function', 0]]);
+  assert.deepEqual(found([everything(0, BOT), rule(1, [guard(claim)])], { key: BOT.publicKey }), [['way-around', 1, 0]]);
+  assert.deepEqual(found([rule(1, [rate], { contract: ACCOUNT })], { key: BOT.publicKey }), [['any-function', 1]], 'the account itself');
 });
 
 for (const [name, weak] of Object.entries({
@@ -64,13 +81,14 @@ for (const [name, weak] of Object.entries({
 
 test('the order of pinned positions does not matter', () => {
   assert.deepEqual(found([rule(1, [guard({ ...submit, pinned_to_account: [2, 0, 1] })])]), []);
+  assert.deepEqual(found([rule(1, [guard({ ...submit, allowed_request_types: [3, 3] })])]), [], 'nor does repeating a type');
 });
 
 test('two signers are both needed only while the permission has no policy', () => {
   const both = { signers: [BOT, OWNER] };
   assert.deepEqual(found([rule(1, [], both)]), []);
   assert.equal(check([rule(1, [], both)]).keys[0].permissions[0].alone, false);
-  assert.deepEqual(found([rule(1, [guard(claim)], both)], { key: BOT.key }), [['one-signer-is-enough', 1]]);
+  assert.deepEqual(found([rule(1, [guard(claim)], both)], { key: BOT.publicKey }), [['one-signer-is-enough', 1]]);
 });
 
 test('an expired permission is listed but not reported', () => {

@@ -8,20 +8,22 @@ const EXIT = { CLEAN: 0, PROBLEM: 1, INCOMPLETE: 2, NETWORK: 3 };
 // Permission names are chosen by strangers: drop control characters before they reach a terminal.
 const plain = (value) => String(value).replace(/\p{Cc}/gu, '');
 
+class UsageError extends Error {}
+
 function parse([command, account, ...rest]) {
   const options = { account, key: null, json: false, rpc: 'https://soroban-testnet.stellar.org' };
   for (let i = 0; i < rest.length; i += 1) {
     if (rest[i] === '--json') options.json = true;
-    else if (['--key', '--rpc'].includes(rest[i]) && rest[i + 1]) { options[rest[i].slice(2)] = rest[i + 1]; i += 1; } else throw new Error(USAGE);
+    else if (['--key', '--rpc'].includes(rest[i]) && rest[i + 1]) { options[rest[i].slice(2)] = rest[i + 1]; i += 1; } else throw new UsageError(USAGE);
   }
-  if (command !== 'check' || !sdk.StrKey.isValidContract(account ?? '')) throw new Error(USAGE);
+  if (command !== 'check' || !sdk.StrKey.isValidContract(account ?? '')) throw new UsageError(USAGE);
   return { ...options, key: options.key && publicKeyHex(options.key) };
 }
 
 function publicKeyHex(key) {
   if (/^[0-9a-f]{64}$/i.test(key)) return key.toLowerCase();
   if (sdk.StrKey.isValidEd25519PublicKey(key)) return sdk.StrKey.decodeEd25519PublicKey(key).toString('hex');
-  throw new Error('--key must be 64 hex characters or a G… address');
+  throw new UsageError('--key must be 64 hex characters or a G… address');
 }
 
 function permissionLine(item) {
@@ -56,5 +58,5 @@ async function main() {
 
 try { process.exitCode = await main(); } catch (error) {
   console.error(plain(error.message));
-  process.exitCode = error instanceof NotAnAccount || error.message === USAGE ? EXIT.INCOMPLETE : EXIT.NETWORK;
+  process.exitCode = error instanceof NotAnAccount || error instanceof UsageError ? EXIT.INCOMPLETE : EXIT.NETWORK;
 }

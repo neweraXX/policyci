@@ -1,7 +1,9 @@
 // Shared by chain.mjs and attack.mjs: both only ever call read-only RPC methods through this, so a failed
 // attempt is always safe to repeat. `request` is a thunk, called fresh on every attempt.
 const ATTEMPTS = 3;
-const MAX_BACKOFF_MS = 5000;
+// Retry-After can legally be an HTTP-date instead of a number of seconds; `Number()` on a date string is NaN,
+// so that form is treated the same as no header at all (the attempt*500ms default) rather than parsed.
+const MAX_BACKOFF_MS = 10_000;
 
 // The RPC may say how long to wait (seconds); jitter keeps many browsers hitting a 429 at once from retrying
 // in lockstep. Falls back to attempt*500ms when there is no usable Retry-After.

@@ -114,6 +114,24 @@ test('a rate-limited RPC (429) is retried, with a pause, instead of failing on t
   assert.ok(Date.now() - started >= 1400, 'paused before both retries (500ms then 1000ms), not just the first');
 });
 
+test('a Retry-After header is honored instead of the default pause', async () => {
+  const base = server({ rules });
+  let calls = 0;
+  const flaky = {
+    ...base,
+    getLatestLedger: async () => {
+      calls += 1;
+      if (calls === 1) { const error = new Error('Request failed with status code 429'); error.response = { status: 429, headers: { 'retry-after': '2' } }; throw error; }
+      return base.getLatestLedger();
+    },
+  };
+  const started = Date.now();
+  await readAccount(flaky, sdk, ACCOUNT);
+  const waited = Date.now() - started;
+  assert.ok(waited >= 2000, `Retry-After: 2 means at least a 2s pause, not the default 500ms (waited ${waited}ms)`);
+  assert.ok(waited < 2500, `the pause should not run far past what the header asked for (waited ${waited}ms)`);
+});
+
 test('a rate-limited RPC that never recovers is given up on after three tries, not retried forever', async () => {
   const always429 = {
     ...server({ rules }),

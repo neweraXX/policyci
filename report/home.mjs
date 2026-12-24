@@ -47,7 +47,7 @@ export function homePage({ separate, signature, field, plan, demo }) {
 ${oneSignature(signature, demo.policies.call_guard)}
 
 <section class="ran">
-<h2>We ran it on ${field.answered} addresses we did not build</h2>
+<h2>We ran it on ${field.answered} addresses not identified as ours</h2>
 <p class="lead">We pointed policyci at testnet addresses that someone else gave a key to call another contract, over the week the network still keeps, and ran the same check on each — one address per contract, so it is not us picking the easy ones.</p>
 <ol class="tiles">
 <li><b>${field.answered}</b><span>addresses read, of ${field.accounts_tried} tried</span></li>

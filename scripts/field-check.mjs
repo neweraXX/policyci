@@ -18,13 +18,12 @@ const digest = (text) => crypto.createHash('sha256').update(text).digest('hex');
 const general = (text) => text.replace(/\b[CG][A-Z2-7]{55}\b/g, 'C…').replace(/\b\d+\b/g, 'N');
 const tally = (items) => Object.fromEntries([...items.reduce((count, item) => count.set(item, (count.get(item) ?? 0) + 1), new Map())].sort((a, b) => b[1] - a[1]));
 // A read error we expected (the account is gone, is not an account, or the network faltered); anything else is a bug.
-// A JS runtime bug (a null property, a wrong argument) throws TypeError/ReferenceError/RangeError, never these; excluding
-// those keeps a real bug from being filed away just because its message happens to contain a word like "fetch".
-const isRuntimeBug = (error) => error instanceof TypeError || error instanceof ReferenceError || error instanceof RangeError;
-// The exact message an SDK or network failure throws varies, so this stays a word match; what keeps a real bug from
-// hiding behind it is the isRuntimeBug check above, since a bug throws one of those three built-in error types.
-const expected = (error) => !isRuntimeBug(error) && (error instanceof NotAnAccount || error instanceof ContractError
-  || /network|did not answer|timed out|fetch|rpc http|rpc error|horizon|getLedgerEntries|simulat/i.test(error.message));
+// A bug (a null property, a wrong argument, a bad assertion) throws a built-in error type other than plain Error,
+// or an Error from this file's own code; the network/SDK failures this survey expects to hit are always a plain
+// Error thrown by the fetch/stellar-sdk call sites, so only those go through the word match below.
+const isPlainError = (error) => error.constructor === Error;
+const expected = (error) => error instanceof NotAnAccount || error instanceof ContractError
+  || (isPlainError(error) && /network|did not answer|timed out|fetch|rpc http|rpc error|horizon|getLedgerEntries|simulat/i.test(error.message));
 
 const { ledgers, delegated } = await strangersPermissions();
 const accountsOf = (rules) => [...new Set(rules.map(({ account }) => account))];

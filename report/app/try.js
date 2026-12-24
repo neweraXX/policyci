@@ -1,26 +1,13 @@
 // Five calls, two accounts. Choosing a call shows what was recorded; "Simulate on testnet" signs it with the public demo key and simulates it.
 import { simulateCall } from '../live/attack.mjs';
 import { demo, el, reason, runner, txLink } from './dom.js';
-import { GATE_SAYS, moneySays, outcome } from './outcomes.js';
+import { outcome } from './outcomes.js';
+import { show } from './scene.js';
 
 const sdk = window.StellarSdk;
 const form = document.getElementById('try');
 const names = Object.keys(demo.accounts);
 let shown = 0; // a newer choice makes answers to an older one void
-
-function show(name, { state, title, detail, chip = '', live = false }, ...source) {
-  const scene = document.getElementById(name);
-  const set = (selector, text) => { scene.querySelector(selector).textContent = text; };
-  scene.dataset.state = 'still';
-  void scene.offsetWidth; // restarts the animation when the same state comes back
-  scene.dataset.state = state;
-  set('.coin', chip);
-  set('.gate span', GATE_SAYS[state] ?? '');
-  set('.vault span', moneySays(state, live));
-  set('.verdict', title);
-  set('.detail', detail);
-  scene.querySelector('.source').replaceChildren(...source);
-}
 
 function showRecorded(name, id, ...note) {
   const recorded = demo.recorded[name][id];

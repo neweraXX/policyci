@@ -46,7 +46,7 @@ ${rows.join('\n')}
 export function protectPage({ guardRule, separate, extra, repair, demo }) {
   const guarded = indexCells(separate);
   const bypass = indexCells(extra).get('P0/K7');
-  const body = `<div class="intro"><h1>Give the bot a key that stays inside its job</h1>
+  const body = `<div class="intro"><h1>Give the bot a narrower key</h1>
 <p>Four steps, for an OpenZeppelin smart account on testnet whose bot uses the Blend lending pool. <a href="#log">We did them once on a real account</a>. <code>call_guard</code> is unaudited, so do not put real money behind it.</p></div>
 
 <div class="guide">
@@ -63,7 +63,7 @@ ${command(`${run} add C…account G…bot owner.key`)}
 ${command(snippetFrom(guardRule))}</details></li>
 
 <li><h2>Check what the new key can do</h2>
-<p>You can also <a href="index.html#preview">preview the permission before you sign it</a>. Afterwards the check should list one permission for the bot’s key and report no problem. <a href="index.html#check">You can also check it in the browser</a>.</p>
+<p>You can also <a href="index.html#check">preview the permission before you sign it</a>. Afterwards the check should list one permission for the bot’s key and report no problem. <a href="index.html#check">You can also check it in the browser</a>.</p>
 ${command('make check ACCOUNT=C… KEY=G…bot')}</li>
 
 <li><h2>Remove the old permission</h2>

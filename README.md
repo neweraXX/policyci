@@ -1,8 +1,28 @@
 # policyci
 
-**policyci tests what a smart-account permission really allows, by sending the attack to Stellar testnet and recording what happened.** It is for developers and reviewers who give a bot or agent limited access to an OpenZeppelin smart account.
+**Know what a bot's key can do on a Stellar smart account, before you sign.** policyci checks the permissions of [OpenZeppelin smart accounts](https://github.com/OpenZeppelin/stellar-contracts) on testnet: what each key may do now, and what it could do after a permission change nobody has signed yet. It is for developers who give a bot or agent limited access to an account, and for reviewers who are asked to approve such a change.
 
-## Result
+**Try it in the browser: [neweraxx.github.io/policyci](https://neweraxx.github.io/policyci/).** No wallet, nothing is signed or sent.
+
+## The problem in one signature
+
+A bot's key has one permission, and it is guarded: money may only go to the account. Then someone adds a "quick fix" permission without the guard. The old one is untouched, but the caller chooses which permission to use:
+
+```console
+$ make preview TX=examples/changes/open.xdr KEY=GCV6E3YL2YLPCB7DWL6JNE7KASLGHN3PVXIE3OIXUIAWCKKZDP4WANQJ
+This change on testnet would add permission 2 to CCJZLX5G2VJXPREITPYT3BB5SZQX6QSWCADNL3MIUTWLFHWPAL6CWWDE.
++ new problem: Permission 1 is guarded, but this key may use permission 2 instead and call every function of the Blend pool, including withdrawals to anyone.
+```
+
+It happened on our test account that held both: one call by one key was blocked through the guarded permission [`56ed2aa6`](https://stellar.expert/explorer/testnet/tx/56ed2aa661ab54c7e0f5b497547137642ba4dae0e4f84534cc3d13807e3adf33) and took 1 XLM through the open one [`1c8c96a2`](https://stellar.expert/explorer/testnet/tx/1c8c96a25ee5961c0a1e3debb428b92441671fc605067c3efdeed07fb7360329).
+
+| Question | Command |
+|---|---|
+| What can each key do now? | `make check ACCOUNT=C… [KEY=…]` |
+| What would change if I sign this? | `make preview TX=… [KEY=…]` |
+| Can a pull request with such a change be stopped? | [the GitHub Action](#in-a-github-job) |
+
+## Proof: what a bot does with an open key
 
 An account lets a bot use a Blend lending pool: claim rewards and withdraw, both to the account itself. Can the bot do more? The same bot key, on two accounts:
 
@@ -16,9 +36,7 @@ An account lets a bot use a Blend lending pool: claim rewards and withdraw, both
 
 Each link is a real transaction. `call_guard` is a policy contract written in this repo ([source](contracts/call_guard)); the error codes are its own.
 
-**A second trap: two signers can turn into one.** A permission that lists the owner and the bot, with no policy, needs both signatures: the bot alone is refused, `#3002` [`9df1e91d`](https://stellar.expert/explorer/testnet/tx/9df1e91d28c7c00be5f36730cf9623872b290f74b540e1ec5db887026668ad5d). Add a rate limit to the same kind of permission and the bot alone takes 1 XLM [`d047e099`](https://stellar.expert/explorer/testnet/tx/d047e099ef8794bb7f6e73717d7e42d822bd411183923cec86cd9685c693ce83). With a policy attached, the account leaves the decision to the policy, and a rate limit does not count signatures. OpenZeppelin [documents this](https://github.com/OpenZeppelin/stellar-contracts/blob/v0.8.0/packages/accounts/README.md); `make check` finds the accounts where it matters.
-
-**Try it in the browser: [neweraxx.github.io/policyci](https://neweraxx.github.io/policyci/).** Choose what the bot tries, simulate it on both accounts, or check your own testnet account. Nothing to install, no wallet, and nothing is sent.
+**With a rate limit, one of two signers is enough.** A permission that lists the owner and the bot, with no policy, needs both signatures: the bot alone is refused, `#3002` [`9df1e91d`](https://stellar.expert/explorer/testnet/tx/9df1e91d28c7c00be5f36730cf9623872b290f74b540e1ec5db887026668ad5d). Add a rate limit to the same kind of permission and the bot alone takes 1 XLM [`d047e099`](https://stellar.expert/explorer/testnet/tx/d047e099ef8794bb7f6e73717d7e42d822bd411183923cec86cd9685c693ce83). With a policy attached, the account leaves the decision to the policy, and a rate limit does not count signatures. OpenZeppelin [documents this](https://github.com/OpenZeppelin/stellar-contracts/blob/v0.8.0/packages/accounts/README.md); `make check` finds the accounts where it matters.
 
 ¹ Everything that had built up in the minute since the last claim. The amount is small because the test account is; what matters is who received it.
 
@@ -60,6 +78,17 @@ make preview TX=change.xdr       # an unsigned transaction in base64, or a file 
 
 A guard protects one permission, not the key, so a later "quick fix" permission can undo it. `make preview` takes a transaction that adds or removes a permission, has the network simulate it against the account as it is now, and answers what `make check` would answer on the account with that change. It fails when these checks find a problem or cannot judge everything, so a CI job can stop the change before anyone signs. [What it accepts](docs/CHECK.md#before-a-change-is-signed). OZ Policy Builder does a similar overlap check for policies it installs itself; this one reads such a transaction whoever made it. On 23 December 2026 we previewed 40 changes on five account builds, made them, and read the accounts again: all 40 answers were the same.
 
+### In a GitHub job
+
+```yaml
+- uses: neweraXX/policyci@main
+  with:
+    transaction: change.xdr      # or account: C…, to check it as it is
+    key: G…                      # the bot's key
+```
+
+The job fails when these checks find a problem or cannot judge everything. [`permission-gate.yml`](.github/workflows/permission-gate.yml) runs it on every push here with two changes to the same account: one keeps the guard and passes, one opens it and [is stopped](https://github.com/neweraXX/policyci/actions/workflows/permission-gate.yml).
+
 ## What is in the 71 transactions
 
 | Matrix | Size | What it shows | Data |
@@ -74,7 +103,7 @@ The expected label of every cell was committed before the run; each cell names t
 ## Limits
 
 - `call_guard` is **unaudited**. It checks the function name, pinned address arguments and Blend request types. It does not check amounts or the token inside a request (so P2 lets the bot withdraw any amount to the account), and it does not support muxed addresses.
-- A rule guards only calls made through that rule. If the same signer also has an unguarded rule, the guard is bypassed. We tested this: the call blocked under P1 [`56ed2aa6`](https://stellar.expert/explorer/testnet/tx/56ed2aa661ab54c7e0f5b497547137642ba4dae0e4f84534cc3d13807e3adf33) took 1 XLM when the bot named the P0 rule instead [`1c8c96a2`](https://stellar.expert/explorer/testnet/tx/1c8c96a25ee5961c0a1e3debb428b92441671fc605067c3efdeed07fb7360329).
+- A rule guards only calls made through that rule. If the same signer also has an unguarded rule, the guard is bypassed, as shown at the top.
 - In the two earlier Blend matrices all permissions sat on one test account, claims returned 0 rewards, and the bot could not hold the reward token. The separate accounts fix all three.
 - Cost: the guard used about 14-15% more CPU per call, read from the transactions themselves (median of 3 for one claim and one withdrawal).
 - Testnet only. No outside developer has reviewed or used this yet.

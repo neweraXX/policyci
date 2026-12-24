@@ -164,14 +164,14 @@ export function evidencePage({ blend: { doc: blend, name: blendFile }, payments:
   const percents = cost.map((row) => row.percent).sort((a, b) => a - b);
   const commits = [...new Set(all.map((cell) => cell.predicted_label.commit_of_prediction))];
   const body = `<div class="intro"><h1>${all.length} testnet transactions, and what each one shows</h1>
-<p>Each cell is one transaction, linked by its hash. The expected results were committed before the runs. A policy gets credit for a block only when its own contract raised the error and an allowed call passed under the same permission.</p>
+<p>Each cell is one transaction, linked by its hash. The expected result and error of every cell were committed before its run. For the three older sets the exact call was written into the plan afterwards. A policy gets credit for a block only when its own contract raised the error and an allowed call passed under the same permission.</p>
 <p class="legend"><b>Passes</b>: an intended call. <b>Leaked</b>: the bot got money. <b>Blocked</b>: a policy, the account or the network refused it. <b>Passes, not intended</b>: allowed, but outside the bot’s job.</p></div>
 
 <section id="separate">
 <h2>The same bot key on separate accounts</h2>
 <p>The bot key holds one permission on each account, so there is no other one to fall back on, and the rewards are real.</p>
 ${matrix(SEPARATE, separate, 'The bot may claim rewards and withdraw, both to the account itself.')}
-<p>A permission can also list two signers. With no policy the account asks for both signatures. Add any policy and the account leaves the decision to it, and a rate limit does not count signatures.</p>
+<p>A permission can also list two signers. With no policy the account asks for both signatures. Add any policy and the account leaves the decision to it, and a rate limit does not count signatures. <a href="https://github.com/OpenZeppelin/stellar-contracts/blob/v0.8.0/packages/accounts/README.md">OpenZeppelin documents this</a>.</p>
 ${matrix(SIGNERS, separate, 'The owner did not sign either call.')}
 </section>
 

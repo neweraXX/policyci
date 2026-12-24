@@ -1,0 +1,30 @@
+# The Action on two unsigned changes to the same account. Anyone can open the log and read the answer.
+name: permission-gate
+on:
+  push:
+  workflow_dispatch:
+env:
+  BOT: GCV6E3YL2YLPCB7DWL6JNE7KASLGHN3PVXIE3OIXUIAWCKKZDP4WANQJ
+jobs:
+  a-guarded-change-passes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./
+        with:
+          transaction: examples/changes/guarded.xdr
+          key: ${{ env.BOT }}
+  an-open-change-is-stopped:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - id: gate
+        continue-on-error: true
+        uses: ./
+        with:
+          transaction: examples/changes/open.xdr
+          key: ${{ env.BOT }}
+      - name: The change must have been stopped
+        run: test "${{ steps.gate.outcome }}" = failure

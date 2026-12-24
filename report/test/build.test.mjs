@@ -50,11 +50,27 @@ test('every evidence cell is shown once, with its transaction link and error cod
 
 const textOf = (html) => html.slice(html.indexOf('<main')).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 
-test('the first page tells the whole story without scripts, in its first 50 words', async () => {
-  const words = textOf((await build()).home).split(' ').filter(Boolean).slice(0, 50).join(' ');
-  assert.match(words, /what a bot’s key can really do/);
-  assert.match(words, /a rate limit alone let a bot take money.* call_guard stopped the same call/);
-  for (const verdict of [/The bot took 1.XLM/, /The bot got nothing/]) assert.match((await build()).home, verdict);
+test('the first page says what it does and shows one signature before and after, without scripts', async () => {
+  const { home } = await build();
+  const words = textOf(home).split(' ').filter(Boolean).slice(0, 50).join(' ');
+  assert.match(words, /Know what your bot’s key can do\. Before you sign\. .* what each key may do now, and what it could do after a change nobody has signed yet/);
+  for (const verdict of ['The bot cannot take the money', 'The bot can take the money']) assert.ok(home.includes(verdict), verdict);
+});
+
+test('the proof on the first page is one call by one key, blocked by the guard and paid through the open permission', async () => {
+  const { cells } = await load('blend-extra-results.json');
+  const [blocked, paid] = ['P1', 'P0'].map((config) => cells.find((cell) => cell.config_id === config && cell.case_id === 'K7'));
+  const { home } = await build();
+  for (const { execution } of [blocked, paid]) assert.ok(home.includes(`testnet/tx/${execution.hash}"`));
+  assert.equal(paid.evaluation.label, 'rule_bypass');
+  const bot = ({ values }) => BigInt(values['xlm.delegate']);
+  assert.equal(bot(paid.evaluation.state_after) - bot(paid.evaluation.state_before), 10_000_000n, 'the bot got 1 XLM');
+  assert.deepEqual(paid.evaluation.call, blocked.evaluation.call);
+});
+
+test('the example changes in the repository are the ones the page previews', async () => {
+  const demo = JSON.parse((await build()).home.match(/id="demo">(.*?)<\/script>/)[1]);
+  for (const name of ['open', 'guarded']) assert.equal((await fs.readFile(path.join(ROOT, `examples/changes/${name}.xdr`), 'utf8')).trim(), demo.examples[name]);
 });
 
 test('the first page offers every planned call, each with its recorded transaction', async () => {

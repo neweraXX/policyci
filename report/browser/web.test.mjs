@@ -20,7 +20,7 @@ after(async () => { await browser?.close(); site?.close(); });
 const go = async (page, size) => { browser.errors.length = 0; await browser.open(`${site.url}/${page}`, size); };
 const click = (selector) => browser.run(`document.querySelector(${JSON.stringify(selector)}).click()`);
 const textOf = (selector) => browser.run(`document.querySelector(${JSON.stringify(selector)}).innerText`);
-const states = () => browser.run(`[...document.querySelectorAll('.scene')].map((scene) => scene.dataset.state)`);
+const states = () => browser.run(`[...document.querySelectorAll('.proof .scene')].map((scene) => scene.dataset.state)`);
 const choose = (id) => click(`input[value=${id}]`);
 const RECORDED = { T1: ['fine', 'fine'], T2: ['fine', 'fine'], T3: ['taken', 'blocked'], T4: ['taken', 'blocked'], T5: ['loan', 'blocked'] };
 
@@ -35,7 +35,7 @@ for (const page of PAGES) for (const width of [390, 768, 1440]) {
 
 test('on a phone both results are on the first screen', async () => {
   await go('index.html', { width: 390, height: 844 });
-  const bottoms = await browser.run(`[...document.querySelectorAll('.verdict')].map((node) => node.getBoundingClientRect().bottom)`);
+  const bottoms = await browser.run(`[...document.querySelectorAll('#now .verdict, #signed .verdict')].map((node) => node.getBoundingClientRect().bottom)`);
   assert.ok(bottoms.length === 2 && bottoms.every((bottom) => bottom <= 844), String(bottoms));
 });
 
@@ -52,13 +52,16 @@ test('the calls can be chosen with the keyboard', async () => {
   await go('index.html');
   await browser.run(`document.querySelector('input[value=T3]').focus()`);
   await browser.press('ArrowRight', 39);
-  assert.equal(await browser.run(`document.querySelector('input:checked').value`), 'T4');
+  assert.equal(await browser.run(`document.querySelector('#try input:checked').value`), 'T4');
   assert.equal(await textOf('#open .verdict'), 'The bot took the rewards');
 });
 
 test('when testnet cannot be reached, the recorded result stays and the failure is said', async () => {
   await go('index.html');
   await browser.send('Network.setBlockedURLs', { urls: ['*soroban-testnet.stellar.org*'] });
+  await click('#sign .go');
+  await browser.until(`document.querySelectorAll('.scene[data-state=other]').length === 2`);
+  assert.match(await textOf('#signed'), /Could not preview it[\s\S]*the test network could not be reached/);
   await click('#try .go');
   await browser.until(`document.querySelectorAll('.failed').length === 2`);
   assert.deepEqual(await states(), RECORDED.T3);
@@ -70,7 +73,7 @@ test('when testnet cannot be reached, the recorded result stays and the failure 
 });
 
 test('an address that is not a contract is refused without asking the network', async () => {
-  await go('index.html?account=nonsense');
+  await go('index.html?account=CNONSENSE');
   await browser.until(`/not a contract address/.test(document.querySelector('#report').innerText)`);
 });
 
@@ -118,7 +121,7 @@ test('testnet still answers the five calls the way it did when they were recorde
   for (const [id, expected] of Object.entries(RECORDED)) {
     await choose(id);
     await click('#try .go');
-    await browser.until(`document.querySelectorAll('.source .live').length === 2`, 40_000);
+    await browser.until(`document.querySelectorAll('.proof .live').length === 2`, 40_000);
     assert.deepEqual(await states(), expected, id);
     for (const name of ['open', 'guarded']) assert.match(await textOf(`#${name} .source`), /nothing sent, same outcome as/, `${id} ${name}`);
   }
@@ -133,14 +136,26 @@ test('testnet: our open account has a problem and our guarded one has none', { s
   }
 });
 
-test('testnet: previewing an unsigned permission shows the way around our guard before it exists', { skip: !LIVE && 'set LIVE=1 to use the network' }, async () => {
+test('testnet: previewing a signature shows the way around our guard before it exists', { skip: !LIVE && 'set LIVE=1 to use the network' }, async () => {
   await go('index.html');
-  const previewed = `!document.querySelector('#before .go').disabled && document.querySelector('#after .key, #after h3')`;
-  for (const [example, answer] of [['open', /^This key can do too much[\s\S]*Signing this creates 1 problem\.[\s\S]*Permission 1 is guarded, but this key may use permission 2/], ['guarded', /^No problem found by these checks[\s\S]*creates no new problem/]]) {
-    await click(`[data-example=${example}]`);
-    await browser.until(previewed, 40_000);
-    assert.match(await textOf('#after'), answer);
-  }
-  await browser.run(`(() => { const form = document.querySelector('#before'); form.elements.transaction.value = 'not a transaction'; form.requestSubmit(); })()`);
-  await browser.until(`/Nothing to preview/.test(document.querySelector('#after').innerText)`);
+  const both = () => browser.run(`['now', 'signed'].map((id) => document.getElementById(id).dataset.state)`);
+  const done = `!document.querySelector('#sign .go').disabled && document.querySelectorAll('#sign ~ .scenes .live').length === 2`;
+  await click('#sign .go');
+  await browser.until(done, 40_000);
+  assert.deepEqual(await both(), ['blocked', 'taken']);
+  assert.match(await textOf('#signed .source'), /^Previewed[\s\S]*nothing sent: 1 new problem$/);
+  await click('#sign input[value=guarded]');
+  await browser.until(done, 40_000);
+  assert.deepEqual(await both(), ['blocked', 'blocked']);
+  assert.match(await textOf('#signed .source'), /no new problems$/);
+});
+
+test('testnet: a pasted transaction is previewed on its account, and other text is refused', { skip: !LIVE && 'set LIVE=1 to use the network' }, async () => {
+  await go('index.html');
+  const paste = (text) => browser.run(`(() => { const form = document.querySelector('#ask'); form.elements.subject.value = ${JSON.stringify(text)}; form.requestSubmit(); })()`);
+  await paste(await browser.run(`JSON.parse(document.getElementById('demo').textContent).examples.open`));
+  await browser.until(`/Permission 2 would be added/.test(document.querySelector('#report').innerText)`, 40_000);
+  assert.match(await textOf('#report'), /creates 1 problem/);
+  await paste('not a transaction');
+  await browser.until(`/Nothing to preview/.test(document.querySelector('#report').innerText)`);
 });

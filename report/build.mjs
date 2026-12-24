@@ -46,7 +46,7 @@ export async function buildReport({
     const { experiments } = await readJson(path.join(ROOT, 'configs/experiments.json'));
     const demo = await readJson(path.join(ROOT, 'live/accounts.json'));
     const pages = {
-      'index.html': homePage({ separate: separate.doc, plan: experiments['two-accounts'], demo }),
+      'index.html': homePage({ separate: separate.doc, extra: extra.doc, plan: experiments['two-accounts'], demo }),
       'evidence.html': evidencePage({ blend, payments, extra, separate }),
       'protect.html': protectPage({ guardRule: await fs.readFile(path.join(ROOT, 'live/guard-rule.mjs'), 'utf8'), separate: separate.doc, extra: extra.doc, repair: await readJson(path.join(ROOT, 'evidence/published/repair.json')), demo }),
     };

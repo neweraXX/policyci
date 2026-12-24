@@ -48,7 +48,7 @@ We counted permissions being added, ledgers 6281117-6401976. Many of these are t
 
 ## The tool on real accounts
 
-We did not stop at counting. `scripts/field-check.mjs` runs the same check the CLI does — not our own accounts, one per contract that a key was delegated to, picked by the hash of the address so the choice does not depend on run order. On 24 December 2026 it answered 740 of 802 such accounts, accounts we did not make. 132 came back with nothing left unjudged, and **86 have a key that can call every function of the contract it was given**, a median of 3.5 seconds each. Totals only, never an address: [`evidence/published/field-results.json`](evidence/published/field-results.json), regenerate with `NET=1 scripts/noderun.sh node scripts/field-check.mjs`.
+We did not stop at counting. `scripts/field-check.mjs` runs the same check the CLI does, on addresses we did not build: one per contract that a key was delegated to on testnet, picked by the hash of the address so the choice does not depend on run order (not a claim that every account we filter out is really ours — see the script). On 24 December 2026, of 801 addresses tried, 62 were not an OpenZeppelin account by the time we read them and 739 answered. 133 of those 739 came back with nothing left unjudged, and **85 answers flag a key that can call every function of its contract** — most of the 85 still have something else these checks could not read, and the output says what. A median of 3.7 seconds each. Totals only, never an address: [`evidence/published/field-results.json`](evidence/published/field-results.json), regenerate with `NET=1 scripts/noderun.sh node scripts/field-check.mjs`.
 
 ## Check it yourself
 

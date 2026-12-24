@@ -47,14 +47,14 @@ export function homePage({ separate, signature, field, plan, demo }) {
 ${oneSignature(signature, demo.policies.call_guard)}
 
 <section class="ran">
-<h2>We ran it on ${field.answered} accounts we didn’t make</h2>
-<p class="lead">We pointed policyci at testnet accounts that handed a key to another contract, over the week the network still keeps, and ran the same check on each.</p>
+<h2>We ran it on ${field.answered} addresses we did not build</h2>
+<p class="lead">We pointed policyci at testnet addresses that someone else gave a key to call another contract, over the week the network still keeps, and ran the same check on each — one address per contract, so it is not us picking the easy ones.</p>
 <ol class="tiles">
-<li><b>${field.answered}</b><span>accounts read</span></li>
-<li class="hot"><b>${field.problems['any-function']}</b><span>have a key that can call a whole contract</span></li>
+<li><b>${field.answered}</b><span>addresses read, of ${field.accounts_tried} tried</span></li>
+<li class="hot"><b>${field.problems['any-function']}</b><span>answers flag a key that can call every function of its contract</span></li>
 <li><b>${field.seconds_per_account.median}s</b><span>to read one (median)</span></li>
 </ol>
-<p class="fine-print">We tried ${field.accounts_tried}; ${field.accounts_tried - field.answered} did not answer. ${field.complete_answer} came back with nothing left unjudged; the rest run code, a signer, or a policy these checks leave to you — the output says which. Counting the whole week, 499 of 3,168 such accounts had an open permission. <a href="${REPO}#how-common-is-an-open-permission">How we counted</a> · <a href="${REPO}/blob/main/evidence/published/field-results.json">the numbers</a></p>
+<p class="fine-print">${field.accounts_tried - field.answered} of the ${field.accounts_tried} were not an OpenZeppelin account at all by the time we read them. ${field.complete_answer} of the ${field.answered} came back with nothing left unjudged; most of the ${field.problems['any-function']} flagged ones still have something these checks could not read, and the output says what. Counting the whole week, 499 of 3,168 such accounts had an open permission. <a href="${REPO}#how-common-is-an-open-permission">How we counted</a> · <a href="${REPO}/blob/main/evidence/published/field-results.json">the numbers</a></p>
 </section>
 
 <section class="ask" id="check">

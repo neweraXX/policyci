@@ -61,7 +61,7 @@ test('the first page says what it does and shows one signature before and after,
 test('the first page shows the real-accounts numbers from the evidence file', async () => {
   const field = await load('field-results.json');
   const { home } = await build();
-  for (const text of [`We ran it on ${field.answered} accounts`, `<b>${field.answered}</b>`, `<b>${field.problems['any-function']}</b>`, `${field.seconds_per_account.median}s`, `${field.complete_answer} came back with nothing left unjudged`]) {
+  for (const text of [`We ran it on ${field.answered} addresses`, `<b>${field.answered}</b>`, `<b>${field.problems['any-function']}</b>`, `${field.seconds_per_account.median}s`, `${field.complete_answer} of the ${field.answered} came back with nothing left unjudged`]) {
     assert.ok(home.includes(text), text);
   }
 });

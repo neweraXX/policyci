@@ -76,7 +76,10 @@ test('the before/after list on the first page reads its field-check numbers from
   // A flex child of .was/.now that is bare text (not wrapped in its own span) does not wrap as one
   // paragraph alongside a sibling <code> -- broke visibly in row 1 on mobile on 24/12. Require each
   // side to be EXACTLY <span class="mark">…</span><span>…</span>, nothing more, nothing bare.
-  const SIDE = /^<span class="(was|now)"><span class="mark" aria-hidden="true">[^<]+<\/span><span>([\s\S]*?)<\/span><\/span>/;
+  // The text span's own content may only be plain text, a <code>…</code> run or an <a …>…</a> run --
+  // never another tag (a stray <span> would silently fall into a lazier capture instead of failing).
+  const TEXT = '(?:[^<]|<code>[^<]*<\\/code>|<a [^>]*>[^<]*<\\/a>)*';
+  const SIDE = new RegExp(`^<span class="(was|now)"><span class="mark" aria-hidden="true">[^<]+</span><span>(${TEXT})</span></span>`);
   for (const row of rows) {
     const was = SIDE.exec(row);
     assert.ok(was?.[1] === 'was', `row must open with a well-formed .was: ${row.slice(0, 60)}`);

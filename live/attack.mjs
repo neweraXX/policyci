@@ -1,6 +1,7 @@
 // Signs one of the bot's planned calls with the public demo key and has the network simulate it. Nothing is sent.
 // `sdk` is @stellar/stellar-sdk, imported in Node or taken from window.StellarSdk in the browser.
 import { DEMO_BOT_SEED_TEXT } from './demo-key.mjs';
+import { withRetry as retry } from './retry.mjs';
 
 const REQUEST = { WithdrawCollateral: 3, Borrow: 4 };
 const REWARD_IDS = [6]; // the reward stream of the pool's USDC borrowers
@@ -70,11 +71,8 @@ function refusal(sdk, events) {
   return null;
 }
 
-async function withTimeout(request) {
-  let timer;
-  const late = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('the network did not answer in time')), TIMEOUT_MS); });
-  try { return await Promise.race([request, late]); } finally { clearTimeout(timer); }
-}
+// Simulating the same built transaction again is harmless: nothing is sent, and the fee/sequence source is random.
+const withRetry = (request) => retry(request, { timeoutMs: TIMEOUT_MS });
 
 /**
  * Simulates one planned call, signed by the bot alone.
@@ -86,7 +84,7 @@ export async function simulateCall(server, sdk, { call, account, ruleId, verifie
     const transaction = new sdk.TransactionBuilder(new sdk.Account(sdk.Keypair.random().publicKey(), '0'), {
       fee: '100', networkPassphrase: sdk.Networks.TESTNET,
     }).addOperation(sdk.Operation.invokeContractFunction({ contract: pool, function: call.fn, args, auth })).setTimeout(60).build();
-    return withTimeout(server._simulateTransaction(transaction));
+    return withRetry(() => server._simulateTransaction(transaction));
   };
   // Unsigned first: the network answers with the authorization this call needs, or with the pool's own refusal.
   const draft = await simulate([]);

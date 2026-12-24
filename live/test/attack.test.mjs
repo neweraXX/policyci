@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import test from 'node:test';
 import * as sdk from '@stellar/stellar-sdk';
-import { callArguments, demoBot } from '../attack.mjs';
+import { callArguments, demoBot, simulateCall } from '../attack.mjs';
 
 const read = async (file) => JSON.parse(await fs.readFile(new URL(`../../${file}`, import.meta.url), 'utf8'));
 const { experiments: { 'two-accounts': plan } } = await read('configs/experiments.json');
@@ -20,4 +20,45 @@ test('every call the page can make has the arguments of the recorded transaction
     assert.equal(invoked.functionName().toString(), call.fn);
     assert.deepEqual(args.map((arg) => arg.toXDR('base64')), invoked.args().map((arg) => arg.toXDR('base64')), `${config}/${id}`);
   }
+});
+
+test('simulateCall retries a rate-limited RPC (429) three times, with a pause, instead of failing on the first answer', async () => {
+  let calls = 0;
+  const server = {
+    _simulateTransaction: async () => {
+      calls += 1;
+      const error = new Error('Request failed with status code 429');
+      error.response = { status: 429 };
+      throw error;
+    },
+  };
+  const started = Date.now();
+  await assert.rejects(
+    simulateCall(server, sdk, {
+      call: { fn: 'claim', recipient: 'account', requests: [] },
+      account: demo.accounts.open.account, ruleId: demo.accounts.open.rule, verifier: demo.verifier, pool: plan.assets.pool, assets: plan.assets,
+      key: demoBot(sdk),
+    }),
+    /429/,
+  );
+  assert.equal(calls, 3, 'tries exactly three times before giving up, matching chain.mjs');
+  assert.ok(Date.now() - started >= 1400, 'paused before both retries (500ms then 1000ms), not just the first');
+});
+
+test('simulateCall recovers from a rate-limited RPC (429) once a later attempt gets a real answer', async () => {
+  let calls = 0;
+  const server = {
+    _simulateTransaction: async () => {
+      calls += 1;
+      if (calls <= 2) { const error = new Error('Request failed with status code 429'); error.response = { status: 429 }; throw error; }
+      return { error: 'HostError: Error(Contract, #123)', latestLedger: 50, events: [] };
+    },
+  };
+  const result = await simulateCall(server, sdk, {
+    call: { fn: 'claim', recipient: 'account', requests: [] },
+    account: demo.accounts.open.account, ruleId: demo.accounts.open.rule, verifier: demo.verifier, pool: plan.assets.pool, assets: plan.assets,
+    key: demoBot(sdk),
+  });
+  assert.deepEqual(result, { passed: false, ledger: 50 }, 'the real answer (a refusal with no contract named) is used once it arrives');
+  assert.equal(calls, 3, 'the first simulate took all three tries before one of them got through');
 });

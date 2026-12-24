@@ -80,6 +80,30 @@ test('an address that is not a contract is refused without asking the network', 
   await browser.until(`/not a contract address/.test(document.querySelector('#report').innerText)`);
 });
 
+// A rate-limited RPC throws the axios error it got, shaped `{ message, response: { status: 429 } }`. The two fake
+// errors below isolate reason()'s two ways of recognising that: one has the status but a message that does not
+// say 429 (axios itself can say just 'Network Error'), the other says 429 in the message with no `.response` at
+// all (defensive: some other error shape might only have the text) -- so neither alone could pass by accident.
+const fake429 = (errorJs) => `(() => {
+  let sdk;
+  Object.defineProperty(window, 'StellarSdk', { configurable: true, get: () => sdk, set: (value) => {
+    sdk = value;
+    value.rpc.Server.prototype.getLatestLedger = async () => { throw ${errorJs}; };
+  } });
+})()`;
+const FAKE_429_STATUS = fake429("Object.assign(new Error('Network Error'), { response: { status: 429 } })");
+const FAKE_429_MESSAGE = fake429("new Error('Request failed with status code 429')");
+
+for (const [name, script] of [['a response.status of 429, with a message that does not say so', FAKE_429_STATUS], ['a message naming 429, with no response at all', FAKE_429_MESSAGE]]) {
+  test(`a rate-limited RPC is shown as busy, not as the raw error the SDK threw (${name})`, async () => {
+    const { identifier } = await browser.send('Page.addScriptToEvaluateOnNewDocument', { source: script });
+    await go('index.html?account=CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF');
+    await browser.until(`/Could not check/.test(document.querySelector('#report').innerText)`);
+    assert.match(await textOf('#report'), /Could not check[\s\S]*the test network is busy right now/);
+    await browser.send('Page.removeScriptToEvaluateOnNewDocument', { identifier });
+  });
+}
+
 // An account whose permission name is markup, answered inside the page instead of by testnet.
 const HOSTILE = '<img src=x onerror="window.hacked = true">';
 const FAKE_TESTNET = `(() => {

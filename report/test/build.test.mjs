@@ -55,7 +55,15 @@ test('the first page says what it does and shows one signature before and after,
   const { home } = await build();
   const words = textOf(home).split(' ').filter(Boolean).slice(0, 50).join(' ');
   assert.match(words, /Know what your bot’s key can do\. Before you sign\. .* a permission change nobody has signed yet and says whether the bot could take the money/);
-  for (const verdict of ['The bot cannot take the money', 'The bot can take the money']) assert.ok(home.includes(verdict), verdict);
+  for (const verdict of ['The bot cannot pay itself', 'The bot can pay itself']) assert.ok(home.includes(verdict), verdict);
+});
+
+test('the first page shows the real-accounts numbers from the evidence file', async () => {
+  const field = await load('field-results.json');
+  const { home } = await build();
+  for (const text of [`We ran it on ${field.accounts_checked} real accounts`, `<b>${field.problems['any-function']}</b>`, `${field.seconds_per_account.median}s`, `${field.complete_answer} got a full answer`]) {
+    assert.ok(home.includes(text), text);
+  }
 });
 
 test('the first page is built only while the recorded story still says blocked, signed, paid', async () => {

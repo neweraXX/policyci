@@ -49,11 +49,11 @@ export function outcome(id, { passed, by, code, value, live = false }) {
 }
 
 /** The account of the first picture: now, and after each change someone might sign. */
-export const NOW = { state: 'blocked', chip: '', title: 'The bot cannot take the money', detail: 'It may claim rewards and withdraw, both to the account only.' };
+export const NOW = { state: 'blocked', chip: '', title: 'The bot cannot pay itself', detail: 'It may claim rewards and withdraw, both to the account only.' };
 export const CHANGES = {
   open: {
     name: 'With no limits', note: 'The guarded permission stays, and an open one is added', icon: 'unlocked',
-    after: { state: 'taken', chip: 'money', title: 'The bot can take the money', detail: 'The guard is still there, but the bot chooses which permission to use.' },
+    after: { state: 'taken', chip: 'money', title: 'The bot can pay itself', detail: 'The guard is still there, but the bot chooses which permission to use.' },
   },
   guarded: {
     name: 'With the same guard', note: 'A second guarded permission is added', icon: 'shield',

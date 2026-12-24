@@ -12,3 +12,4 @@ report/shots/
 verify-report.json
 .DS_Store
 contracts/call_guard/test_snapshots/
+field-raw.json

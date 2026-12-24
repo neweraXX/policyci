@@ -1,0 +1,17 @@
+# A permission change proposed in a pull request, as the file examples/changes/proposed.xdr. The job fails while the bot could do too much.
+name: proposed-change
+on:
+  pull_request:
+    paths: [examples/changes/proposed.xdr]
+permissions:
+  contents: read
+jobs:
+  what-the-bot-could-do:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./
+        with:
+          transaction: examples/changes/proposed.xdr
+          key: GCV6E3YL2YLPCB7DWL6JNE7KASLGHN3PVXIE3OIXUIAWCKKZDP4WANQJ

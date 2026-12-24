@@ -66,6 +66,19 @@ test('the first page shows the real-accounts numbers from the evidence file', as
   }
 });
 
+test('the before/after list on the first page reads its field-check numbers from the evidence file, and every row has its text in one wrapping span', async () => {
+  const field = await load('field-results.json');
+  const { home } = await build();
+  const section = home.slice(home.indexOf('class="before-after"'), home.indexOf('class="ran"'));
+  assert.ok(section.includes(`${field.answered} testnet addresses not ours were checked; ${field.problems['any-function']} flagged`), 'field-check row');
+  assert.equal((section.match(/<li class="comparison">/g) ?? []).length, 5, 'five rows');
+  // Flex children of .was/.now must be exactly the icon and one text span, or inline <code> breaks line-wrapping (seen 24/12).
+  for (const m of section.matchAll(/<span class="(?:was|now)">(.*?)<\/span>(?=<span class="(?:arrow|now)"|<small|<\/li>)/gs)) {
+    const inner = m[1];
+    assert.match(inner, /^<span class="mark"[^>]*>[^<]*<\/span><span>/, `${inner.slice(0, 40)}… must wrap its text in one span`);
+  }
+});
+
 test('the first page is built only while the recorded story still says blocked, signed, paid', async () => {
   const record = await load('signature.json');
   const { policies: { call_guard: guard } } = JSON.parse(await fs.readFile(path.join(ROOT, 'live/accounts.json'), 'utf8'));

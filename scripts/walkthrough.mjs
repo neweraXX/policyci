@@ -29,11 +29,14 @@ const HORIZON = 'https://horizon-testnet.stellar.org';
 
 const hex = (key) => key.rawPublicKey().toString('hex');
 
-/** What a transaction did: XLM the bot or the account received from the pool, and the contract that refused it. */
+/** What a transaction asked of the pool, what it did (XLM the bot or the account received), and the contract that refused it. */
 function effectOf({ envelopeXdr, diagnosticEventsXdr }) {
-  const { rejection, transfers } = factsFrom({ envelope_xdr: envelopeXdr, events: diagnosticEventsXdr });
+  const { call, rejection, transfers } = factsFrom({ envelope_xdr: envelopeXdr, events: diagnosticEventsXdr });
   const [paid] = transfers.filter(({ asset_contract: asset, from }) => asset === XLM && from === BLEND_POOL);
-  return { ...(paid && { paid_to: paid.to, paid: String(paid.amount) }), ...(rejection && { refused_by: rejection.contract, error: rejection.code }) };
+  return {
+    ...(call?.contract === BLEND_POOL && { asked: { fn: call.fn, args: call.args } }),
+    ...(paid && { paid_to: paid.to, paid: String(paid.amount) }), ...(rejection && { refused_by: rejection.contract, error: rejection.code }),
+  };
 }
 
 /** What `make check KEY=…` answers for one key. */
@@ -141,8 +144,9 @@ async function signature() {
 async function compareEffect(rpc, step) {
   const found = await rpc._getTransaction(step.hash);
   if (found.status === 'NOT_FOUND') return 'gone';
-  const { paid_to: paidTo, paid, refused_by: refusedBy, error } = step;
-  return JSON.stringify(effectOf(found)) === JSON.stringify({ paid_to: paidTo, paid, refused_by: refusedBy, error }) ? 'same' : 'different';
+  const { asked, paid_to: paidTo, paid, refused_by: refusedBy, error } = step;
+  const plain = (value) => JSON.stringify(value, (_, item) => (typeof item === 'bigint' ? String(item) : item));
+  return plain(effectOf(found)) === plain({ asked, paid_to: paidTo, paid, refused_by: refusedBy, error }) ? 'same' : 'different';
 }
 
 async function verifyOne(name) {

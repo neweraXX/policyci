@@ -9,11 +9,14 @@ const SAMPLES = [['open', 'Only a rate limit'], ['guarded', 'Guarded'], ['joint'
 /** The recorded story behind the picture: blocked, signed, paid. Refuses a record that does not say exactly that. */
 export function readStory({ steps, bot_address: bot, date }, guard) {
   const [added, , blocked, signed, paid] = steps;
-  const holds = !added.bot.problems.length && added.bot.permissions.length === 1
-    && blocked.status === 'FAILED' && blocked.refused_by === guard
-    && signed.previewed.problems.includes('way-around') && JSON.stringify(signed.previewed.problems) === JSON.stringify(signed.bot.problems)
+  const same = (left, right) => JSON.stringify(left) === JSON.stringify(right);
+  const answered = (check, permissions, problems) => same([check.permissions ?? permissions, check.problems, check.not_judged], [permissions, problems, []]);
+  const holds = added.status === 'SUCCESS' && answered(added.bot, [1], [])
+    && blocked.status === 'FAILED' && blocked.refused_by === guard && blocked.error === 3306 && !blocked.paid
+    && signed.status === 'SUCCESS' && answered(signed.previewed, [1, 2], ['way-around']) && answered(signed.bot, [1, 2], ['way-around'])
     && paid.status === 'SUCCESS' && paid.paid_to === bot && paid.paid === '10000000'
-    && blocked.ledger < signed.ledger && signed.ledger < paid.ledger;
+    && blocked.asked?.args[2] === bot && same(blocked.asked, paid.asked)
+    && added.ledger < blocked.ledger && blocked.ledger < signed.ledger && signed.ledger < paid.ledger;
   if (!holds) throw new Error('evidence/published/signature.json no longer shows what the first page says');
   return { blocked, signed, paid, day: new Date(date).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) };
 }

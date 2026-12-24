@@ -67,6 +67,8 @@ test('the first page is built only while the recorded story still says blocked, 
   for (const edit of [
     (steps) => { steps[2].refused_by = 'another contract'; }, (steps) => { steps[4].paid_to = record.account; }, (steps) => { steps[4].paid = '1'; },
     (steps) => { steps[3].previewed.problems = []; }, (steps) => { [steps[2], steps[4]] = [steps[4], steps[2]]; },
+    (steps) => { steps[2].error = 3231; }, (steps) => { steps[3].status = 'FAILED'; }, (steps) => { steps[3].bot.not_judged = ['something']; },
+    (steps) => { steps[4].asked.args[3] = []; }, (steps) => { delete steps[2].asked; }, (steps) => { steps[0].bot.permissions = [1, 2]; },
   ]) {
     const changed = structuredClone(record);
     edit(changed.steps);

@@ -168,6 +168,7 @@ fieldset input:focus-visible + span { outline: 3px solid var(--brand); outline-o
 
 /* The proof */
 .proof { margin-top: 72px; }
+.intro + .proof { margin-top: 20px; }
 .proof > p { max-width: 76ch; margin-top: 10px; color: var(--muted); }
 .proof .duel { margin-top: 22px; }
 

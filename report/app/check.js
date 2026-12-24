@@ -41,6 +41,7 @@ function showFailure(error) {
 
 async function read(server, subject, key, link) {
   if (!sdk.StrKey.isValidContract(subject)) {
+    history.replaceState(null, '', location.pathname); // a transaction is too long to share as a link
     const change = await preview(server, sdk, subject, { key });
     return () => showChange(change, key, (choice) => check(subject, { key: choice }));
   }

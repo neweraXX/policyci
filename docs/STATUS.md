@@ -10,7 +10,7 @@
 - Two accounts: one bot key on an open, a guarded and a two-signer account, 12 cells, with real reward theft.
 - `make check`: reads and judges the permissions of OpenZeppelin accounts on testnet, for the builds listed in [CHECK.md](CHECK.md).
 - `make preview`: the same answer for a permission change that is not signed yet.
-- The Protect guide done once on a real testnet account, 6 transactions, re-read by `make verify-online`.
+- Two stories played for real, each on its own testnet account, and re-read by `make verify-online`: one signature that opens a guarded account (first page, 5 transactions), and the Protect guide (6 transactions).
 - A GitHub Action (`action.yml`) that stops a permission change in a pull request, run on every push here in `permission-gate`.
 - Website tests in Chromium, also in CI.
 - Website: five bot calls on two accounts, recorded and live; the same check for your own account, for all keys or the bot's; the evidence; a guide to a guarded permission.

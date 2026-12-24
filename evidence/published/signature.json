@@ -1,0 +1,72 @@
+{
+  "network": "testnet",
+  "account": "CA7DKKIVPOO4MCD3MMYH73M24RPYXENAA4CSCK3MUBFJF5GRUJR26SR4",
+  "account_build": "c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1",
+  "date": "2026-12-24T02:05:24.470Z",
+  "bot": "f5ef174aa277c1b2610458038165f8636f90fb785d2bff481d4de7f60780626d",
+  "bot_address": "GD266F2KUJ34DMTBARMAHALF7BRW7EH3PBOSX72IDVG6P5QHQBRG3QU5",
+  "steps": [
+    {
+      "step": "the owner gives the bot one guarded permission",
+      "hash": "49e4fdccf37f4b9237d66d176e2272f8fab2bb8a8185fe947e7365f8c2f7ddaa",
+      "ledger": 6410844,
+      "status": "SUCCESS",
+      "bot": {
+        "permissions": [
+          1
+        ],
+        "problems": [],
+        "not_judged": []
+      }
+    },
+    {
+      "step": "the bot withdraws 1 XLM to the account",
+      "hash": "cc9dfbe3b9af03c3249bc8d293459866f14ff5482bfcad93b1942790dea92d26",
+      "ledger": 6410846,
+      "status": "SUCCESS",
+      "paid_to": "CA7DKKIVPOO4MCD3MMYH73M24RPYXENAA4CSCK3MUBFJF5GRUJR26SR4",
+      "paid": "10000000"
+    },
+    {
+      "step": "the bot tries to withdraw 1 XLM to itself",
+      "hash": "a7b55a1084e9100dc9df9756ed609253422ec13d439196b48cae9041c23de608",
+      "ledger": 6410848,
+      "status": "FAILED",
+      "refused_by": "CAE5WEREVCOO6DPFQUQG4IX3JN5YKXBSWCEGHQUONSMX6VDZHP7ZCIWD",
+      "error": 3306
+    },
+    {
+      "step": "the owner signs a second permission, with no limits",
+      "hash": "ec7c3e6c8147e00315dfee014c410103de1b41013d4f50d2d63b860c4f937e26",
+      "ledger": 6410851,
+      "status": "SUCCESS",
+      "previewed": {
+        "problems": [
+          "way-around"
+        ],
+        "text": [
+          "Permission 1 is guarded, but this key may use permission 2 instead and call every function of the Blend pool, including withdrawals to anyone."
+        ],
+        "not_judged": []
+      },
+      "bot": {
+        "permissions": [
+          1,
+          2
+        ],
+        "problems": [
+          "way-around"
+        ],
+        "not_judged": []
+      }
+    },
+    {
+      "step": "the bot sends the same withdrawal through the new permission",
+      "hash": "b9d5c5aae1cba5a1cfdf2a334b692c886d91650a1389355a130eeddfd6655bba",
+      "ledger": 6410853,
+      "status": "SUCCESS",
+      "paid_to": "GD266F2KUJ34DMTBARMAHALF7BRW7EH3PBOSX72IDVG6P5QHQBRG3QU5",
+      "paid": "10000000"
+    }
+  ]
+}

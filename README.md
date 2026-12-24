@@ -2,7 +2,7 @@
 
 **Know what a bot's key can do on a Stellar smart account, before you sign.** policyci checks the permissions of [OpenZeppelin smart accounts](https://github.com/OpenZeppelin/stellar-contracts) on testnet: what each key may do now, and what it could do after a permission change nobody has signed yet. It is for developers who give a bot or agent limited access to an account, and for reviewers who are asked to approve such a change.
 
-**Try it in the browser: [neweraxx.github.io/policyci](https://neweraxx.github.io/policyci/).** No wallet, nothing is signed or sent.
+**Try it in the browser: [neweraxx.github.io/policyci](https://neweraxx.github.io/policyci/).** No wallet, no signature from you, and nothing is sent.
 
 ## The problem in one signature
 
@@ -14,7 +14,7 @@ This change on testnet would add permission 2 to CCJZLX5G2VJXPREITPYT3BB5SZQX6QS
 + new problem: Permission 1 is guarded, but this key may use permission 2 instead and call every function of the Blend pool, including withdrawals to anyone.
 ```
 
-It happened on our test account that held both: one call by one key was blocked through the guarded permission [`56ed2aa6`](https://stellar.expert/explorer/testnet/tx/56ed2aa661ab54c7e0f5b497547137642ba4dae0e4f84534cc3d13807e3adf33) and took 1 XLM through the open one [`1c8c96a2`](https://stellar.expert/explorer/testnet/tx/1c8c96a25ee5961c0a1e3debb428b92441671fc605067c3efdeed07fb7360329).
+This is not a thought experiment. On one testnet account, on 24 December 2026, in this order: the bot's withdrawal to itself was blocked [`a7b55a10`](https://stellar.expert/explorer/testnet/tx/a7b55a1084e9100dc9df9756ed609253422ec13d439196b48cae9041c23de608), the owner signed the second permission [`ec7c3e6c`](https://stellar.expert/explorer/testnet/tx/ec7c3e6c8147e00315dfee014c410103de1b41013d4f50d2d63b860c4f937e26), and the same withdrawal paid the bot 1 XLM [`b9d5c5aa`](https://stellar.expert/explorer/testnet/tx/b9d5c5aae1cba5a1cfdf2a334b692c886d91650a1389355a130eeddfd6655bba). The preview had said so before the signature ([record](evidence/published/signature.json), rechecked by `make verify-online`).
 
 | Question | Command |
 |---|---|
@@ -81,10 +81,15 @@ A guard protects one permission, not the key, so a later "quick fix" permission 
 ### In a GitHub job
 
 ```yaml
-- uses: neweraXX/policyci@main
-  with:
-    transaction: change.xdr      # or account: C…, to check it as it is
-    key: G…                      # the bot's key
+jobs:
+  bot-permissions:
+    runs-on: ubuntu-latest           # needs Bash and Docker
+    steps:
+      - uses: actions/checkout@v4
+      - uses: neweraXX/policyci@main # pin a commit you have read; @main changes
+        with:
+          transaction: change.xdr    # a file in your repository, or account: C…
+          key: G…                    # the bot's key, required
 ```
 
 The job fails when these checks find a problem or cannot judge everything. [`permission-gate.yml`](.github/workflows/permission-gate.yml) runs it on every push here with two changes to the same account: one keeps the guard and passes, one opens it and [is stopped](https://github.com/neweraXX/policyci/actions/workflows/permission-gate.yml).
@@ -103,7 +108,7 @@ The expected label of every cell was committed before the run; each cell names t
 ## Limits
 
 - `call_guard` is **unaudited**. It checks the function name, pinned address arguments and Blend request types. It does not check amounts or the token inside a request (so P2 lets the bot withdraw any amount to the account), and it does not support muxed addresses.
-- A rule guards only calls made through that rule. If the same signer also has an unguarded rule, the guard is bypassed, as shown at the top.
+- A rule guards only calls made through that rule. If the same signer also has an unguarded rule, the guard is bypassed. We also measured this in the older set: blocked under P1 [`56ed2aa6`](https://stellar.expert/explorer/testnet/tx/56ed2aa661ab54c7e0f5b497547137642ba4dae0e4f84534cc3d13807e3adf33), paid 1 XLM under P0 [`1c8c96a2`](https://stellar.expert/explorer/testnet/tx/1c8c96a25ee5961c0a1e3debb428b92441671fc605067c3efdeed07fb7360329).
 - In the two earlier Blend matrices all permissions sat on one test account, claims returned 0 rewards, and the bot could not hold the reward token. The separate accounts fix all three.
 - Cost: the guard used about 14-15% more CPU per call, read from the transactions themselves (median of 3 for one claim and one withdrawal).
 - Testnet only. No outside developer has reviewed or used this yet.

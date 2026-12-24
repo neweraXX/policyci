@@ -26,5 +26,5 @@ jobs:
         with:
           transaction: examples/changes/open.xdr
           key: ${{ env.BOT }}
-      - name: The change must have been stopped
-        run: test "${{ steps.gate.outcome }}" = failure
+      - name: It must have been stopped for a problem, not for an error
+        run: test "${{ steps.gate.outcome }} ${{ steps.gate.outputs.result }}" = "failure problem"

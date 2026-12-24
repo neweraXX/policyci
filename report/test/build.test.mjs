@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { buildReport } from '../build.mjs';
 import { GROUPS, outcome } from '../app/outcomes.js';
 import { checkEvidence } from '../evidence.mjs';
+import { readStory } from '../home.mjs';
 import { escapeHtml } from '../shell.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -57,15 +58,20 @@ test('the first page says what it does and shows one signature before and after,
   for (const verdict of ['The bot cannot take the money', 'The bot can take the money']) assert.ok(home.includes(verdict), verdict);
 });
 
-test('the proof on the first page is one call by one key, blocked by the guard and paid through the open permission', async () => {
-  const { cells } = await load('blend-extra-results.json');
-  const [blocked, paid] = ['P1', 'P0'].map((config) => cells.find((cell) => cell.config_id === config && cell.case_id === 'K7'));
+test('the first page is built only while the recorded story still says blocked, signed, paid', async () => {
+  const record = await load('signature.json');
+  const { policies: { call_guard: guard } } = JSON.parse(await fs.readFile(path.join(ROOT, 'live/accounts.json'), 'utf8'));
   const { home } = await build();
-  for (const { execution } of [blocked, paid]) assert.ok(home.includes(`testnet/tx/${execution.hash}"`));
-  assert.equal(paid.evaluation.label, 'rule_bypass');
-  const bot = ({ values }) => BigInt(values['xlm.delegate']);
-  assert.equal(bot(paid.evaluation.state_after) - bot(paid.evaluation.state_before), 10_000_000n, 'the bot got 1 XLM');
-  assert.deepEqual(paid.evaluation.call, blocked.evaluation.call);
+  for (const { hash } of record.steps.slice(2)) assert.ok(home.includes(`testnet/tx/${hash}"`), hash);
+  readStory(record, guard);
+  for (const edit of [
+    (steps) => { steps[2].refused_by = 'another contract'; }, (steps) => { steps[4].paid_to = record.account; }, (steps) => { steps[4].paid = '1'; },
+    (steps) => { steps[3].previewed.problems = []; }, (steps) => { [steps[2], steps[4]] = [steps[4], steps[2]]; },
+  ]) {
+    const changed = structuredClone(record);
+    edit(changed.steps);
+    assert.throws(() => readStory(changed, guard), /no longer shows/);
+  }
 });
 
 test('the example changes in the repository are the ones the page previews', async () => {

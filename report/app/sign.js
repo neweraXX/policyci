@@ -10,9 +10,12 @@ const signed = document.getElementById('signed');
 const busy = { state: 'busy', title: 'Asking the network…', detail: 'It runs the change against the account as it is now. Nothing is sent.' };
 const badge = (kind, text) => [el('b', { class: 'live' }, kind), ' ', el('span', {}, text)];
 
-// The pictures describe our own account. If the answers no longer fit them, say so instead of drawing them.
+// The pictures describe our own account. If it no longer looks like them, say so instead of drawing them.
 function fits({ now, then }, expected) {
-  return !now.unknown.length && !then.unknown.length && !now.findings.length && Boolean(then.findings.length) === (expected.state === 'taken');
+  if (now.unknown.length || then.unknown.length || now.findings.length || now.keys.length !== 1) return false;
+  const [one, ...more] = now.keys[0].permissions;
+  const guarded = !more.length && one.reach === 'narrow' && one.alone && !one.expired && /claim rewards.*withdraw its deposit/.test(one.may);
+  return guarded && then.keys[0].permissions.length === 2 && Boolean(then.findings.length) === (expected.state === 'taken');
 }
 
 const run = runner(form.querySelector('.go'), 'Checking…');

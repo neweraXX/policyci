@@ -46,6 +46,15 @@ export function homePage({ separate, signature, field, plan, demo }) {
 
 ${oneSignature(signature, demo.policies.call_guard)}
 
+<section class="ask" id="check">
+<div class="ask-left"><h2>Try it on your own</h2>
+<p>Paste a smart account to see what its keys may do. Or paste an unsigned transaction that adds or removes a permission, to see what would change. No wallet, no signature from you, and nothing is sent.</p>
+<form id="ask"><label for="subject">Account address, or transaction (base64 XDR)</label><textarea id="subject" name="subject" rows="3" placeholder="C… or AAAA…" spellcheck="false" autocomplete="off"></textarea><button class="go">Check</button></form>
+<p class="try">Or look at one of ours</p>
+<div class="samples">${SAMPLES.map(([name, title]) => `<button type="button" data-account="${demo.accounts[name].account}" aria-pressed="false">${title}</button>`).join('')}<button type="button" data-example="open" aria-pressed="false">An unsigned change</button></div></div>
+<div class="report" id="report" aria-live="polite"><p>The answer appears here: every key on the account, what it may call, and what looks wrong.</p></div>
+</section>
+
 <section class="ran">
 <h2>We ran it on ${field.answered} addresses not identified as ours</h2>
 <p class="lead">We pointed policyci at testnet addresses that someone else gave a key to call another contract, over the week the network still keeps, and ran the same check on each — one address per contract, so it is not us picking the easy ones.</p>
@@ -55,15 +64,6 @@ ${oneSignature(signature, demo.policies.call_guard)}
 <li><b>${field.seconds_per_account.median}s</b><span>to read one (median)</span></li>
 </ol>
 <p class="fine-print">${field.accounts_tried - field.answered} of the ${field.accounts_tried} were not an OpenZeppelin account at all by the time we read them. ${field.complete_answer} of the ${field.answered} came back with nothing left unjudged; most of the ${field.problems['any-function']} flagged ones still have something these checks could not read, and the output says what. Counting the whole week, 499 of 3,168 such accounts had an open permission. <a href="${REPO}#how-common-is-an-open-permission">How we counted</a> · <a href="${REPO}/blob/main/evidence/published/field-results.json">the numbers</a></p>
-</section>
-
-<section class="ask" id="check">
-<div class="ask-left"><h2>Try it on your own</h2>
-<p>Paste a smart account to see what its keys may do. Or paste an unsigned transaction that adds or removes a permission, to see what would change. No wallet, no signature from you, and nothing is sent.</p>
-<form id="ask"><label for="subject">Account address, or transaction (base64 XDR)</label><textarea id="subject" name="subject" rows="3" placeholder="C… or AAAA…" spellcheck="false" autocomplete="off"></textarea><button class="go">Check</button></form>
-<p class="try">Or look at one of ours</p>
-<div class="samples">${SAMPLES.map(([name, title]) => `<button type="button" data-account="${demo.accounts[name].account}" aria-pressed="false">${title}</button>`).join('')}<button type="button" data-example="open" aria-pressed="false">An unsigned change</button></div></div>
-<div class="report" id="report" aria-live="polite"><p>The answer appears here: every key on the account, what it may call, and what looks wrong.</p></div>
 </section>
 
 <section class="next"><a href="evidence.html"><b>Be the bot</b><span>Try five calls on two accounts, and see all 71 recorded transactions</span></a><a href="protect.html"><b>Give a bot a narrower key</b><span>Four steps, and an account where we did it</span></a></section>

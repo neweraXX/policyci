@@ -14,7 +14,7 @@ This change on testnet would add permission 2 to CCJZLX5G2VJXPREITPYT3BB5SZQX6QS
 + new problem: Permission 1 is guarded, but this key may use permission 2 instead and call every function of the Blend pool, including withdrawals to anyone.
 ```
 
-This is not a thought experiment. On one testnet account, on 24 December 2026, in this order: the bot's withdrawal to itself was blocked [`a7b55a10`](https://stellar.expert/explorer/testnet/tx/a7b55a1084e9100dc9df9756ed609253422ec13d439196b48cae9041c23de608), the owner signed the second permission [`ec7c3e6c`](https://stellar.expert/explorer/testnet/tx/ec7c3e6c8147e00315dfee014c410103de1b41013d4f50d2d63b860c4f937e26), and the same withdrawal paid the bot 1 XLM [`b9d5c5aa`](https://stellar.expert/explorer/testnet/tx/b9d5c5aae1cba5a1cfdf2a334b692c886d91650a1389355a130eeddfd6655bba). The preview had said so before the signature ([record](evidence/published/signature.json), rechecked by `make verify-online`).
+This is not a thought experiment. On one testnet account, on 24 December 2026, in this order: the bot's withdrawal to itself was blocked [`a7b55a10`](https://stellar.expert/explorer/testnet/tx/a7b55a1084e9100dc9df9756ed609253422ec13d439196b48cae9041c23de608), the owner signed the second permission [`ec7c3e6c`](https://stellar.expert/explorer/testnet/tx/ec7c3e6c8147e00315dfee014c410103de1b41013d4f50d2d63b860c4f937e26), and the same withdrawal paid the bot 1 XLM [`b9d5c5aa`](https://stellar.expert/explorer/testnet/tx/b9d5c5aae1cba5a1cfdf2a334b692c886d91650a1389355a130eeddfd6655bba). We ran the preview before the owner signed, and it said so; that step is our record, the transactions are on the chain ([record](evidence/published/signature.json), rechecked by `make verify-online`).
 
 | Question | Command |
 |---|---|
@@ -45,6 +45,10 @@ Each link is a real transaction. `call_guard` is a policy contract written in th
 In the week to 23 December 2026, 3,168 testnet accounts, not counting ours, were given a permission on a contract other than themselves. **499 of them (16%) got at least one that lets a single key call that whole contract, with no policy at all**, across 90 contracts. That is the open account above without even the rate limit.
 
 We counted permissions being added, ledgers 6281117-6401976. Many of these are test accounts, some may have been changed since, and for some the open permission may be intended. `NET=1 scripts/noderun.sh node scripts/survey.mjs` counts again for the current week; it prints totals only, never an address.
+
+## The tool on real accounts
+
+We did not stop at counting. `scripts/field-check.mjs` runs the same check the CLI does, on addresses not identified as ours: one per contract that a key was delegated to on testnet, picked by the hash of the address so the choice does not depend on run order (not a claim that every account we filter out is really ours — see the script). On 24 December 2026, of 801 addresses tried, 62 were not an OpenZeppelin account by the time we read them and 739 answered. 133 of those 739 came back with nothing left unjudged, and **85 answers carry the `any-function` finding: a key that can call every function of its contract** — most of the 85 still have something else these checks could not read, and the output says what. A median of 3.7 seconds each. Totals only, never an address: [`evidence/published/field-results.json`](evidence/published/field-results.json), regenerate with `NET=1 scripts/noderun.sh node scripts/field-check.mjs`.
 
 ## Check it yourself
 

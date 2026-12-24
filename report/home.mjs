@@ -35,20 +35,26 @@ function oneSignature(record, guard) {
 ${scene({ name: 'now', title: 'Now', note: 'The bot’s key has one permission, and it is guarded', gate: [guarded] }, NOW, `<b>Recorded</b> <span>its withdrawal to itself was blocked ${link(blocked)}</span>`)}
 ${scene({ name: 'signed', title: 'If you sign', note: CHANGES.open.note, gate: either, two: true }, { ...CHANGES.open.after, live: true }, `<b>Recorded</b> <span>the same withdrawal paid the bot 1 XLM ${link(paid)}</span>`)}
 </div>
-<p class="fine-print" id="happened">This happened on one testnet account on ${day}, in this order: the bot was blocked (${link(blocked)}), the owner signed the new permission (${link(signed)}), and the bot was paid (${link(paid)}). The preview had said so before the signature.</p>
+<p class="fine-print" id="happened">This happened on one testnet account on ${day}, in this order: the bot was blocked (${link(blocked)}), the owner signed the new permission (${link(signed)}), and the bot was paid (${link(paid)}). We ran the preview before the owner signed, and it said so. That one step is our record; the three transactions are on the chain.</p>
 </section>`;
 }
 
-export function homePage({ separate, signature, plan, demo }) {
+export function homePage({ separate, signature, field, plan, demo }) {
   const data = demoData(indexCells(separate), plan, demo);
   const body = `<div class="intro split"><h1>Know what your bot’s key can do. <br>Before you sign.</h1>
 <p>For anyone who lets a bot act on a Stellar smart account. policyci reads a permission change nobody has signed yet and says whether the bot could take the money. For OpenZeppelin accounts, on testnet.</p></div>
 
 ${oneSignature(signature, demo.policies.call_guard)}
 
-<section class="common"><p class="share">499 <span>of 3,168</span></p>
-<div><h2>How often it happens</h2>
-<p>In the week to 23 December 2026, 3,168 testnet accounts, not counting ours, were given a permission on another contract. 499 of them let a single key call that whole contract, with no policy at all. Many are test accounts, and some may intend it. <a href="${REPO}#how-common-is-an-open-permission">How we counted</a></p></div>
+<section class="ran">
+<h2>We ran it on ${field.answered} addresses not identified as ours</h2>
+<p class="lead">We pointed policyci at testnet addresses that someone else gave a key to call another contract, over the week the network still keeps, and ran the same check on each — one address per contract, so it is not us picking the easy ones.</p>
+<ol class="tiles">
+<li><b>${field.answered}</b><span>addresses read, of ${field.accounts_tried} tried</span></li>
+<li class="hot"><b>${field.problems['any-function']}</b><span>answers flag a key that can call every function of its contract</span></li>
+<li><b>${field.seconds_per_account.median}s</b><span>to read one (median)</span></li>
+</ol>
+<p class="fine-print">${field.accounts_tried - field.answered} of the ${field.accounts_tried} were not an OpenZeppelin account at all by the time we read them. ${field.complete_answer} of the ${field.answered} came back with nothing left unjudged; most of the ${field.problems['any-function']} flagged ones still have something these checks could not read, and the output says what. Counting the whole week, 499 of 3,168 such accounts had an open permission. <a href="${REPO}#how-common-is-an-open-permission">How we counted</a> · <a href="${REPO}/blob/main/evidence/published/field-results.json">the numbers</a></p>
 </section>
 
 <section class="ask" id="check">

@@ -1,0 +1,37 @@
+{
+  "date": "2026-12-24",
+  "method": "ran the same check (live/chain.mjs readAccount + live/audit.mjs audit) on one account per contract that a non-ours account delegated a CallContract permission to, picked by sha256 of the address",
+  "note": "totals only, no addresses: a list of open accounts would be a list of targets",
+  "network": "testnet",
+  "ledgers": [
+    6291266,
+    6412125
+  ],
+  "contracts": 860,
+  "accounts_tried": 801,
+  "answered": 739,
+  "complete_answer": 133,
+  "complete_with_a_problem": 7,
+  "incomplete": 606,
+  "incomplete_but_already_shows_a_problem": 78,
+  "failed": {
+    "no OpenZeppelin smart account answers at this address on testnet": 62
+  },
+  "problems": {
+    "any-function": 85
+  },
+  "why_incomplete": {
+    "permission N accepts the account C…; who else can sign for that account was not read": 395,
+    "permission N: it may do what a policy unknown to these checks allows; these checks cannot judge that": 328,
+    "the account runs code these checks do not know": 145,
+    "permission N uses a signature verifier these checks do not know": 83,
+    "permission N: it may transfer up to N units every N ledgers, to anyone; whether that amount and those recipients are right is for you to decide": 58,
+    "permission N: it may transfer up to N XLM every N ledgers, to anyone; whether that amount and those recipients are right is for you to decide": 44,
+    "permission N lists no signer: a policy unknown to these checks decides who may use it, perhaps anyone": 21,
+    "permission N: it may transfer up to N XLM every N ledgers, to N listed address only; whether that amount and those recipients are right is for you to decide": 2
+  },
+  "seconds_per_account": {
+    "median": 3.7,
+    "slowest_tenth": 4.4
+  }
+}

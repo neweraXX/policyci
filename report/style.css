@@ -210,6 +210,15 @@ textarea { display: block; width: 100%; margin: 6px 0 10px; padding: 11px 14px; 
 .share { font-size: 76px; font-weight: 700; line-height: 1; letter-spacing: -0.035em; font-variant-numeric: tabular-nums; color: var(--danger); }
 .share span { font-size: 26px; font-weight: 500; letter-spacing: -0.01em; color: var(--muted); }
 .common h2 + p { margin-top: 8px; }
+.ran { margin-top: 72px; padding: 32px 0; border-block: 1px solid var(--line); }
+.ran .lead { color: var(--muted); max-width: 62ch; margin-top: 8px; }
+.tiles { list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 24px 0 14px; padding: 0; }
+.tiles li { padding: 20px 22px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.tiles b { display: block; font-size: 52px; font-weight: 700; line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.tiles span { display: block; margin-top: 8px; color: var(--muted); }
+.tiles .hot { border-color: var(--danger); }
+.tiles .hot b { color: var(--danger); }
+@media (max-width: 640px) { .tiles { grid-template-columns: 1fr; } }
 
 .ci { display: flex; align-items: center; justify-content: space-between; gap: 24px 40px; margin-top: 72px; padding: 30px 32px; border-radius: 16px; background: var(--strong); color: #fff; }
 .ci h2 { font-size: 24px; }

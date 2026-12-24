@@ -70,12 +70,24 @@ test('the before/after list on the first page reads its field-check numbers from
   const field = await load('field-results.json');
   const { home } = await build();
   const section = home.slice(home.indexOf('class="before-after"'), home.indexOf('class="ran"'));
-  assert.ok(section.includes(`${field.answered} testnet addresses not ours were checked; ${field.problems['any-function']} flagged`), 'field-check row');
-  assert.equal((section.match(/<li class="comparison">/g) ?? []).length, 5, 'five rows');
-  // Flex children of .was/.now must be exactly the icon and one text span, or inline <code> breaks line-wrapping (seen 24/12).
-  for (const m of section.matchAll(/<span class="(?:was|now)">(.*?)<\/span>(?=<span class="(?:arrow|now)"|<small|<\/li>)/gs)) {
-    const inner = m[1];
-    assert.match(inner, /^<span class="mark"[^>]*>[^<]*<\/span><span>/, `${inner.slice(0, 40)}… must wrap its text in one span`);
+  assert.ok(section.includes(`${field.answered} testnet addresses not identified as ours, checked by the same tool; ${field.problems['any-function']} flagged`), 'field-check row');
+  const rows = section.split('<li class="comparison">').slice(1);
+  assert.equal(rows.length, 5, 'five rows');
+  // A flex child of .was/.now that is bare text (not wrapped in its own span) does not wrap as one
+  // paragraph alongside a sibling <code> -- broke visibly in row 1 on mobile on 24/12. Require each
+  // side to be EXACTLY <span class="mark">…</span><span>…</span>, nothing more, nothing bare.
+  const SIDE = /^<span class="(was|now)"><span class="mark" aria-hidden="true">[^<]+<\/span><span>([\s\S]*?)<\/span><\/span>/;
+  for (const row of rows) {
+    const was = SIDE.exec(row);
+    assert.ok(was?.[1] === 'was', `row must open with a well-formed .was: ${row.slice(0, 60)}`);
+    const afterWas = row.slice(was[0].length);
+    const arrow = /^<span class="arrow" aria-hidden="true">[^<]+<\/span>/.exec(afterWas);
+    assert.ok(arrow, `row must have an arrow right after .was: ${afterWas.slice(0, 60)}`);
+    const afterArrow = afterWas.slice(arrow[0].length);
+    const now = SIDE.exec(afterArrow);
+    assert.ok(now?.[1] === 'now', `row must have a well-formed .now right after the arrow: ${afterArrow.slice(0, 60)}`);
+    const rest = afterArrow.slice(now[0].length);
+    assert.match(rest, /^(<small>[\s\S]*<\/small>)?<\/li>/s, `row must end right after .now, with only an optional <small>: ${rest.slice(0, 80)}`);
   }
 });
 

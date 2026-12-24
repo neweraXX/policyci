@@ -94,7 +94,7 @@ fieldset input:focus-visible + span { outline: 3px solid var(--brand); outline-o
 .scene[data-state="fine"] { --tone: var(--ok-text); --ground: var(--ok-soft); }
 .verdict { margin-top: 20px; font-size: 34px; font-weight: 700; line-height: 1.15; letter-spacing: -0.022em; color: var(--tone); text-wrap: balance; }
 .detail { margin-top: 6px; min-height: 3.1em; text-wrap: pretty; }
-.source { font-variant-numeric: tabular-nums; margin-top: 12px; font: var(--text-secondary); color: var(--muted); min-height: 24px; }
+.source { margin-top: 12px; font-size: 14px; line-height: 20px; color: var(--muted); min-height: 24px; font-variant-numeric: tabular-nums; }
 .source b { display: inline-block; margin-right: 6px; padding: 1px 8px; border: 1px solid var(--control); border-radius: 4px; font: var(--text-caption); color: var(--text); }
 .source .live { background: var(--strong); border-color: var(--strong); color: #fff; }
 .source .failed { display: block; margin-top: 4px; color: var(--danger); }
@@ -194,7 +194,7 @@ textarea { display: block; width: 100%; margin: 6px 0 10px; padding: 11px 14px; 
 .report h3 { font: var(--text-section); letter-spacing: -0.012em; }
 .report h3.ok { color: var(--ok-text); }
 .report h3.bad { color: var(--danger); }
-.report .scope { font-variant-numeric: tabular-nums; margin-top: 4px; font: var(--text-secondary); color: var(--muted); }
+.report .scope { margin-top: 4px; font-size: 14px; line-height: 20px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .report ul { list-style: none; }
 .report h4 { font-size: 16px; font-weight: 600; }
 .effect { margin-top: 12px; font-weight: 600; }
@@ -254,7 +254,7 @@ summary { width: fit-content; padding: 6px 0; font-weight: 600; color: var(--lin
 .log > p { max-width: 76ch; margin-top: 12px; }
 .log table { width: 100%; margin-top: 20px; border-collapse: separate; border-spacing: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; box-shadow: 0 1px 2px rgba(28,31,37,0.04), 0 8px 18px -12px rgba(28,31,37,0.14); }
 .log th, .log td { padding: 16px 18px; text-align: left; vertical-align: top; font-weight: 500; }
-.log thead th { font: var(--text-secondary); color: var(--muted); }
+.log thead th { font-size: 14px; line-height: 20px; font-weight: 500; color: var(--muted); }
 .log tbody th, .log tbody td { border-top: 1px solid var(--line); }
 .log tbody th { width: 46%; }
 .log small { display: block; margin-top: 2px; font: var(--text-secondary); color: var(--muted); }

@@ -24,7 +24,7 @@ export async function serve(directory) {
 }
 
 async function findChromium(root = '/ms-playwright') {
-  for await (const file of fs.glob(`${root}/chromium_headless_shell-*/*/*headless*shell`)) return file;
+  for await (const file of fs.glob(`${root}/chromium_headless_shell-*/*/{chrome-headless-shell,headless_shell}`)) return file;
   throw new Error('no headless Chromium here; run this with `make test-browser`');
 }
 

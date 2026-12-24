@@ -47,14 +47,14 @@ export function homePage({ separate, signature, field, plan, demo }) {
 ${oneSignature(signature, demo.policies.call_guard)}
 
 <section class="ran">
-<h2>We ran it on ${field.accounts_checked} real accounts</h2>
-<p class="lead">Not just our own. We pointed policyci at every testnet account that handed a key to another contract — accounts built by other people — and it answered each with one command.</p>
+<h2>We ran it on ${field.answered} accounts we didn’t make</h2>
+<p class="lead">We pointed policyci at testnet accounts that handed a key to another contract, over the week the network still keeps, and ran the same check on each.</p>
 <ol class="tiles">
-<li><b>${field.accounts_checked}</b><span>accounts checked</span></li>
-<li class="hot"><b>${field.problems['any-function']}</b><span>have a key that can call a whole contract, with no limit</span></li>
-<li><b>${field.seconds_per_account.median}s</b><span>to read each one</span></li>
+<li><b>${field.answered}</b><span>accounts read</span></li>
+<li class="hot"><b>${field.problems['any-function']}</b><span>have a key that can call a whole contract</span></li>
+<li><b>${field.seconds_per_account.median}s</b><span>to read one (median)</span></li>
 </ol>
-<p class="fine-print">${field.complete_answer} got a full answer, ${Object.values(field.failed).reduce((a, b) => a + b, 0)} no longer answer, and the rest run code or a signer these checks do not know — the output says which. Counting the whole week, 499 of 3,168 such accounts had an open permission. <a href="${REPO}#how-common-is-an-open-permission">How we counted</a> · <a href="${REPO}/blob/main/evidence/published/field-results.json">the numbers</a></p>
+<p class="fine-print">We tried ${field.accounts_tried}; ${field.accounts_tried - field.answered} did not answer. ${field.complete_answer} came back with nothing left unjudged; the rest run code, a signer, or a policy these checks leave to you — the output says which. Counting the whole week, 499 of 3,168 such accounts had an open permission. <a href="${REPO}#how-common-is-an-open-permission">How we counted</a> · <a href="${REPO}/blob/main/evidence/published/field-results.json">the numbers</a></p>
 </section>
 
 <section class="ask" id="check">

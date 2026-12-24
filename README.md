@@ -48,7 +48,7 @@ We counted permissions being added, ledgers 6281117-6401976. Many of these are t
 
 ## The tool on real accounts
 
-We did not stop at counting. `scripts/field-check.mjs` runs the check itself — `node live/cli.mjs check` — on one account for every contract a key was delegated to, picked by the hash of the address so the easy ones are not cherry-picked. On 24 December 2026 it read 824 such accounts, built by other people. It gave a full answer on 134 and flagged **96 where a single key can call a whole contract with no policy**, a median of 3.5 seconds each. Totals only, never an address: [`evidence/published/field-results.json`](evidence/published/field-results.json), regenerate with `NET=1 scripts/noderun.sh node scripts/field-check.mjs`.
+We did not stop at counting. `scripts/field-check.mjs` runs the same check the CLI does — not our own accounts, one per contract that a key was delegated to, picked by the hash of the address so the choice does not depend on run order. On 24 December 2026 it answered 740 of 802 such accounts, accounts we did not make. 132 came back with nothing left unjudged, and **86 have a key that can call every function of the contract it was given**, a median of 3.5 seconds each. Totals only, never an address: [`evidence/published/field-results.json`](evidence/published/field-results.json), regenerate with `NET=1 scripts/noderun.sh node scripts/field-check.mjs`.
 
 ## Check it yourself
 

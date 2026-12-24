@@ -10,10 +10,19 @@ const PAGE = 1000;
 const PARALLEL = 3;
 const EVENTS = ['context_rule_added', 'policy_registered'];
 
+const TIMEOUT_MS = 20_000;
+
 async function rpc(method, params, attempt = 1) {
-  const response = await fetch(RPC, {
-    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
-  });
+  let response;
+  try {
+    response = await fetch(RPC, {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }), signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+  } catch (error) {
+    if (attempt < 6) { await new Promise((resolve) => { setTimeout(resolve, attempt * 2000); }); return rpc(method, params, attempt + 1); }
+    throw new Error(`${method}: ${error.message}`);
+  }
   if ((response.status === 429 || response.status >= 500) && attempt < 6) {
     await new Promise((resolve) => { setTimeout(resolve, attempt * 2000); });
     return rpc(method, params, attempt + 1);
@@ -28,9 +37,12 @@ const native = (encoded) => scValToNative(xdr.ScVal.fromXDR(encoded, 'base64'));
 async function eventsBetween(startLedger, endLedger) {
   const filters = [{ type: 'contract', topics: EVENTS.map((name) => [xdr.ScVal.scvSymbol(name).toXDR('base64'), '**']) }];
   const events = [];
+  // getEvents refuses a request that sets both a ledger range and a cursor, so only the first page gives endLedger;
+  // later pages are bounded by filtering each event's own ledger instead (they come back in ledger order).
   for (let cursor = null; ;) {
     const page = await rpc('getEvents', cursor ? { filters, pagination: { limit: PAGE, cursor } } : { startLedger, endLedger, filters, pagination: { limit: PAGE } });
-    for (const { contractId, topic, value } of page.events) {
+    for (const { contractId, topic, value, ledger } of page.events) {
+      if (cursor && ledger > endLedger) return events;
       const [name, id] = topic.map(native);
       events.push({ account: contractId, name, id, value: native(value) });
     }

@@ -69,7 +69,9 @@ test('the first page shows the real-accounts numbers from the evidence file', as
 test('the before/after list on the first page reads its field-check numbers from the evidence file, and every row has its text in one wrapping span', async () => {
   const field = await load('field-results.json');
   const { home } = await build();
-  const section = home.slice(home.indexOf('class="before-after"'), home.indexOf('class="ran"'));
+  const start = home.indexOf('class="before-after"');
+  const listEnd = home.indexOf('</ul>', start) + '</ul>'.length;
+  const section = home.slice(start, listEnd); // right up to the list's own closing tag, not the next section
   assert.ok(section.includes(`${field.answered} testnet addresses not identified as ours, checked by the same tool; ${field.problems['any-function']} flagged`), 'field-check row');
   const rows = section.split('<li class="comparison">').slice(1);
   assert.equal(rows.length, 5, 'five rows');
@@ -90,7 +92,9 @@ test('the before/after list on the first page reads its field-check numbers from
     const now = SIDE.exec(afterArrow);
     assert.ok(now?.[1] === 'now', `row must have a well-formed .now right after the arrow: ${afterArrow.slice(0, 60)}`);
     const rest = afterArrow.slice(now[0].length);
-    assert.match(rest, /^(<small>[\s\S]*<\/small>)?<\/li>/s, `row must end right after .now, with only an optional <small>: ${rest.slice(0, 80)}`);
+    // $ matters: without it, anything after a valid-looking </li> would silently pass (Codex review 3).
+    // Every row ends either with the next row starting right away, or (the last row) the list's own </ul>.
+    assert.match(rest, /^(<small>[\s\S]*?<\/small>)?<\/li>\s*(<\/ul>)?$/s, `row must end right after .now, with only an optional <small>, and nothing after </li> but whitespace and the list's own close: ${rest.slice(0, 80)}`);
   }
 });
 

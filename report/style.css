@@ -64,7 +64,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .go:disabled { background: #5c616c; cursor: progress; transform: none; }
 
 /* The duel: one row of calls, two accounts */
-.duel { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+.duel { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; box-shadow: 0 1px 2px rgba(28,31,37,0.04), 0 10px 24px -14px rgba(28,31,37,0.16); }
 #try, #sign { display: flex; align-items: end; justify-content: space-between; gap: 16px 24px; padding: 18px 20px 20px 28px; border-bottom: 1px solid var(--line); }
 fieldset { border: 0; display: flex; flex-wrap: wrap; gap: 14px 28px; }
 .group { display: grid; gap: 8px; }
@@ -184,7 +184,7 @@ textarea { display: block; width: 100%; margin: 6px 0 10px; padding: 11px 14px; 
 .samples button { height: 40px; padding: 0 14px; border: 1px solid var(--control); border-radius: 8px; background: transparent; font-weight: 500; }
 .samples button:hover { background: var(--surface); }
 .samples button[aria-pressed="true"] { background: var(--strong); border-color: var(--strong); color: #fff; }
-.report { min-height: 300px; padding: 26px 28px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; }
+.report { min-height: 300px; padding: 26px 28px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 1px 2px rgba(28,31,37,0.04), 0 10px 24px -14px rgba(28,31,37,0.16); }
 .report h3 { font-size: 24px; font-weight: 700; line-height: 1.25; letter-spacing: -0.012em; }
 .report h3.ok { color: var(--ok-text); }
 .report h3.bad { color: var(--danger); }
@@ -213,14 +213,14 @@ textarea { display: block; width: 100%; margin: 6px 0 10px; padding: 11px 14px; 
 .ran { margin-top: 72px; padding: 32px 0; border-block: 1px solid var(--line); }
 .ran .lead { color: var(--muted); max-width: 62ch; margin-top: 8px; }
 .tiles { list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 24px 0 14px; padding: 0; }
-.tiles li { padding: 20px 22px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.tiles li { padding: 20px 22px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: 0 1px 2px rgba(28,31,37,0.04), 0 8px 18px -12px rgba(28,31,37,0.14); }
 .tiles b { display: block; font-size: 52px; font-weight: 700; line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
 .tiles span { display: block; margin-top: 8px; color: var(--muted); }
-.tiles .hot { border-color: var(--danger); }
+.tiles .hot { border-color: var(--danger); box-shadow: 0 1px 2px rgba(163,36,29,0.07), 0 8px 18px -12px rgba(163,36,29,0.22); }
 .tiles .hot b { color: var(--danger); }
 @media (max-width: 640px) { .tiles { grid-template-columns: 1fr; } }
 
-.ci { display: flex; align-items: center; justify-content: space-between; gap: 24px 40px; margin-top: 72px; padding: 30px 32px; border-radius: 16px; background: var(--strong); color: #fff; }
+.ci { display: flex; align-items: center; justify-content: space-between; gap: 24px 40px; margin-top: 72px; padding: 30px 32px; border-radius: 16px; background: var(--strong); color: #fff; box-shadow: 0 10px 28px -16px rgba(34,40,77,0.55); }
 .ci h2 { font-size: 24px; }
 .ci p { margin-top: 6px; color: #d9ddf3; }
 .ci .for { margin: 0 0 2px; font-size: 14px; }
@@ -241,14 +241,14 @@ details { margin-top: 16px; }
 details pre { font-size: 14px; }
 summary { width: fit-content; padding: 6px 0; font-weight: 600; color: var(--link); cursor: pointer; }
 .guide { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 64px; align-items: start; }
-.note { position: sticky; top: 24px; padding: 20px 22px; font-size: 15px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
+.note { position: sticky; top: 24px; padding: 20px 22px; font-size: 15px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); box-shadow: 0 1px 2px rgba(28,31,37,0.04), 0 8px 18px -12px rgba(28,31,37,0.14); }
 .note h2 { font-size: 20px; }
 .note p { margin-top: 8px; }
 
 /* The repair, step by step */
 .log { margin-top: 64px; padding-top: 40px; border-top: 1px solid var(--line); }
 .log > p { max-width: 76ch; margin-top: 10px; }
-.log table { width: 100%; margin-top: 20px; border-collapse: separate; border-spacing: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.log table { width: 100%; margin-top: 20px; border-collapse: separate; border-spacing: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; box-shadow: 0 1px 2px rgba(28,31,37,0.04), 0 8px 18px -12px rgba(28,31,37,0.14); }
 .log th, .log td { padding: 14px 18px; text-align: left; vertical-align: top; font-weight: 500; }
 .log thead th { font-size: 14px; color: var(--muted); }
 .log tbody th, .log tbody td { border-top: 1px solid var(--line); }
@@ -291,55 +291,59 @@ section:not(.ci) > pre { margin-top: 16px; }
   .ask-left, .note { position: static; }
   .ci { flex-wrap: wrap; }
   .guide { grid-template-columns: 1fr; gap: 40px; }
+  .note { order: -1; }
 }
 @media (max-width: 760px) {
   .wide { width: calc(100% - 32px); }
-  header .wide { height: 54px; gap: 8px; }
+  header .wide { height: 48px; gap: 8px; }
   nav { gap: 0; }
   nav a { padding: 11px 8px; font-size: 15px; }
-  .intro { padding: 20px 0 16px; }
-  .intro p { font-size: 16px; margin-top: 8px; }
-  h1 { font-size: 28px; }
+  .intro { padding: 14px 0 6px; }
+  .intro p { font-size: 16px; margin-top: 5px; }
+  h1 { font-size: 26px; }
   h2 { font-size: 24px; }
   .duel { border-radius: 14px; }
-  #try, #sign { padding: 12px 16px 16px; gap: 12px; }
-  fieldset { gap: 12px; }
+  #try, #sign { padding: 8px 16px 8px; gap: 8px; }
+  fieldset { gap: 8px; }
   .group { gap: 6px 8px; }
   .group + .group { padding-left: 0; border-left: 0; }
   fieldset span { padding: 0 9px; font-size: 14px; }
   /* Each answer is one short row: words on the left, the picture shrunk to its icons on the right. */
   .scenes { grid-template-columns: 1fr; }
-  .scene { display: grid; grid-template-columns: 1fr 134px; column-gap: 14px; padding: 16px; }
+  /* The diagram keeps the desktop's own order (below the subtitle, above the verdict) and its own full-width row,
+     just at 1.5x smaller scale, instead of being squeezed into a side column where its labels had to be hidden. */
+  .scene { padding: 10px 16px; }
   .scene + .scene { border-left: 0; border-top: 1px solid var(--line); }
-  .scene h2 { font-size: 16px; line-height: 1.3; color: var(--muted); }
-  .does, .node b, .node span { display: none; }
-  .stage { --half: 19px; --edge: 21px; grid-column: 2; grid-row: 1 / span 2; align-self: center; margin: 8px 0 0; }
-  .node svg { width: 38px; height: 38px; padding: 7px; border-radius: 10px; }
-  .wire, .rest { top: 18px; }
-  .wire::after { border-width: 4px 0 4px 5px; right: -5px; top: -3px; }
-  .back::after { border-width: 4px 5px 4px 0; right: auto; left: -5px; }
-  .wire { right: calc(var(--half) + var(--edge) + 4px); }
-  [data-state="taken"] .wire { top: 12px; }
-  [data-state="taken"] .back { top: 25px; left: calc(var(--half) + var(--edge) + 4px); right: calc(var(--half) + var(--edge)); }
-  [data-state="blocked"] .wire, [data-state="busy"] .wire { right: calc(50% + var(--edge) + 4px); }
-  .coin { top: -13px; left: calc(100% - 16px); font-size: 12px; line-height: 16px; padding: 0 7px; }
-  [data-state="taken"] .coin { left: 24px; }
-  .verdict { margin-top: 2px; font-size: 22px; }
-  .detail, .source { grid-column: 1 / -1; }
-  .detail { margin-top: 8px; min-height: 0; font-size: 15px; }
-  .source { margin-top: 8px; }
-  .two .bot svg, .two .vault svg, #now .node svg { margin-block: 10px; }
-  .two .gate svg { width: 27px; height: 27px; padding: 5px; border-radius: 7px; }
-  .two .gate .old { margin-bottom: 4px; }
-  #now .wire, #now .rest { top: 28px; }
-  .two .wire, .two .rest { top: 44px; }
-  .two .old.wire { top: 13px; right: calc(50% + 21px); }
-  .two[data-state="taken"] .wire:not(.old) { top: 39px; }
-  .two[data-state="taken"] .wire.back { top: 49px; }
-  .two[data-state="blocked"] .wire, .two[data-state="busy"] .wire { right: calc(50% + 21px); }
-  .two .rest { left: calc(50% + 17px); }
-  .two .coin { top: -6px; }
-  .two[data-state="taken"] .coin { left: 12px; }
+  .scene h2 { font-size: 15px; line-height: 1.25; color: var(--muted); }
+  .does { display: none; }
+  .node b { font-size: 11px; margin-top: 3px; }
+  .node span { font-size: 10px; min-height: 11px; line-height: 1.15; }
+  .stage { --half: 20px; --edge: 21px; margin-top: 6px; }
+  .node svg { width: 36px; height: 36px; padding: 6px; border-radius: 9px; }
+  .wire, .rest { top: 21px; }
+  .wire::after { border-width: 5px 0 5px 6px; right: -6px; top: -3px; }
+  .back::after { border-width: 5px 6px 5px 0; right: auto; left: -6px; }
+  .wire { right: calc(var(--half) + var(--edge) + 5px); }
+  [data-state="taken"] .wire { top: 14px; }
+  [data-state="taken"] .back { top: 29px; left: calc(var(--half) + var(--edge) + 5px); right: calc(var(--half) + var(--edge)); }
+  [data-state="blocked"] .wire, [data-state="busy"] .wire { right: calc(50% + var(--edge) + 5px); }
+  .coin { top: -15px; left: calc(100% - 19px); font-size: 12px; line-height: 16px; padding: 0 7px; }
+  [data-state="taken"] .coin { left: 28px; }
+  .verdict { margin-top: 2px; font-size: 20px; }
+  .detail { margin-top: 4px; min-height: 0; font-size: 14px; }
+  .source { margin-top: 4px; }
+  .two .bot svg, .two .vault svg, #now .node svg { margin-block: 0; }
+  .two .gate svg { width: 23px; height: 23px; padding: 4px; border-radius: 7px; }
+  .two .gate .old { margin-bottom: 2px; }
+  #now .wire, #now .rest { top: 26px; }
+  .two .wire, .two .rest { top: 40px; }
+  .two .old.wire { top: 12px; right: calc(50% + 25px); }
+  .two[data-state="taken"] .wire:not(.old) { top: 36px; }
+  .two[data-state="taken"] .wire.back { top: 45px; }
+  .two[data-state="blocked"] .wire, .two[data-state="busy"] .wire { right: calc(50% + 25px); }
+  .two .rest { left: calc(50% + 20px); }
+  .two .coin { top: -4px; }
+  .two[data-state="taken"] .coin { left: 11px; }
   .act { justify-items: stretch; text-align: center; }
   .next { grid-template-columns: 1fr; }
   .fine-print { padding: 12px 16px; }

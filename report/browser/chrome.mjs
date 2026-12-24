@@ -8,6 +8,7 @@ import path from 'node:path';
 const TYPES = {
   '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.mjs': 'text/javascript', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.json': 'application/json',
 };
+const COMMAND_MS = 30_000;
 const sleep = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 
 export async function serve(directory) {
@@ -45,6 +46,8 @@ export async function openBrowser() {
   await new Promise((resolve) => { socket.onopen = resolve; });
 
   const waiting = new Map();
+  // A browser that dies must fail the test that waits for it, not leave it waiting.
+  child.on('exit', (code) => { for (const resolve of waiting.values()) resolve({ error: { message: `Chromium stopped with code ${code}` } }); });
   const errors = [];
   let nextId = 0;
   socket.onmessage = ({ data }) => {
@@ -56,7 +59,11 @@ export async function openBrowser() {
   const send = async (method, params = {}) => {
     nextId += 1;
     const id = nextId;
-    const { result, error } = await new Promise((resolve) => { waiting.set(id, resolve); socket.send(JSON.stringify({ id, method, params })); });
+    const { result, error } = await new Promise((resolve) => {
+      const timer = setTimeout(() => resolve({ error: { message: `no answer in ${COMMAND_MS} ms` } }), COMMAND_MS);
+      waiting.set(id, (answer) => { clearTimeout(timer); resolve(answer); });
+      socket.send(JSON.stringify({ id, method, params }));
+    });
     if (error) throw new Error(`${method}: ${error.message}`);
     return result;
   };

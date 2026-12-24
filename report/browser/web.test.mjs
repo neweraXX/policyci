@@ -11,8 +11,11 @@ const PAGES = ['index.html', 'evidence.html', 'protect.html'];
 const LIVE = process.env.LIVE === '1';
 let site;
 let browser;
-before(async () => { [site, browser] = [await serve(OUT), await openBrowser()]; });
-after(async () => { await browser.close(); site.close(); });
+before(async () => {
+  site = await serve(OUT);
+  browser = await openBrowser();
+});
+after(async () => { await browser?.close(); site?.close(); });
 
 const go = async (page, size) => { browser.errors.length = 0; await browser.open(`${site.url}/${page}`, size); };
 const click = (selector) => browser.run(`document.querySelector(${JSON.stringify(selector)}).click()`);

@@ -172,3 +172,16 @@ test('text colours reach 4.5:1 on their backgrounds', async () => {
     assert.ok(ratio >= 4.5, `${fg} on ${bg}: ${ratio.toFixed(2)}`);
   }
 });
+
+test('the Protect page shows every step of the recorded repair, and only the last one frees the old key', async () => {
+  const { steps } = await load('repair.json');
+  const { protect } = await build();
+  for (const { hash } of steps) assert.ok(protect.includes(`testnet/tx/${hash}"`), hash);
+  const checks = steps.filter((step) => step.old_key);
+  assert.deepEqual(checks.map((step) => step.old_key.problems), [['any-function'], ['any-function'], []]);
+  assert.deepEqual(checks.at(-1).old_key.permissions, []);
+  assert.deepEqual(checks.at(-1).new_key.problems, []);
+  assert.deepEqual(steps.filter(({ status }) => status === 'FAILED').map(({ error }) => error), [3306]);
+  const blocked = steps.findIndex(({ status }) => status === 'FAILED');
+  assert.ok(steps[blocked - 1].paid === '10000000', 'the same key withdrew to the account just before it was blocked');
+});

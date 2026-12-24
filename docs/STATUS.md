@@ -9,6 +9,9 @@
 - Blend extra: several requests in one call, rule bypass and repeated cost measurements, 28 cells.
 - Two accounts: one bot key on an open, a guarded and a two-signer account, 12 cells, with real reward theft.
 - `make check`: reads and judges the permissions of OpenZeppelin accounts on testnet, for the builds listed in [CHECK.md](CHECK.md).
+- `make preview`: the same answer for a permission change that is not signed yet.
+- The Protect guide done once on a real testnet account, 6 transactions, re-read by `make verify-online`.
+- Website tests in Chromium, also in CI.
 - Website: five bot calls on two accounts, recorded and live; the same check for your own account, for all keys or the bot's; the evidence; a guide to a guarded permission.
 - `make demo`, `make verify-online` over all 71 published cells; both workflows run on GitHub (`ci` on push, `watch` daily).
 

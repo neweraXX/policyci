@@ -8,8 +8,8 @@ export function el(tag, attributes = {}, ...children) {
 
 export const txLink = (hash) => el('a', { class: 'tx', href: `https://stellar.expert/explorer/testnet/tx/${hash}` }, hash.slice(0, 8));
 
-/** What went wrong, for a reader. The browser only says "Failed to fetch" when it cannot reach the network. */
-export const reason = (error) => (error instanceof TypeError ? 'the test network could not be reached' : error.message);
+/** What went wrong, for a reader. Each browser has its own words for "no answer", and the SDK rewraps them. */
+export const reason = ({ message }) => (/failed to fetch|load failed|networkerror|network error/i.test(message) ? 'the test network could not be reached' : message);
 
 /** Runs one task at a time: the button is off meanwhile, and a newer run makes an older answer void. */
 export function runner(button, busyText) {
@@ -25,3 +25,7 @@ export function runner(button, busyText) {
     }
   };
 }
+
+/** The page's data, and the public key of our demo bot as the permissions list it. */
+export const demo = JSON.parse(document.getElementById('demo').textContent);
+export const demoKey = Array.from(window.StellarSdk.StrKey.decodeEd25519PublicKey(demo.bot), (byte) => byte.toString(16).padStart(2, '0')).join('');

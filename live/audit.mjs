@@ -145,11 +145,17 @@ function delegations(state) {
     .map(({ address }) => `permission ${rule.id} accepts the account ${address}; who else can sign for that account was not read`));
 }
 
+// Without a signer a permission belongs to no key. The policies known here refuse a call nobody signed; an unknown one may not.
+function signerless(state) {
+  return state.rules.filter((rule) => !rule.signers.length && rule.policies.some(({ kind }) => kind === 'unknown'))
+    .map((rule) => `permission ${rule.id} lists no signer: a policy unknown to these checks decides who may use it, perhaps anyone`);
+}
+
 function unknowns(keys, state) {
   const unjudged = keys.flatMap((key) => key.permissions).filter((item) => !item.expired)
     .filter((item) => item.scope.unjudged || item.scope.kind === 'unknown')
     .map((item) => `permission ${item.id}: it may ${item.may}; ${item.scope.unjudged ?? 'these checks cannot judge that'}`);
-  return [...new Set([...state.missing, ...delegations(state), ...unjudged])];
+  return [...new Set([...state.missing, ...signerless(state), ...delegations(state), ...unjudged])];
 }
 
 // Keys that share a permission share its problem: say it once and name them.

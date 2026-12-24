@@ -1,6 +1,6 @@
 # Rust toolchains and Stellar CLI releases that public smart-account builds were made with.
 # The CLI is part of the recipe: it optimizes the WASM and writes its version into it.
-FROM rust:1.91.1-slim-trixie
+FROM rust:1.91.1-slim-trixie@sha256:f75071363e7f4771769d4cf81b1b7b290e607f4d4459e8731f6abdcee9982dc8
 RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates libdbus-1-3 libudev1 git \
   && rm -rf /var/lib/apt/lists/*
 RUN for rust in 1.91.1 1.99.0 1.100.1; do \

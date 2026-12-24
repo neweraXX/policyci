@@ -1,4 +1,6 @@
 // The first page: one bot, two accounts, five calls. Recorded results first, the same calls live, then a check of any account.
+import * as sdk from '@stellar/stellar-sdk';
+import { guardedPermission } from '../live/guard-rule.mjs';
 import { GATE_SAYS, GROUPS, moneySays, outcome } from './app/outcomes.js';
 import { escapeHtml, indexCells, page, REPO, txLink } from './shell.mjs';
 
@@ -27,13 +29,27 @@ function recordedResult(cell, policies) {
   return { passed: status === 'SUCCESS', by, code: error.code, value, hash };
 }
 
+/** Two unsigned changes to our guarded account, for the preview: one opens it, one adds a second guarded permission. */
+function exampleChanges({ accounts, bot, verifier, policies }, pool) {
+  const { Account, Networks, Operation, StrKey, TransactionBuilder, xdr } = sdk;
+  const args = guardedPermission(sdk, {
+    name: 'second bot rule', pool, botKey: StrKey.decodeEd25519PublicKey(bot), verifier, callGuard: policies.call_guard, rateLimit: policies.frequency_limit, callsPerHour: 10,
+  });
+  const withoutPolicies = [args[0], xdr.ScVal.scvString('quick fix'), args[2], args[3], xdr.ScVal.scvMap([])];
+  const unsigned = (change) => new TransactionBuilder(new Account(bot, '0'), { fee: '100', networkPassphrase: Networks.TESTNET })
+    .addOperation(Operation.invokeContractFunction({ contract: accounts.guarded.account, function: 'add_context_rule', args: change })).setTimeout(0).build().toXDR();
+  return { open: unsigned(withoutPolicies), guarded: unsigned(args) };
+}
+
 /** What the scripts need, taken from the plan, the evidence and the deployed accounts. */
-function demoData(cells, plan, { accounts, bot, verifier, policies }) {
+function demoData(cells, plan, demo) {
+  const { accounts, bot, verifier, policies } = demo;
   const byCase = (pick) => Object.fromEntries(CASES.map((id) => [id, pick(id)]));
   return {
     calls: byCase((id) => plan.cells.find((cell) => cell.config === 'open' && cell.case === id).call),
     recorded: Object.fromEntries(ACCOUNTS.map(({ name }) => [name, byCase((id) => recordedResult(cells.get(`${name}/${id}`), policies))])),
     accounts: { open: accounts.open, guarded: accounts.guarded }, bot, verifier, policies, assets: plan.assets,
+    examples: exampleChanges(demo, plan.assets.pool),
   };
 }
 
@@ -86,6 +102,15 @@ ${ACCOUNTS.map((account) => scene(account, data)).join('\n')}
 <p class="try">Or look at one of ours</p>
 <div class="samples">${SAMPLES.map(([name, title]) => `<button type="button" data-account="${demo.accounts[name].account}" aria-pressed="false">${title}</button>`).join('')}</div></div>
 <div class="report" id="report" aria-live="polite"><p>The answer appears here: every key on the account, what it may call, and what looks wrong.</p></div>
+</section>
+
+<section class="ask" id="preview">
+<div class="ask-left"><h2>What changes if you sign?</h2>
+<p>Paste a transaction that adds or removes a permission, before anyone signs it. We run it against the account as it is now and say what each key could do afterwards. It is never sent.</p>
+<form id="before"><label for="transaction">Unsigned transaction</label><textarea id="transaction" name="transaction" rows="3" placeholder="AAAA… (base64 XDR)" spellcheck="false" autocomplete="off"></textarea><button class="go">Preview the change</button></form>
+<p class="try">Or try a change to our guarded account</p>
+<div class="samples"><button type="button" data-example="open" aria-pressed="false">Add an open permission</button><button type="button" data-example="guarded" aria-pressed="false">Add a guarded one</button></div></div>
+<div class="report" id="after" aria-live="polite"><p>A guard protects one permission, not the key. Adding a second permission can undo it without touching the first. The answer appears here.</p></div>
 </section>
 
 <section class="common"><p class="share">499 <span>of 3,168</span></p>

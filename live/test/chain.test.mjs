@@ -2,16 +2,17 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as sdk from '@stellar/stellar-sdk';
-import { NotAnAccount, readAccount } from '../chain.mjs';
+import { NotAnAccount, readAccount, readAfter } from '../chain.mjs';
 import { BLEND_POOL } from '../known.mjs';
 
 const { xdr, nativeToScVal } = sdk;
 const contract = (n) => sdk.StrKey.encodeContract(Buffer.alloc(32, n));
-const [ACCOUNT, VERIFIER, GUARD] = [contract(1), contract(2), contract(3)];
+const [ACCOUNT, VERIFIER, GUARD, STRANGER] = [contract(1), contract(2), contract(3), contract(4)];
 const WASM = {
   [ACCOUNT]: '66349418de600dfcea1afc6562a7626b08f9479f6c2d3447fdd9dcac71ec32ee',
   [VERIFIER]: '4b3fa0b47712c2565490bb452857f207362ee52c8c8b60733170924985a971df',
   [GUARD]: 'd1b1cf479f7c6e78157f25ab51d996e2cdfad45173204bf669f31d577ec61038',
+  [STRANGER]: '00'.repeat(32),
 };
 const symbol = (value) => xdr.ScVal.scvSymbol(value);
 const u32 = (value) => nativeToScVal(value, { type: 'u32' });
@@ -43,14 +44,17 @@ function instance(owner, nextId) {
 
 const answer = (value) => ({ results: [{ xdr: value.toXDR('base64') }] });
 
-function server({ rules, nextId = 4, count = Object.keys(rules).length, guard = CLAIM }) {
+function server({ rules, nextId = 4, count = Object.keys(rules).length, guard = CLAIM, added = null, edited = rules }) {
+  let current = rules;
   const counts = [count].flat();
   return {
     getLatestLedger: async () => ({ sequence: 50 }),
     _simulateTransaction: async (transaction) => {
       const call = transaction.operations[0].func.invokeContract();
       if (call.functionName().toString() === 'get_context_rules_count') return answer(u32(counts.length > 1 ? counts.shift() : counts[0]));
-      const retval = rules[call.args()[0].u32()];
+      if (call.functionName().toString() === 'add_context_rule') { current = edited; return answer(added); }
+      if (call.functionName().toString() === 'remove_context_rule') return answer(xdr.ScVal.scvVoid());
+      const retval = current[call.args()[0].u32()];
       return retval ? answer(retval) : { error: 'HostError: Error(Contract, #3000)\nEvent log' };
     },
     getLedgerEntries: async (key) => {
@@ -91,3 +95,27 @@ test('an address that is not an account is refused', async () => {
   const other = { ...server({ rules }), _simulateTransaction: async () => ({ error: 'HostError: Error(WasmVm, MissingValue)' }) };
   await assert.rejects(readAccount(other, sdk, BLEND_POOL), NotAnAccount);
 });
+
+const install = (settings) => xdr.ScVal.scvMap(settings.map(([policy, value]) => new xdr.ScMapEntry({ key: address(policy), val: value })));
+const add = (added, settings = []) => ({ account: ACCOUNT, fn: 'add_context_rule', args: [null, null, null, null, install(settings)].map((arg) => arg ?? xdr.ScVal.scvVoid()), added });
+const after = ({ added, ...change }, options = {}) => readAfter(server({ rules, added, ...options }), sdk, change);
+
+test('a permission that is not there yet is read from the call that would add it', async () => {
+  const { id, after: state } = await after(add(rule(4, { target: BLEND_POOL, policies: [GUARD] }), [[GUARD, struct({ functions: vec([CLAIM]) })]]), { guard: CLAIM });
+  assert.deepEqual([id, state.count, state.rules.map((item) => item.id), state.missing], [4, 3, [0, 3, 4], []]);
+  assert.equal(state.rules[2].policies[0].settings[0].fn_name, 'claim');
+});
+
+test('removing a permission leaves the others as they are', async () => {
+  const { after: state } = await after({ account: ACCOUNT, fn: 'remove_context_rule', args: [u32(3)] });
+  assert.deepEqual([state.count, state.rules.map((item) => item.id), state.missing], [1, [0], []]);
+});
+
+for (const [name, change, options, reason] of [
+  ['a policy it does not know is installed', add(rule(4, { target: BLEND_POOL, policies: [STRANGER] }), [[STRANGER, u32(1)]]), {}, /does when it is installed is not known/],
+  ['a policy it does not know is removed', { account: ACCOUNT, fn: 'remove_context_rule', args: [u32(5)] }, { rules: { 0: rule(0), 5: rule(5, { target: BLEND_POOL, policies: [STRANGER] }) }, nextId: 6 }, /does when it is removed is not known/],
+  ['a permission is added in between', add(rule(4)), { count: [2, 2, 3], edited: { ...rules, 1: rule(1) } }, /changed while the change was being previewed/],
+  ['a policy is taken off in between, which leaves the count alone', add(rule(4)), { edited: { 0: rule(0), 3: rule(3, { target: BLEND_POOL }) } }, /changed while the change was being previewed/],
+  ['the new permission gets an unexpected number', add(rule(9)), {}, /would be number 9, not 4/],
+  ['the settings of a guard are not in the call', add(rule(4, { target: BLEND_POOL, policies: [GUARD] }), [[GUARD, struct({})]]), {}, /settings of call_guard on permission 4 could not be read/],
+]) test(`a preview is incomplete when ${name}`, async () => assert.match((await after(change, options)).after.missing.join('\n'), reason));

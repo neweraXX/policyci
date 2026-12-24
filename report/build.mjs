@@ -18,7 +18,7 @@ const SDK = path.join(ROOT, 'node_modules/@stellar/stellar-sdk');
 const COPIES = [
   [path.join(HERE, 'style.css'), 'style.css'], [path.join(HERE, 'icon.svg'), 'icon.svg'], [path.join(HERE, 'app'), 'app'], [path.join(HERE, 'fonts'), 'fonts'],
   [path.join(SDK, 'dist/stellar-sdk-minimal.min.js'), 'sdk.js'], [path.join(SDK, 'dist/stellar-sdk-minimal.min.js.LICENSE.txt'), 'sdk.js.LICENSE.txt'],
-  ...['attack', 'audit', 'chain', 'demo-key', 'known'].map((name) => [path.join(ROOT, `live/${name}.mjs`), `live/${name}.mjs`]),
+  ...['attack', 'audit', 'chain', 'demo-key', 'known', 'preview'].map((name) => [path.join(ROOT, `live/${name}.mjs`), `live/${name}.mjs`]),
 ];
 const FILES = ['blend-matrix-results.json', 'token-matrix-results.json', 'blend-extra-results.json', 'two-accounts-results.json'];
 
@@ -48,7 +48,7 @@ export async function buildReport({
     const pages = {
       'index.html': homePage({ separate: separate.doc, plan: experiments['two-accounts'], demo }),
       'evidence.html': evidencePage({ blend, payments, extra, separate }),
-      'protect.html': protectPage({ guardRule: await fs.readFile(path.join(ROOT, 'live/guard-rule.mjs'), 'utf8'), separate: separate.doc, extra: extra.doc }),
+      'protect.html': protectPage({ guardRule: await fs.readFile(path.join(ROOT, 'live/guard-rule.mjs'), 'utf8'), separate: separate.doc, extra: extra.doc, repair: await readJson(path.join(ROOT, 'evidence/published/repair.json')), demo }),
     };
 
     // Nothing above touches the previous output, so a refused build leaves it in place.

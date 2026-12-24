@@ -140,3 +140,9 @@ test('two keys that share a permission give one finding that names both', () => 
   assert.equal(new Set(findings.map(({ text }) => text)).size, findings.length);
   for (const { keys } of findings) assert.equal(keys.length, 2);
 });
+
+test('a permission without a signer is never passed over when its policy is unknown', () => {
+  const open = rule(2, [stranger], { signers: [] });
+  for (const options of [{}, { key: BOT.publicKey }]) assert.match(check([rule(1, [guard(claim)]), open], options).unknown.join('\n'), /permission 2 lists no signer/);
+  assert.deepEqual(check([rule(1, [guard(claim)]), rule(2, [rate], { signers: [] })]).unknown, [], 'known policies refuse a call nobody signed');
+});

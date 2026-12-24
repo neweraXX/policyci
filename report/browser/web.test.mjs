@@ -40,7 +40,7 @@ test('on a phone both results are on the first screen', async () => {
 });
 
 test('choosing a call shows what was recorded for it', async () => {
-  await go('index.html');
+  await go('evidence.html');
   for (const [id, expected] of Object.entries(RECORDED)) {
     await choose(id);
     assert.deepEqual(await states(), expected, id);
@@ -49,7 +49,7 @@ test('choosing a call shows what was recorded for it', async () => {
 });
 
 test('the calls can be chosen with the keyboard', async () => {
-  await go('index.html');
+  await go('evidence.html');
   await browser.run(`document.querySelector('input[value=T3]').focus()`);
   await browser.press('ArrowRight', 39);
   assert.equal(await browser.run(`document.querySelector('#try input:checked').value`), 'T4');
@@ -62,13 +62,16 @@ test('when testnet cannot be reached, the recorded result stays and the failure 
   await click('#sign .go');
   await browser.until(`document.querySelectorAll('.scene[data-state=other]').length === 2`);
   assert.match(await textOf('#signed'), /Could not preview it[\s\S]*the test network could not be reached/);
+  await click('[data-account]');
+  await browser.until(`/Could not check/.test(document.querySelector('#report').innerText)`);
+  await browser.send('Network.setBlockedURLs', { urls: [] });
+  await go('evidence.html');
+  await browser.send('Network.setBlockedURLs', { urls: ['*soroban-testnet.stellar.org*'] });
   await click('#try .go');
   await browser.until(`document.querySelectorAll('.failed').length === 2`);
   assert.deepEqual(await states(), RECORDED.T3);
   assert.match(await textOf('#open .source'), /^Recorded[\s\S]*Could not simulate it: the test network could not be reached/);
   assert.equal(await browser.run(`document.querySelector('#try .go').disabled`), false);
-  await browser.run(`document.querySelectorAll('[data-account]')[0].click()`);
-  await browser.until(`/Could not check/.test(document.querySelector('#report').innerText)`);
   await browser.send('Network.setBlockedURLs', { urls: [] });
 });
 
@@ -117,7 +120,7 @@ test('a permission name with markup in it is shown as text, and full control is 
 });
 
 test('testnet still answers the five calls the way it did when they were recorded', { skip: !LIVE && 'set LIVE=1 to use the network' }, async () => {
-  await go('index.html');
+  await go('evidence.html');
   for (const [id, expected] of Object.entries(RECORDED)) {
     await choose(id);
     await click('#try .go');

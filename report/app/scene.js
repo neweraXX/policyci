@@ -8,7 +8,7 @@ export function show(name, { state, title, detail, chip = '', live = false }, ..
   void scene.offsetWidth; // restarts the animation when the same state comes back
   scene.dataset.state = state;
   set('.coin', chip);
-  set('.gate span', GATE_SAYS[state] ?? '');
+  if (!scene.classList.contains('two')) set('.gate span', GATE_SAYS[state] ?? '');
   set('.vault span', moneySays(state, live));
   set('.verdict', title);
   set('.detail', detail);

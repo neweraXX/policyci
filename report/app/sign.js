@@ -10,22 +10,18 @@ const signed = document.getElementById('signed');
 const busy = { state: 'busy', title: 'Asking the network…', detail: 'It runs the change against the account as it is now. Nothing is sent.' };
 const badge = (kind, text) => [el('b', { class: 'live' }, kind), ' ', el('span', {}, text)];
 
-function setGate({ note, gate: [icon, label] }) {
-  signed.dataset.gate = icon;
-  signed.querySelector('.gate b').textContent = label;
-  signed.querySelector('.does').textContent = note;
-}
-
 // The pictures describe our own account. If the answers no longer fit them, say so instead of drawing them.
 function fits({ now, then }, expected) {
   return !now.unknown.length && !then.unknown.length && !now.findings.length && Boolean(then.findings.length) === (expected.state === 'taken');
 }
 
-const run = runner(form.querySelector('.go'), 'Previewing…');
+const run = runner(form.querySelector('.go'), 'Checking…');
 function start() {
   const id = form.elements.change.value;
   const change = CHANGES[id];
-  setGate(change);
+  signed.dataset.gate = change.icon;
+  signed.querySelector('.does').textContent = change.note;
+  document.getElementById('happened').hidden = id !== 'open';
   run(async (isCurrent) => {
     show('now', busy);
     show('signed', busy);

@@ -3,12 +3,13 @@ import { audit } from '../live/audit.mjs';
 import { ContractError, NotAnAccount, readAccount } from '../live/chain.mjs';
 import { NotAChange, preview } from '../live/preview.mjs';
 import { answer, short } from './answer.js';
-import { demoKey, el, reason, runner } from './dom.js';
+import { demo, demoKey, el, reason, runner } from './dom.js';
 
 const sdk = window.StellarSdk;
 const form = document.getElementById('ask');
 const report = document.getElementById('report');
 const samples = [...document.querySelectorAll('[data-account]')];
+const example = document.querySelector('[data-example]');
 
 const share = (account, key) => history.replaceState(null, '', `?account=${account}${key ? `&key=${key}` : ''}`);
 const say = (title, text) => report.replaceChildren(el('h3', {}, title), el('p', {}, text));
@@ -17,7 +18,7 @@ const counted = (number) => `${number} problem${number === 1 ? '' : 's'}`;
 function showAccount(state, key = null) {
   const result = audit(state, { key });
   const { permissions: { read, total }, ledgers } = result;
-  const scope = `${short(state.account)}: read ${read} of ${total} permissions at ledger ${ledgers.to}.`;
+  const scope = `${short(state.account)}: read ${read} of ${total} permissions at ledger ${ledgers.to.toLocaleString('en-US')}.`;
   const choose = (choice) => { share(state.account, choice); showAccount(state, choice); };
   report.replaceChildren(...answer(result, key, choose, el('p', { class: 'scope' }, scope)));
 }
@@ -53,6 +54,7 @@ const run = runner(form.querySelector('button'), 'Checking…');
 function check(subject, { key = null, link = true } = {}) {
   form.elements.subject.value = subject;
   for (const sample of samples) sample.setAttribute('aria-pressed', String(sample.dataset.account === subject));
+  example.setAttribute('aria-pressed', String(demo.examples.open === subject));
   run(async (isCurrent) => {
     if (/^[A-Z2-7]{1,60}$/.test(subject) && !sdk.StrKey.isValidContract(subject)) {
       say('That is not a contract address', 'A smart account address starts with C and has 56 characters.');
@@ -68,6 +70,7 @@ function check(subject, { key = null, link = true } = {}) {
 
 form.addEventListener('submit', (event) => { event.preventDefault(); check(form.elements.subject.value.trim()); });
 for (const sample of samples) sample.addEventListener('click', () => check(sample.dataset.account, { key: demoKey }));
+example.addEventListener('click', () => check(demo.examples.open, { key: demoKey }));
 
 // A shared link checks its account; otherwise our first example runs when it comes into view.
 const shared = new URLSearchParams(location.search);

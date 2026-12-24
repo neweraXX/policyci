@@ -52,11 +52,11 @@ export function outcome(id, { passed, by, code, value, live = false }) {
 export const NOW = { state: 'blocked', chip: '', title: 'The bot cannot take the money', detail: 'It may claim rewards and withdraw, both to the account only.' };
 export const CHANGES = {
   open: {
-    name: 'A quick fix, with no limits', note: 'The old permission stays, and an open one is added', gate: ['unlocked', 'New permission'],
+    name: 'With no limits', note: 'The guarded permission stays, and an open one is added', icon: 'unlocked',
     after: { state: 'taken', chip: 'money', title: 'The bot can take the money', detail: 'The guard is still there, but the bot chooses which permission to use.' },
   },
   guarded: {
-    name: 'One with the same guard', note: 'A second guarded permission is added', gate: ['shield', 'Both permissions'],
+    name: 'With the same guard', note: 'A second guarded permission is added', icon: 'shield',
     after: { state: 'blocked', chip: '', title: 'The bot still cannot', detail: 'Both permissions send money to the account only.' },
   },
 };

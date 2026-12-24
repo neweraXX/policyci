@@ -2,6 +2,7 @@
 import { decodeDiagnosticEvent } from '../verify/lib/core.mjs';
 import { guardOverhead } from '../verify/lib/cost.mjs';
 import { hasNewDebt } from '../verify/lib/label.mjs';
+import { demoData, fiveCalls, scriptsFor } from './scenes.mjs';
 import { errorCode, escapeHtml, indexCells, ISSUE, page, REPO, txLink } from './shell.mjs';
 
 const LABELS = {
@@ -156,7 +157,8 @@ ${body}
 </tbody></table>`;
 }
 
-export function evidencePage({ blend: { doc: blend, name: blendFile }, payments: { doc: token, name: tokenFile }, extra: { doc: extra, name: extraFile }, separate: { doc: separate, name: separateFile } }) {
+export function evidencePage({ blend: { doc: blend, name: blendFile }, payments: { doc: token, name: tokenFile }, extra: { doc: extra, name: extraFile }, separate: { doc: separate, name: separateFile }, plan, demo }) {
+  const data = demoData(indexCells(separate), plan, demo);
   const borrowP2 = indexCells(blend).get('P2/K5');
   const all = [...blend.cells, ...token.cells, ...extra.cells, ...separate.cells];
   const ledgers = all.map((cell) => cell.execution.ledger);
@@ -166,6 +168,8 @@ export function evidencePage({ blend: { doc: blend, name: blendFile }, payments:
   const body = `<div class="intro"><h1>${all.length} testnet transactions, and what each one shows</h1>
 <p>Each cell is one transaction, linked by its hash. The expected result and error of every cell were committed before its run. For the three older sets the exact call was written into the plan afterwards. A policy gets credit for a block only when its own contract raised the error and an allowed call passed under the same permission.</p>
 <p class="legend"><b>Passes</b>: an intended call. <b>Leaked</b>: the bot got money. <b>Blocked</b>: a policy, the account or the network refused it. <b>Passes, not intended</b>: allowed, but outside the bot’s job.</p></div>
+
+${fiveCalls(data)}
 
 <section id="separate">
 <h2>The same bot key on separate accounts</h2>
@@ -221,7 +225,7 @@ make verify-online  # re-reads them from Horizon and Soroban RPC</code></pre>
 <p>Raw evidence: <a href="data/${separateFile}">separate accounts JSON</a>, <a href="data/${blendFile}">Blend JSON</a>, <a href="data/${extraFile}">harder calls JSON</a>, <a href="data/${tokenFile}">token JSON</a>.</p>
 </section>`;
   return page({
-    file: 'evidence.html', title: 'policyci: the evidence', body,
+    file: 'evidence.html', title: 'policyci: the evidence', body, scripts: scriptsFor(data, 'try.js'),
     description: `${all.length} Stellar testnet transactions that show which bot calls a smart-account permission lets through and which a policy blocks.`,
   });
 }

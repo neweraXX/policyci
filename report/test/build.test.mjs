@@ -53,7 +53,7 @@ const textOf = (html) => html.slice(html.indexOf('<main')).replace(/<[^>]+>/g, '
 test('the first page says what it does and shows one signature before and after, without scripts', async () => {
   const { home } = await build();
   const words = textOf(home).split(' ').filter(Boolean).slice(0, 50).join(' ');
-  assert.match(words, /Know what your bot’s key can do\. Before you sign\. .* what each key may do now, and what it could do after a change nobody has signed yet/);
+  assert.match(words, /Know what your bot’s key can do\. Before you sign\. .* a permission change nobody has signed yet and says whether the bot could take the money/);
   for (const verdict of ['The bot cannot take the money', 'The bot can take the money']) assert.ok(home.includes(verdict), verdict);
 });
 
@@ -73,8 +73,8 @@ test('the example changes in the repository are the ones the page previews', asy
   for (const name of ['open', 'guarded']) assert.equal((await fs.readFile(path.join(ROOT, `examples/changes/${name}.xdr`), 'utf8')).trim(), demo.examples[name]);
 });
 
-test('the first page offers every planned call, each with its recorded transaction', async () => {
-  const { home } = await build();
+test('the evidence page offers every planned call, each with its recorded transaction', async () => {
+  const { html: home } = await build();
   const demo = JSON.parse(home.match(/id="demo">(.*?)<\/script>/)[1]);
   const separate = await load('two-accounts-results.json');
   for (const { cases } of GROUPS) for (const [id] of cases) {

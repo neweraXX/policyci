@@ -111,6 +111,21 @@ fieldset input:focus-visible + span { outline: 3px solid var(--brand); outline-o
 /* A gate may have several pictures; the scene names the one it needs. */
 .gate svg { display: none; }
 .scene[data-gate="shield"] [data-icon="shield"], .scene[data-gate="unlocked"] [data-icon="unlocked"], .scene[data-gate="dial"] [data-icon="dial"] { display: block; }
+/* Two permissions side by side: the old guard above still stops the call, the new permission below decides. */
+.two .bot svg, .two .vault svg, #now .node svg { margin-block: 17px; }
+.two .gate svg { width: 54px; height: 54px; padding: 11px; border-radius: 13px; }
+.two .gate .old { display: block; margin-bottom: 10px; animation: none; background: var(--guard) !important; border: 1px solid var(--guard) !important; stroke: #fff !important; }
+#now .wire, #now .rest { top: 57px; }
+.two .wire, .two .rest { top: 90px; }
+.two .old.wire { --tone: var(--guard); top: 27px; right: calc(50% + 39px); }
+.two[data-state="taken"] .wire:not(.old) { top: 83px; }
+.two[data-state="taken"] .wire.back { top: 98px; }
+.two[data-state="blocked"] .wire, .two[data-state="busy"] .wire { right: calc(50% + 39px); }
+.two .rest { left: calc(50% + 31px); }
+.two .coin { top: 5px; }
+.two[data-state="taken"] .coin { left: 26px; }
+.act { display: grid; justify-items: end; gap: 6px; }
+.act small { font-size: 14px; color: var(--muted); }
 .fine-print { padding: 12px 28px; border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); }
 
 /* The call runs right along the upper line and stops where it is refused. Money comes back along the lower one. */
@@ -144,11 +159,17 @@ fieldset input:focus-visible + span { outline: 3px solid var(--brand); outline-o
 @keyframes wait { to { border-color: var(--brand); } }
 .noscript { padding: 14px 28px; border-top: 1px solid var(--line); color: var(--muted); }
 
+/* Where to go next */
+.next { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 72px; }
+.next a { display: grid; gap: 2px; padding: 20px 24px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); text-decoration: none; }
+.next a:hover { border-color: var(--brand); }
+.next b { font-size: 18px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.next span { color: var(--muted); }
+
 /* The proof */
 .proof { margin-top: 72px; }
 .proof > p { max-width: 76ch; margin-top: 10px; color: var(--muted); }
 .proof .duel { margin-top: 22px; }
-.more { display: flex; flex-wrap: wrap; gap: 6px 28px; }
 
 /* Check any account */
 .ask { display: grid; grid-template-columns: 5fr 7fr; gap: 48px; align-items: start; margin-top: 72px; }
@@ -297,6 +318,20 @@ section:not(.ci) > pre { margin-top: 16px; }
   .detail, .source { grid-column: 1 / -1; }
   .detail { margin-top: 8px; min-height: 0; font-size: 15px; }
   .source { margin-top: 8px; }
+  .two .bot svg, .two .vault svg, #now .node svg { margin-block: 10px; }
+  .two .gate svg { width: 27px; height: 27px; padding: 5px; border-radius: 7px; }
+  .two .gate .old { margin-bottom: 4px; }
+  #now .wire, #now .rest { top: 28px; }
+  .two .wire, .two .rest { top: 44px; }
+  .two .old.wire { top: 13px; right: calc(50% + 21px); }
+  .two[data-state="taken"] .wire:not(.old) { top: 39px; }
+  .two[data-state="taken"] .wire.back { top: 49px; }
+  .two[data-state="blocked"] .wire, .two[data-state="busy"] .wire { right: calc(50% + 21px); }
+  .two .rest { left: calc(50% + 17px); }
+  .two .coin { top: -6px; }
+  .two[data-state="taken"] .coin { left: 12px; }
+  .act { justify-items: stretch; text-align: center; }
+  .next { grid-template-columns: 1fr; }
   .fine-print { padding: 12px 16px; }
   .row { gap: 6px; }
   .pick { height: 44px; }
@@ -305,7 +340,7 @@ section:not(.ci) > pre { margin-top: 16px; }
   .steps li { padding-left: 0; }
   .steps li::before { position: static; margin-bottom: 10px; }
   .steps li:not(:last-child)::after { display: none; }
-  .ask, .proof, .ci, .common { margin-top: 48px; }
+  .ask, .proof, .ci, .common, .next { margin-top: 48px; }
   .common { gap: 12px; padding: 24px 0; }
   .share { font-size: 56px; }
   .share span { font-size: 20px; }

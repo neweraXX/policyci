@@ -18,7 +18,7 @@ const SDK = path.join(ROOT, 'node_modules/@stellar/stellar-sdk');
 const COPIES = [
   [path.join(HERE, 'style.css'), 'style.css'], [path.join(HERE, 'icon.svg'), 'icon.svg'], [path.join(HERE, 'app'), 'app'], [path.join(HERE, 'fonts'), 'fonts'],
   [path.join(SDK, 'dist/stellar-sdk-minimal.min.js'), 'sdk.js'], [path.join(SDK, 'dist/stellar-sdk-minimal.min.js.LICENSE.txt'), 'sdk.js.LICENSE.txt'],
-  ...['attack', 'audit', 'chain', 'demo-key', 'known', 'preview'].map((name) => [path.join(ROOT, `live/${name}.mjs`), `live/${name}.mjs`]),
+  ...['attack', 'audit', 'chain', 'demo-key', 'known', 'preview', 'retry'].map((name) => [path.join(ROOT, `live/${name}.mjs`), `live/${name}.mjs`]),
 ];
 const FILES = ['blend-matrix-results.json', 'token-matrix-results.json', 'blend-extra-results.json', 'two-accounts-results.json'];
 

@@ -111,7 +111,7 @@ test('a rate-limited RPC (429) is retried, with a pause, instead of failing on t
   const state = await readAccount(flaky, sdk, ACCOUNT);
   assert.deepEqual(state.missing, []);
   assert.equal(calls, 4, 'the first ledger read took all three tries; the second succeeded on its first');
-  assert.ok(Date.now() - started >= 500, 'paused before at least one retry instead of asking again right away');
+  assert.ok(Date.now() - started >= 1400, 'paused before both retries (500ms then 1000ms), not just the first');
 });
 
 test('a rate-limited RPC that never recovers is given up on after three tries, not retried forever', async () => {

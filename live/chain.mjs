@@ -1,10 +1,10 @@
 // Reads a smart account's permissions with simulated calls and ledger entries. Signs and sends nothing.
 // `sdk` is @stellar/stellar-sdk, imported in Node or taken from window.StellarSdk in the browser.
 import { KNOWN_WASM } from './known.mjs';
+import { withRetry as retry } from './retry.mjs';
 
 const MAX_IDS = 512;
 const PARALLEL = 6;
-const ATTEMPTS = 3;
 const TIMEOUT_MS = 15_000;
 const NO_SUCH_RULE = 3000;
 // Storage key under which each policy keeps the settings of one (account, permission) pair.
@@ -19,17 +19,7 @@ export class ContractError extends Error {
   constructor(code) { super(`contract error #${code}`); this.code = code; }
 }
 
-async function withRetry(request) {
-  for (let attempt = 1; ; attempt += 1) {
-    let timer;
-    const timeout = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('the network did not answer in time')), TIMEOUT_MS); });
-    try { return await Promise.race([request(), timeout]); } catch (error) {
-      if (attempt === ATTEMPTS) throw error;
-      // A rate-limited RPC (429) needs a moment, not a second request right away.
-      await new Promise((resolve) => setTimeout(resolve, attempt * 500));
-    } finally { clearTimeout(timer); }
-  }
-}
+const withRetry = (request) => retry(request, { timeoutMs: TIMEOUT_MS });
 
 async function mapLimit(items, worker) {
   const output = [];

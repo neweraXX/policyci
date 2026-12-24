@@ -1,12 +1,12 @@
 // Signs one of the bot's planned calls with the public demo key and has the network simulate it. Nothing is sent.
 // `sdk` is @stellar/stellar-sdk, imported in Node or taken from window.StellarSdk in the browser.
 import { DEMO_BOT_SEED_TEXT } from './demo-key.mjs';
+import { withRetry as retry } from './retry.mjs';
 
 const REQUEST = { WithdrawCollateral: 3, Borrow: 4 };
 const REWARD_IDS = [6]; // the reward stream of the pool's USDC borrowers
 const VALID_LEDGERS = 60;
 const TIMEOUT_MS = 15_000;
-const ATTEMPTS = 3;
 
 export function demoBot(sdk) {
   return sdk.Keypair.fromRawEd25519Seed(sdk.hash(new TextEncoder().encode(DEMO_BOT_SEED_TEXT)));
@@ -71,18 +71,8 @@ function refusal(sdk, events) {
   return null;
 }
 
-// `request` is called fresh on every attempt: simulating the same built transaction again is harmless, nothing is sent.
-async function withRetry(request) {
-  for (let attempt = 1; ; attempt += 1) {
-    let timer;
-    const timeout = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('the network did not answer in time')), TIMEOUT_MS); });
-    try { return await Promise.race([request(), timeout]); } catch (error) {
-      if (attempt === ATTEMPTS) throw error;
-      // A rate-limited RPC (429) needs a moment, not a second request right away.
-      await new Promise((resolve) => setTimeout(resolve, attempt * 500));
-    } finally { clearTimeout(timer); }
-  }
-}
+// Simulating the same built transaction again is harmless: nothing is sent, and the fee/sequence source is random.
+const withRetry = (request) => retry(request, { timeoutMs: TIMEOUT_MS });
 
 /**
  * Simulates one planned call, signed by the bot alone.

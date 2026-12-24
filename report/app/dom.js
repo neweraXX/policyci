@@ -8,8 +8,16 @@ export function el(tag, attributes = {}, ...children) {
 
 export const txLink = (hash) => el('a', { class: 'tx', href: `https://stellar.expert/explorer/testnet/tx/${hash}` }, hash.slice(0, 8));
 
-/** What went wrong, for a reader. Each browser has its own words for "no answer", and the SDK rewraps them. */
-export const reason = ({ message }) => (/failed to fetch|load failed|networkerror|network error/i.test(message) ? 'the test network could not be reached' : message);
+/**
+ * What went wrong, for a reader. Each browser has its own words for "no answer", and the SDK rewraps them.
+ * A rate-limited RPC throws the axios error it got (`.response.status`); the axios message itself names the
+ * status code too, so a non-axios error that happens to say the same thing is read the same way.
+ */
+export const reason = ({ message, response }) => {
+  if (response?.status === 429 || /status code 429|too many requests/i.test(message)) return 'the test network is busy right now';
+  if (/failed to fetch|load failed|networkerror|network error/i.test(message)) return 'the test network could not be reached';
+  return message;
+};
 
 /** Runs one task at a time: the button is off meanwhile, and a newer run makes an older answer void. */
 export function runner(button, busyText) {

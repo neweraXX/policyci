@@ -25,6 +25,8 @@ async function withRetry(request) {
     const timeout = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('the network did not answer in time')), TIMEOUT_MS); });
     try { return await Promise.race([request(), timeout]); } catch (error) {
       if (attempt === ATTEMPTS) throw error;
+      // A rate-limited RPC (429) needs a moment, not a second request right away.
+      await new Promise((resolve) => setTimeout(resolve, attempt * 500));
     } finally { clearTimeout(timer); }
   }
 }

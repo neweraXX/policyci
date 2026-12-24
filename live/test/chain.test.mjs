@@ -96,6 +96,32 @@ test('an address that is not an account is refused', async () => {
   await assert.rejects(readAccount(other, sdk, BLEND_POOL), NotAnAccount);
 });
 
+test('a rate-limited RPC (429) is retried, with a pause, instead of failing on the first answer', async () => {
+  const base = server({ rules });
+  let calls = 0;
+  const flaky = {
+    ...base,
+    getLatestLedger: async () => {
+      calls += 1;
+      if (calls <= 2) { const error = new Error('Request failed with status code 429'); error.response = { status: 429 }; throw error; }
+      return base.getLatestLedger();
+    },
+  };
+  const started = Date.now();
+  const state = await readAccount(flaky, sdk, ACCOUNT);
+  assert.deepEqual(state.missing, []);
+  assert.equal(calls, 4, 'the first ledger read took all three tries; the second succeeded on its first');
+  assert.ok(Date.now() - started >= 500, 'paused before at least one retry instead of asking again right away');
+});
+
+test('a rate-limited RPC that never recovers is given up on after three tries, not retried forever', async () => {
+  const always429 = {
+    ...server({ rules }),
+    getLatestLedger: async () => { const error = new Error('Request failed with status code 429'); error.response = { status: 429 }; throw error; },
+  };
+  await assert.rejects(readAccount(always429, sdk, ACCOUNT), /429/);
+});
+
 const install = (settings) => xdr.ScVal.scvMap(settings.map(([policy, value]) => new xdr.ScMapEntry({ key: address(policy), val: value })));
 const add = (added, settings = []) => ({ account: ACCOUNT, fn: 'add_context_rule', args: [null, null, null, null, install(settings)].map((arg) => arg ?? xdr.ScVal.scvVoid()), added });
 const after = ({ added, ...change }, options = {}) => readAfter(server({ rules, added, ...options }), sdk, change);

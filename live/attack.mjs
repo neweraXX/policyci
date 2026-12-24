@@ -6,6 +6,7 @@ const REQUEST = { WithdrawCollateral: 3, Borrow: 4 };
 const REWARD_IDS = [6]; // the reward stream of the pool's USDC borrowers
 const VALID_LEDGERS = 60;
 const TIMEOUT_MS = 15_000;
+const ATTEMPTS = 3;
 
 export function demoBot(sdk) {
   return sdk.Keypair.fromRawEd25519Seed(sdk.hash(new TextEncoder().encode(DEMO_BOT_SEED_TEXT)));
@@ -70,10 +71,17 @@ function refusal(sdk, events) {
   return null;
 }
 
-async function withTimeout(request) {
-  let timer;
-  const late = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('the network did not answer in time')), TIMEOUT_MS); });
-  try { return await Promise.race([request, late]); } finally { clearTimeout(timer); }
+// `request` is called fresh on every attempt: simulating the same built transaction again is harmless, nothing is sent.
+async function withRetry(request) {
+  for (let attempt = 1; ; attempt += 1) {
+    let timer;
+    const timeout = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('the network did not answer in time')), TIMEOUT_MS); });
+    try { return await Promise.race([request(), timeout]); } catch (error) {
+      if (attempt === ATTEMPTS) throw error;
+      // A rate-limited RPC (429) needs a moment, not a second request right away.
+      await new Promise((resolve) => setTimeout(resolve, attempt * 500));
+    } finally { clearTimeout(timer); }
+  }
 }
 
 /**
@@ -86,7 +94,7 @@ export async function simulateCall(server, sdk, { call, account, ruleId, verifie
     const transaction = new sdk.TransactionBuilder(new sdk.Account(sdk.Keypair.random().publicKey(), '0'), {
       fee: '100', networkPassphrase: sdk.Networks.TESTNET,
     }).addOperation(sdk.Operation.invokeContractFunction({ contract: pool, function: call.fn, args, auth })).setTimeout(60).build();
-    return withTimeout(server._simulateTransaction(transaction));
+    return withRetry(() => server._simulateTransaction(transaction));
   };
   // Unsigned first: the network answers with the authorization this call needs, or with the pool's own refusal.
   const draft = await simulate([]);

@@ -80,6 +80,23 @@ test('an address that is not a contract is refused without asking the network', 
   await browser.until(`/not a contract address/.test(document.querySelector('#report').innerText)`);
 });
 
+// A rate-limited RPC throws the axios error it got; the page is expected to read `.response.status`, not the raw message.
+const FAKE_429 = `(() => {
+  let sdk;
+  Object.defineProperty(window, 'StellarSdk', { configurable: true, get: () => sdk, set: (value) => {
+    sdk = value;
+    value.rpc.Server.prototype.getLatestLedger = async () => { const error = new Error('Request failed with status code 429'); error.response = { status: 429 }; throw error; };
+  } });
+})()`;
+
+test('a rate-limited RPC (429) is shown as busy, not as the raw error the SDK threw', async () => {
+  const { identifier } = await browser.send('Page.addScriptToEvaluateOnNewDocument', { source: FAKE_429 });
+  await go('index.html?account=CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF');
+  await browser.until(`/Could not check/.test(document.querySelector('#report').innerText)`);
+  assert.match(await textOf('#report'), /Could not check[\s\S]*the test network is busy right now/);
+  await browser.send('Page.removeScriptToEvaluateOnNewDocument', { identifier });
+});
+
 // An account whose permission name is markup, answered inside the page instead of by testnet.
 const HOSTILE = '<img src=x onerror="window.hacked = true">';
 const FAKE_TESTNET = `(() => {

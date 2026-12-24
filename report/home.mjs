@@ -55,6 +55,17 @@ ${oneSignature(signature, demo.policies.call_guard)}
 <div class="report" id="report" aria-live="polite"><p>The answer appears here: every key on the account, what it may call, and what looks wrong.</p></div>
 </section>
 
+<section class="before-after" aria-labelledby="before-after-title">
+<h2 id="before-after-title">Before you rely on a bot’s key</h2>
+<ul class="comparisons">
+<li class="comparison"><span class="was"><span class="mark" aria-hidden="true">✕</span><span>A rate limit alone still lets the bot pay itself</span></span><span class="arrow" aria-hidden="true">→</span><span class="now"><span class="mark" aria-hidden="true">✓</span><span>Add <code>call_guard</code>, and the same key is blocked, <code>#3306</code></span></span><small><a href="https://stellar.expert/explorer/testnet/tx/085c000cc0ad2f4d5890430ba8ec5855276fd463db31b98197895ff611af5002">085c000c</a> → <a href="https://stellar.expert/explorer/testnet/tx/f6412c06435576adc69399d24d0334c1c278ba92ca8790d6db5b8b7b789ea786">f6412c06</a></small></li>
+<li class="comparison"><span class="was"><span class="mark" aria-hidden="true">✕</span><span>One permission added later opens a way around the guard above</span></span><span class="arrow" aria-hidden="true">→</span><span class="now"><span class="mark" aria-hidden="true">✓</span><span>The preview flags it before anyone signs</span></span><small><a href="#happened">The recorded sequence above</a></small></li>
+<li class="comparison"><span class="was"><span class="mark" aria-hidden="true">✕</span><span>No outside account has checked this</span></span><span class="arrow" aria-hidden="true">→</span><span class="now"><span class="mark" aria-hidden="true">✓</span><span>${field.answered} testnet addresses not identified as ours, checked by the same tool; ${field.problems['any-function']} flagged (below)</span></span></li>
+<li class="comparison"><span class="was"><span class="mark" aria-hidden="true">✕</span><span>Permission changes get reviewed by hand, if at all</span></span><span class="arrow" aria-hidden="true">→</span><span class="now"><span class="mark" aria-hidden="true">✓</span><span>A public GitHub job rejects the open example</span></span><small><a href="${REPO}/actions/workflows/permission-gate.yml">permission-gate.yml</a>, public</small></li>
+<li class="comparison"><span class="was"><span class="mark" aria-hidden="true">✕</span><span>A permission lists two signers, so it should need both</span></span><span class="arrow" aria-hidden="true">→</span><span class="now"><span class="mark" aria-hidden="true">✓</span><span>With a policy attached, it may not</span></span><small><a href="https://github.com/OpenZeppelin/stellar-contracts/blob/v0.8.0/packages/accounts/README.md">OpenZeppelin documents this</a></small></li>
+</ul>
+</section>
+
 <section class="ran">
 <h2>We ran it on ${field.answered} addresses not identified as ours</h2>
 <p class="lead">We pointed policyci at testnet addresses that someone else gave a key to call another contract, over the week the network still keeps, and ran the same check on each — one address per contract, so it is not us picking the easy ones.</p>

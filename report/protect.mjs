@@ -10,13 +10,13 @@ function snippetFrom(source) {
 const command = (text) => `<pre tabindex="0"><code>${escapeHtml(text)}</code></pre>`;
 const run = 'NET=1 scripts/noderun.sh node examples/bot-permission.mjs';
 
-const PROBLEMS = { 'any-function': 'can call everything in the pool', 'way-around': 'has a way around its guard' };
+const PROBLEMS = { 'any-function': 'Can call everything in the pool', 'way-around': 'Has a way around its guard' };
 
 /** What the check said about one key after a step. */
 function answerFor({ permissions, problems, not_judged: unknown }) {
   if (unknown.length) throw new Error('the repair record has an incomplete check');
-  if (!permissions.length) return '<span class="none">no permission</span>';
-  return problems.length ? `<strong class="bad">${problems.map((id) => PROBLEMS[id]).join(', ')}</strong>` : '<strong class="good">no problem found</strong>';
+  if (!permissions.length) return '<span class="none">No permission</span>';
+  return problems.length ? `<strong class="bad">${problems.map((id) => PROBLEMS[id]).join(', ')}</strong>` : '<strong class="good">No problem found</strong>';
 }
 
 /** What a withdrawal did, from its own events. A block counts only when our guard raised it. */

@@ -66,6 +66,38 @@ test('the first page shows the real-accounts numbers from the evidence file', as
   }
 });
 
+test('the before/after list on the first page reads its field-check numbers from the evidence file, and every row has its text in one wrapping span', async () => {
+  const field = await load('field-results.json');
+  const { home } = await build();
+  const start = home.indexOf('class="before-after"');
+  const listEnd = home.indexOf('</ul>', start) + '</ul>'.length;
+  const section = home.slice(start, listEnd); // right up to the list's own closing tag, not the next section
+  assert.ok(section.includes(`${field.answered} testnet addresses not identified as ours, checked by the same tool; ${field.problems['any-function']} flagged`), 'field-check row');
+  const rows = section.split('<li class="comparison">').slice(1);
+  assert.equal(rows.length, 5, 'five rows');
+  // A flex child of .was/.now that is bare text (not wrapped in its own span) does not wrap as one
+  // paragraph alongside a sibling <code> -- broke visibly in row 1 on mobile on 24/12. Require each
+  // side to be EXACTLY <span class="mark">…</span><span>…</span>, nothing more, nothing bare.
+  // The text span's own content may only be plain text, a <code>…</code> run or an <a …>…</a> run --
+  // never another tag (a stray <span> would silently fall into a lazier capture instead of failing).
+  const TEXT = '(?:[^<]|<code>[^<]*<\\/code>|<a [^>]*>[^<]*<\\/a>)*';
+  const SIDE = new RegExp(`^<span class="(was|now)"><span class="mark" aria-hidden="true">[^<]+</span><span>(${TEXT})</span></span>`);
+  for (const row of rows) {
+    const was = SIDE.exec(row);
+    assert.ok(was?.[1] === 'was', `row must open with a well-formed .was: ${row.slice(0, 60)}`);
+    const afterWas = row.slice(was[0].length);
+    const arrow = /^<span class="arrow" aria-hidden="true">[^<]+<\/span>/.exec(afterWas);
+    assert.ok(arrow, `row must have an arrow right after .was: ${afterWas.slice(0, 60)}`);
+    const afterArrow = afterWas.slice(arrow[0].length);
+    const now = SIDE.exec(afterArrow);
+    assert.ok(now?.[1] === 'now', `row must have a well-formed .now right after the arrow: ${afterArrow.slice(0, 60)}`);
+    const rest = afterArrow.slice(now[0].length);
+    // $ matters: without it, anything after a valid-looking </li> would silently pass (Codex review 3).
+    // Every row ends either with the next row starting right away, or (the last row) the list's own </ul>.
+    assert.match(rest, /^(<small>[\s\S]*?<\/small>)?<\/li>\s*(<\/ul>)?$/s, `row must end right after .now, with only an optional <small>, and nothing after </li> but whitespace and the list's own close: ${rest.slice(0, 80)}`);
+  }
+});
+
 test('the first page is built only while the recorded story still says blocked, signed, paid', async () => {
   const record = await load('signature.json');
   const { policies: { call_guard: guard } } = JSON.parse(await fs.readFile(path.join(ROOT, 'live/accounts.json'), 'utf8'));

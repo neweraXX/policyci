@@ -45,7 +45,7 @@ ${scripts.join('\n')}
 <main id="main" class="wide">
 ${body}
 </main>
-<footer class="wide"><p>Stellar testnet only. <code>call_guard</code> is unaudited. A clean result means these checks found nothing, not that an account is safe.</p></footer>
+<footer class="wide"><p>An open-source tool for OpenZeppelin smart accounts. Stellar testnet only. <code>call_guard</code> is unaudited. A clean result means these checks found nothing, not that an account is safe.</p></footer>
 </body>
 </html>
 `;

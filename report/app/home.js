@@ -1,3 +1,2 @@
-import './try.js';
+import './sign.js';
 import './check.js';
-import './preview.js';

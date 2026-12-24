@@ -1,0 +1,27 @@
+name: policyci
+description: Fail a job when a bot key on an OpenZeppelin smart account (Stellar testnet) can do too much, now or after an unsigned permission change.
+inputs:
+  key:
+    description: The bot's public key, G… or 64 hex characters. Required, because full control is only a problem when the key is the bot's.
+    required: true
+  account:
+    description: The account to check as it is now (C…). Give this or `transaction`.
+    default: ''
+  transaction:
+    description: A file in the repository with an unsigned transaction that adds or removes a permission, as base64 XDR.
+    default: ''
+outputs:
+  result:
+    description: clean, problem, incomplete or network
+    value: ${{ steps.answer.outputs.result }}
+runs:
+  using: composite
+  steps:
+    - id: answer
+      shell: bash
+      env: # values reach the script as variables, never as code
+        ACCOUNT: ${{ inputs.account }}
+        TRANSACTION: ${{ inputs.transaction }}
+        KEY: ${{ inputs.key }}
+        HERE: ${{ github.action_path }}
+      run: '"$HERE/scripts/action.sh"'

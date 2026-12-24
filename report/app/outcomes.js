@@ -48,6 +48,19 @@ export function outcome(id, { passed, by, code, value, live = false }) {
   return { state: by === 'call_guard' ? 'blocked' : 'other', chip: '', title, detail: `${detail}${suffix}` };
 }
 
+/** The account of the first picture: now, and after each change someone might sign. */
+export const NOW = { state: 'blocked', chip: '', title: 'The bot cannot take the money', detail: 'It may claim rewards and withdraw, both to the account only.' };
+export const CHANGES = {
+  open: {
+    name: 'With no limits', note: 'The guarded permission stays, and an open one is added', icon: 'unlocked',
+    after: { state: 'taken', chip: 'money', title: 'The bot can take the money', detail: 'The guard is still there, but the bot chooses which permission to use.' },
+  },
+  guarded: {
+    name: 'With the same guard', note: 'A second guarded permission is added', icon: 'shield',
+    after: { state: 'blocked', chip: '', title: 'The bot still cannot', detail: 'Both permissions send money to the account only.' },
+  },
+};
+
 export const GATE_SAYS = { taken: 'lets it through', loan: 'lets it through', fine: 'lets it through', blocked: 'stops it', other: '', busy: 'checking…' };
 const MONEY = {
   taken: ['went to the bot', 'would go to the bot'], loan: ['now owes a loan', 'would owe a loan'],

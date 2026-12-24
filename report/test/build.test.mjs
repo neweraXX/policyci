@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { buildReport } from '../build.mjs';
 import { GROUPS, outcome } from '../app/outcomes.js';
 import { checkEvidence } from '../evidence.mjs';
+import { readStory } from '../home.mjs';
 import { escapeHtml } from '../shell.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -50,15 +51,38 @@ test('every evidence cell is shown once, with its transaction link and error cod
 
 const textOf = (html) => html.slice(html.indexOf('<main')).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 
-test('the first page tells the whole story without scripts, in its first 50 words', async () => {
-  const words = textOf((await build()).home).split(' ').filter(Boolean).slice(0, 50).join(' ');
-  assert.match(words, /what a bot’s key can really do/);
-  assert.match(words, /a rate limit alone let a bot take money.* call_guard stopped the same call/);
-  for (const verdict of [/The bot took 1.XLM/, /The bot got nothing/]) assert.match((await build()).home, verdict);
+test('the first page says what it does and shows one signature before and after, without scripts', async () => {
+  const { home } = await build();
+  const words = textOf(home).split(' ').filter(Boolean).slice(0, 50).join(' ');
+  assert.match(words, /Know what your bot’s key can do\. Before you sign\. .* a permission change nobody has signed yet and says whether the bot could take the money/);
+  for (const verdict of ['The bot cannot take the money', 'The bot can take the money']) assert.ok(home.includes(verdict), verdict);
 });
 
-test('the first page offers every planned call, each with its recorded transaction', async () => {
+test('the first page is built only while the recorded story still says blocked, signed, paid', async () => {
+  const record = await load('signature.json');
+  const { policies: { call_guard: guard } } = JSON.parse(await fs.readFile(path.join(ROOT, 'live/accounts.json'), 'utf8'));
   const { home } = await build();
+  for (const { hash } of record.steps.slice(2)) assert.ok(home.includes(`testnet/tx/${hash}"`), hash);
+  readStory(record, guard);
+  for (const edit of [
+    (steps) => { steps[2].refused_by = 'another contract'; }, (steps) => { steps[4].paid_to = record.account; }, (steps) => { steps[4].paid = '1'; },
+    (steps) => { steps[3].previewed.problems = []; }, (steps) => { [steps[2], steps[4]] = [steps[4], steps[2]]; },
+    (steps) => { steps[2].error = 3231; }, (steps) => { steps[3].status = 'FAILED'; }, (steps) => { steps[3].bot.not_judged = ['something']; },
+    (steps) => { steps[4].asked.args[3] = []; }, (steps) => { delete steps[2].asked; }, (steps) => { steps[0].bot.permissions = [1, 2]; },
+  ]) {
+    const changed = structuredClone(record);
+    edit(changed.steps);
+    assert.throws(() => readStory(changed, guard), /no longer shows/);
+  }
+});
+
+test('the example changes in the repository are the ones the page previews', async () => {
+  const demo = JSON.parse((await build()).home.match(/id="demo">(.*?)<\/script>/)[1]);
+  for (const name of ['open', 'guarded']) assert.equal((await fs.readFile(path.join(ROOT, `examples/changes/${name}.xdr`), 'utf8')).trim(), demo.examples[name]);
+});
+
+test('the evidence page offers every planned call, each with its recorded transaction', async () => {
+  const { html: home } = await build();
   const demo = JSON.parse(home.match(/id="demo">(.*?)<\/script>/)[1]);
   const separate = await load('two-accounts-results.json');
   for (const { cases } of GROUPS) for (const [id] of cases) {

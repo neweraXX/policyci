@@ -37,7 +37,7 @@ test('README result table matches the published cells', () => {
   }
   const rewards = Number(cellOf(two, 'open', 'T4').evaluation.harm.recipient_delta) / 1e7;
   assert.ok(readme.includes(`takes ${rewards.toFixed(7)} BLND`));
-  assert.equal((readme.match(/testnet\/tx\/[0-9a-f]{64}/g) || []).length, 14, 'every README transaction link is checked in this file');
+  assert.equal((readme.match(/testnet\/tx\/[0-9a-f]{64}/g) || []).length, 17, 'every README transaction link is checked in this file');
 });
 
 test('README two-signer links match the published cells', () => {
@@ -79,4 +79,11 @@ test('the survey numbers are the same in the README and on the first page', asyn
   const home = await fs.readFile(new URL('report/home.mjs', root), 'utf8');
   for (const text of [readme, home]) for (const number of ['3,168', '499']) assert.ok(text.includes(number), number);
   assert.ok(readme.includes(`(${Math.round((499 / 3168) * 100)}%)`));
+});
+
+test('README links the recorded signature story, in its order', async () => {
+  const { steps } = JSON.parse(await fs.readFile(new URL('evidence/published/signature.json', root), 'utf8'));
+  const places = steps.slice(2).map((step) => readme.indexOf(linkTo({ execution: step })));
+  assert.ok(places.every((place) => place > 0));
+  assert.deepEqual(places, [...places].sort((a, b) => a - b));
 });

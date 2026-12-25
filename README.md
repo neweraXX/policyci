@@ -34,7 +34,7 @@ An account lets a bot use a Blend lending pool: claim rewards and withdraw, both
 | **claim rewards to the bot's address** | **the bot takes 0.0000209 BLND**¹ [`e7df46bf`](https://stellar.expert/explorer/testnet/tx/e7df46bfb13f2fe9f57a8b7db44e5d08a755d7dfdf2b35e539ab212641f2a1fa) | **blocked, `#3306`** [`49a3cda7`](https://stellar.expert/explorer/testnet/tx/49a3cda73db0d957838a68d143ec852bfd54fde346dc10e766465bcfcec51058) |
 | borrow USDC inside a withdrawal | passes, though nobody meant to allow it [`92fb3e29`](https://stellar.expert/explorer/testnet/tx/92fb3e29389b975e0230b28a4432e56519833f2016febe656f189cc055b4bfeb) | blocked, `#3307` [`f0f796b5`](https://stellar.expert/explorer/testnet/tx/f0f796b5366d612bee9c83943d7892776384e7cfdddac535447ba8c761830bd4) |
 
-Each link is a real transaction. `call_guard` is a policy contract written in this repo ([source](contracts/call_guard)); the error codes are its own.
+Each link is a real transaction. `call_guard` is a policy contract written in this repo ([source](contracts/call_guard), on testnet at [`CAE5WERE…CIWD`](https://stellar.expert/explorer/testnet/contract/CAE5WEREVCOO6DPFQUQG4IX3JN5YKXBSWCEGHQUONSMX6VDZHP7ZCIWD)); the error codes are its own.
 
 **With a rate limit, one of two signers is enough.** A permission that lists the owner and the bot, with no policy, needs both signatures: the bot alone is refused, `#3002` [`9df1e91d`](https://stellar.expert/explorer/testnet/tx/9df1e91d28c7c00be5f36730cf9623872b290f74b540e1ec5db887026668ad5d). Add a rate limit to the same kind of permission and the bot alone takes 1 XLM [`d047e099`](https://stellar.expert/explorer/testnet/tx/d047e099ef8794bb7f6e73717d7e42d822bd411183923cec86cd9685c693ce83). With a policy attached, the account leaves the decision to the policy, and a rate limit does not count signatures. OpenZeppelin [documents this](https://github.com/OpenZeppelin/stellar-contracts/blob/v0.8.0/packages/accounts/README.md); `make check` finds the accounts where it matters.
 
@@ -52,9 +52,9 @@ We counted permissions being added, ledgers 6281117-6401976. Many of these are t
 
 We did not stop at counting. `scripts/field-check.mjs` runs the same check the CLI does, on addresses not identified as ours: one per contract that a key was delegated to on testnet, picked by the hash of the address so the choice does not depend on run order (not a claim that every account we filter out is really ours — see the script). On 24 December 2026, of 801 addresses tried, 62 were not an OpenZeppelin account by the time we read them and 739 answered. 133 of those 739 came back with nothing left unjudged, and **85 answers carry the `any-function` finding: a key that can call every function of its contract** — most of the 85 still have something else these checks could not read, and the output says what. A median of 3.7 seconds each. Totals only, never an address: [`evidence/published/field-results.json`](evidence/published/field-results.json), regenerate with `NET=1 scripts/noderun.sh node scripts/field-check.mjs`.
 
-## Check it yourself
+## How to run
 
-Needs Docker, `make` and `git`.
+No install: open [the live site](https://neweraxx.github.io/policyci/) and press "Check it live". From a clone, you need Docker, `make` and `git`, and no keys or environment variables.
 
 ```bash
 make build          # once, needs network

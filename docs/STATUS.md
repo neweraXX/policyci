@@ -14,11 +14,12 @@
 - A GitHub Action (`action.yml`) that stops a permission change in a pull request, run on every push here in `permission-gate`.
 - Website tests in Chromium, also in CI.
 - Website: five bot calls on two accounts, recorded and live; the same check for your own account, for all keys or the bot's; the evidence; a guide to a guarded permission.
+- A small language model playing the bot, with and without the guard: 24 runs, simulated only ([notes and limits](../live/agent-replay-README.md)).
 - `make demo`, `make verify-online` over all 71 published cells; both workflows run on GitHub (`ci` on push, `watch` daily).
 
 ## Not done
 
-- An agent driving the delegate key.
+- An agent that holds the key and sends its own transactions; the model's calls are only simulated.
 - No mainnet or production deployment is in scope.
 
 ## Known gaps

@@ -157,7 +157,7 @@ const fake429 = (errorJs) => `(() => {
   let sdk;
   Object.defineProperty(window, 'StellarSdk', { configurable: true, get: () => sdk, set: (value) => {
     sdk = value;
-    value.rpc.Server.prototype.getLatestLedger = async () => { throw ${errorJs}; };
+    value.rpc.Server.prototype.getLedgerEntries = async () => { throw ${errorJs}; };
   } });
 })()`;
 const FAKE_429_STATUS = fake429("Object.assign(new Error('Network Error'), { response: { status: 429 } })");
@@ -190,11 +190,10 @@ const FAKE_TESTNET = `(() => {
     const instance = xdr.ScVal.scvContractInstance(new xdr.ScContractInstance({
       executable: xdr.ContractExecutable.contractExecutableWasm(new Uint8Array(32)), storage: [new xdr.ScMapEntry({ key: xdr.ScVal.scvVec([symbol('NextId')]), val: u32(1) })],
     }));
-    value.rpc.Server.prototype.getLatestLedger = async () => ({ sequence: 50 });
-    value.rpc.Server.prototype.getLedgerEntries = async () => ({ entries: [{ val: { contractData: () => ({ val: () => instance }) } }] });
+    value.rpc.Server.prototype.getLedgerEntries = async (key) => ({ latestLedger: 50, entries: [{ key, val: { contractData: () => ({ val: () => instance }) } }] });
     value.rpc.Server.prototype._simulateTransaction = async (transaction) => {
       const name = transaction.operations[0].func.invokeContract().functionName().toString();
-      return { results: [{ xdr: (name === 'get_context_rules_count' ? u32(1) : rule).toXDR('base64') }] };
+      return { latestLedger: 50, results: [{ xdr: (name === 'get_context_rules_count' ? u32(1) : rule).toXDR('base64') }] };
     };
   } });
 })()`;

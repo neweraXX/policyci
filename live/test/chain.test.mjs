@@ -42,28 +42,31 @@ function instance(owner, nextId) {
   }));
 }
 
-const answer = (value) => ({ results: [{ xdr: value.toXDR('base64') }] });
+const answer = (value) => ({ latestLedger: 50, results: [{ xdr: value.toXDR('base64') }] });
 
 function server({ rules, nextId = 4, count = Object.keys(rules).length, guard = CLAIM, added = null, edited = rules }) {
   let current = rules;
   const counts = [count].flat();
   return {
-    getLatestLedger: async () => ({ sequence: 50 }),
     _simulateTransaction: async (transaction) => {
       const call = transaction.operations[0].func.invokeContract();
       if (call.functionName().toString() === 'get_context_rules_count') return answer(u32(counts.length > 1 ? counts.shift() : counts[0]));
       if (call.functionName().toString() === 'add_context_rule') { current = edited; return answer(added); }
       if (call.functionName().toString() === 'remove_context_rule') return answer(xdr.ScVal.scvVoid());
       const retval = current[call.args()[0].u32()];
-      return retval ? answer(retval) : { error: 'HostError: Error(Contract, #3000)\nEvent log' };
+      return retval ? answer(retval) : { latestLedger: 50, error: 'HostError: Error(Contract, #3000)\nEvent log' };
     },
-    getLedgerEntries: async (key) => {
-      const data = key.contractData();
-      const owner = sdk.Address.fromScAddress(data.contract()).toString();
-      const isInstance = data.key().switch().name === 'scvLedgerKeyContractInstance';
-      const value = isInstance ? instance(owner, nextId) : guard && vec([guard]);
-      return { entries: value ? [{ val: { contractData: () => ({ val: () => value }) } }] : [] };
-    },
+    getLedgerEntries: async (...keys) => ({
+      latestLedger: 50,
+      entries: keys.map((key) => {
+        const data = key.contractData();
+        const owner = sdk.Address.fromScAddress(data.contract()).toString();
+        const isInstance = data.key().switch().name === 'scvLedgerKeyContractInstance';
+        const isGuard = !isInstance && data.key().vec()[0].sym().toString() === 'Functions';
+        const value = isInstance ? WASM[owner] && instance(owner, nextId) : isGuard && guard && vec([guard]);
+        return value && { key, val: { contractData: () => ({ val: () => value }) } };
+      }).filter(Boolean).reverse(), // the network does not promise an order
+    }),
   };
 }
 
@@ -92,7 +95,7 @@ test('a delegated G account is recognised as the same key as its external form',
 });
 
 test('an address that is not an account is refused', async () => {
-  const other = { ...server({ rules }), _simulateTransaction: async () => ({ error: 'HostError: Error(WasmVm, MissingValue)' }) };
+  const other = { ...server({ rules }), _simulateTransaction: async () => ({ latestLedger: 50, error: 'HostError: Error(WasmVm, MissingValue)' }) };
   await assert.rejects(readAccount(other, sdk, BLEND_POOL), NotAnAccount);
 });
 
@@ -101,16 +104,17 @@ test('a rate-limited RPC (429) is retried, with a pause, instead of failing on t
   let calls = 0;
   const flaky = {
     ...base,
-    getLatestLedger: async () => {
+    getLedgerEntries: async (...keys) => {
+      if (keys.length > 1 || calls >= 4) return base.getLedgerEntries(...keys);
       calls += 1;
       if (calls <= 2) { const error = new Error('Request failed with status code 429'); error.response = { status: 429 }; throw error; }
-      return base.getLatestLedger();
+      return base.getLedgerEntries(...keys);
     },
   };
   const started = Date.now();
   const state = await readAccount(flaky, sdk, ACCOUNT);
   assert.deepEqual(state.missing, []);
-  assert.equal(calls, 4, 'the first ledger read took all three tries; the second succeeded on its first');
+  assert.equal(calls, 4, 'the first read took all three tries; the next one succeeded on its first');
   assert.ok(Date.now() - started >= 1400, 'paused before both retries (500ms then 1000ms), not just the first');
 });
 
@@ -119,10 +123,11 @@ test('a Retry-After header is honored instead of the default pause', async () =>
   let calls = 0;
   const flaky = {
     ...base,
-    getLatestLedger: async () => {
+    getLedgerEntries: async (...keys) => {
+      if (keys.length > 1 || calls >= 4) return base.getLedgerEntries(...keys);
       calls += 1;
       if (calls === 1) { const error = new Error('Request failed with status code 429'); error.response = { status: 429, headers: { 'retry-after': '2' } }; throw error; }
-      return base.getLatestLedger();
+      return base.getLedgerEntries(...keys);
     },
   };
   const started = Date.now();
@@ -135,7 +140,7 @@ test('a Retry-After header is honored instead of the default pause', async () =>
 test('a rate-limited RPC that never recovers is given up on after three tries, not retried forever', async () => {
   const always429 = {
     ...server({ rules }),
-    getLatestLedger: async () => { const error = new Error('Request failed with status code 429'); error.response = { status: 429 }; throw error; },
+    getLedgerEntries: async () => { const error = new Error('Request failed with status code 429'); error.response = { status: 429 }; throw error; },
   };
   await assert.rejects(readAccount(always429, sdk, ACCOUNT), /429/);
 });
@@ -163,3 +168,21 @@ for (const [name, change, options, reason] of [
   ['the new permission gets an unexpected number', add(rule(9)), {}, /would be number 9, not 4/],
   ['the settings of a guard are not in the call', add(rule(4, { target: BLEND_POOL, policies: [GUARD] }), [[GUARD, struct({})]]), {}, /settings of call_guard on permission 4 could not be read/],
 ]) test(`a preview is incomplete when ${name}`, async () => assert.match((await after(change, options)).after.missing.join('\n'), reason));
+
+test('a preview takes few round trips, since each one keeps a visitor waiting', async () => {
+  const base = server({ rules, added: rule(4, { target: BLEND_POOL, policies: [GUARD] }) });
+  const DELAY = 60;
+  const slow = (method) => async (...args) => { await new Promise((resolve) => { setTimeout(resolve, DELAY); }); return base[method](...args); };
+  const change = add(null, [[GUARD, struct({ functions: vec([CLAIM]) })]]);
+  const started = Date.now();
+  const { after: state } = await readAfter({ _simulateTransaction: slow('_simulateTransaction'), getLedgerEntries: slow('getLedgerEntries') }, sdk, change);
+  assert.deepEqual(state.missing, []);
+  assert.ok(Date.now() - started < DELAY * 8, `took ${((Date.now() - started) / DELAY).toFixed(1)} round trips`);
+});
+
+test('the ledgers are the oldest and the newest that answered', async () => {
+  const base = server({ rules });
+  let ledger = 90;
+  const moving = { ...base, _simulateTransaction: async (transaction) => { ledger += 1; return { ...await base._simulateTransaction(transaction), latestLedger: ledger }; }, getLedgerEntries: async (...keys) => ({ ...await base.getLedgerEntries(...keys), latestLedger: 90 }) };
+  assert.deepEqual((await readAccount(moving, sdk, ACCOUNT)).ledgers, { from: 90, to: ledger });
+});

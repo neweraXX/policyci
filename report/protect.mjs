@@ -78,7 +78,7 @@ ${command(`make check ACCOUNT=C… KEY=G…old\n${run} remove C…account NUMBER
 
 ${walkthrough(repair, demo.policies.call_guard)}`;
   return page({
-    file: 'protect.html', title: 'policyci: protect an account', body,
+    file: 'protect.html', blocked: guarded.get('guarded/T3'), title: 'policyci: protect an account', body,
     description: 'Four steps to give a bot a key on a Stellar smart account that can claim and withdraw to the account, and nothing else.',
   });
 }

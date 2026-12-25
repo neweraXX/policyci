@@ -1,21 +1,19 @@
-# Màu: bảng tương phản
+# Colour contrast
 
-Tính 24/12/2026 theo công thức WCAG tương đối (sRGB→linear→luminance→ratio), số thật không làm tròn sớm. Soát hai lần độc lập (Claude + Codex phiên review kiến trúc), khớp tới 2 số lẻ. Nguồn: `UI-SPEC.md` mục 8.
+WCAG 2 relative-luminance ratios for the pairs `report/style.css` uses, last computed on 25 December 2026. `report/test/build.test.mjs` fails when a text pair drops below 4.5:1.
 
-| Cặp | Hex | Tỉ lệ | Ngưỡng cần | Đạt |
-|---|---|---:|---|---|
-| `--text` / `--canvas` | `#1c1f25` / `#eff0f3` | 14.49:1 | 4.5:1 (chữ thường) | ✅ |
-| `--text` / `--surface` | `#1c1f25` / `#ffffff` | 16.51:1 | 4.5:1 | ✅ |
-| `--muted` / `--canvas` | `#4d525c` / `#eff0f3` | 6.88:1 | 4.5:1 | ✅ |
-| `--muted` / `--surface` | `#4d525c` / `#ffffff` | 7.84:1 | 4.5:1 | ✅ |
-| `--link` / `--surface` | `#2c3f96` / `#ffffff` | 9.30:1 | 4.5:1 | ✅ |
-| trắng / `--strong` (khối CI, code) | `#ffffff` / `#22284d` | 14.20:1 | 4.5:1 | ✅ |
-| `--danger` / `--danger-soft` | `#a3241d` / `#fdf0ee` | 6.68:1 | 4.5:1 | ✅ |
-| `--ok-text` / `--ok-soft` | `#1f5a36` / `#edf6f0` | 7.40:1 | 4.5:1 | ✅ |
-| trắng / `--brand` (nút đặc) | `#ffffff` / `#4055c4` | 6.34:1 | 4.5:1 | ✅ |
-| `--control` / `--surface` (viền input/control, không phải chữ) | `#787d88` / `#ffffff` | 4.13:1 | 3:1 | ✅ |
-| `--line` / `--surface` (viền phân cách, trang trí) | `#cdd0d8` / `#ffffff` | 1.54:1 | không bắt buộc | — |
+| Text | Ground | Used for | Ratio | Needs |
+|---|---|---|---:|---:|
+| `text` `#161616` | `canvas` `#ffffff` | body text | 18.10:1 | 4.5:1 |
+| `text` `#161616` | `soft` `#f5f5f5` | text on grey panels | 16.60:1 | 4.5:1 |
+| `muted` `#5e5e5e` | `canvas` `#ffffff` | secondary text | 6.48:1 | 4.5:1 |
+| `muted` `#5e5e5e` | `soft` `#f5f5f5` | secondary text on grey panels | 5.95:1 | 4.5:1 |
+| `strong` `#111111` | `accent` `#c6f45d` | main button, ticks | 14.84:1 | 4.5:1 |
+| `strong` `#111111` | `danger-dot` `#ff8a76` | sign for danger | 8.23:1 | 4.5:1 |
+| `danger` `#b42318` | `danger-soft` `#fdeeec` | a leak in the tables | 5.83:1 | 4.5:1 |
+| `accent-text` `#45620c` | `accent-soft` `#f4fcdf` | a pass in the tables | 6.60:1 | 4.5:1 |
+| `accent` `#c6f45d` | `strong` `#111111` | lines and signs on black | 14.84:1 | 4.5:1 |
+| `#b8b8b8` | `strong` `#111111` | secondary text on black | 9.52:1 | 4.5:1 |
+| `control` `#858585` | `surface` `#ffffff` | borders of inputs and buttons | 3.69:1 | 3:1 |
 
-Không có cặp nào dưới ngưỡng. Khi đổi bất kỳ giá trị hex nào ở trên trong `report/style.css`, tính lại bảng này trước khi merge — đừng giả định một đổi nhỏ không ảnh hưởng tương phản.
-
-Cấu trúc token: root khai hex trực tiếp làm token vai trò (không có lớp "màu gốc" tách riêng); `scene()` có thêm lớp alias component (`--tone`/`--ground`) cho riêng sơ đồ.
+`accent` is a ground for dark text. It is never text on white. `line` only separates rows. Colour never carries a meaning alone: every state also has a word.

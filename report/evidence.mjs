@@ -225,7 +225,7 @@ make verify-online  # re-reads them from Horizon and Soroban RPC</code></pre>
 <p>Raw evidence: <a href="data/${separateFile}">separate accounts JSON</a>, <a href="data/${blendFile}">Blend JSON</a>, <a href="data/${extraFile}">harder calls JSON</a>, <a href="data/${tokenFile}">token JSON</a>.</p>
 </section>`;
   return page({
-    file: 'evidence.html', title: 'policyci: the evidence', body, scripts: scriptsFor(data, 'try.js'),
+    file: 'evidence.html', blocked: indexCells(separate).get('guarded/T3'), title: 'policyci: the evidence', body, scripts: scriptsFor(data, 'try.js'),
     description: `${all.length} Stellar testnet transactions that show which bot calls a smart-account permission lets through and which a policy blocks.`,
   });
 }

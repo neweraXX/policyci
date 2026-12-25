@@ -28,7 +28,7 @@ for (const page of PAGES) for (const width of [390, 768, 1440]) {
   test(`${page} at ${width}px: nothing overflows, nothing is refused by the security policy`, async () => {
     await go(page, { width, height: 844 });
     assert.ok(await browser.run('document.documentElement.scrollWidth <= innerWidth'), 'the page scrolls sideways');
-    assert.equal(await browser.run(`document.fonts.ready.then(() => document.fonts.check('16px "IBM Plex Sans"'))`), true);
+    assert.equal(await browser.run(`document.fonts.ready.then(() => document.fonts.check('16px "Geist"'))`), true);
     assert.deepEqual(browser.errors.filter((text) => /Content Security Policy|Refused|SyntaxError|TypeError|404/.test(text)), []);
   });
 }
@@ -37,6 +37,75 @@ test('on a phone both results are on the first screen', async () => {
   await go('index.html', { width: 390, height: 844 });
   const bottoms = await browser.run(`[...document.querySelectorAll('#now .verdict, #signed .verdict')].map((node) => node.getBoundingClientRect().bottom)`);
   assert.ok(bottoms.length === 2 && bottoms.every((bottom) => bottom <= 844), String(bottoms));
+});
+
+test('on a laptop both results are on the first screen', async () => {
+  await go('index.html', { width: 1440, height: 900 });
+  const bottoms = await browser.run(`[...document.querySelectorAll('#now .verdict, #signed .verdict')].map((node) => node.getBoundingClientRect().bottom)`);
+  assert.ok(bottoms.length === 2 && bottoms.every((bottom) => bottom <= 900), String(bottoms));
+});
+
+test('the light weight is loaded, and only large text uses it', async () => {
+  for (const page of PAGES) for (const width of [390, 1440]) {
+    await go(page, { width, height: 844 });
+    const light = await browser.run(`document.fonts.ready.then(() => [...document.querySelectorAll('body *')].filter((node) => [...node.childNodes].some((child) => child.nodeType === 3 && child.data.trim()) && getComputedStyle(node).fontWeight < 400).map((node) => [parseFloat(getComputedStyle(node).fontSize), node.textContent.slice(0, 40)]))`);
+    assert.ok(light.length > 0, `${page}: nothing is light`);
+    assert.deepEqual(light.filter(([size]) => size < 24), [], `${page} at ${width}px`);
+    assert.equal(await browser.run(`document.fonts.check('300 40px "Geist"')`), true);
+  }
+});
+
+test('the header button lands on the check, not under the header', async () => {
+  await go('protect.html', { width: 1440, height: 900 });
+  await click('nav .cta');
+  await browser.until(`location.pathname.endsWith('index.html') && document.querySelector('#check h2')?.getBoundingClientRect().top < 300`);
+  const [title, header] = await browser.run(`[document.querySelector('#check h2').getBoundingClientRect().top, document.querySelector('header').getBoundingClientRect().bottom]`);
+  assert.ok(title >= header, `${title} is above ${header}`);
+});
+
+test('the Evidence menu opens from the keyboard, and Escape closes it and gives the focus back', async () => {
+  await go('index.html');
+  const shown = () => browser.run(`getComputedStyle(document.querySelector('.menu')).display !== 'none'`);
+  assert.equal(await shown(), false);
+  await browser.run(`document.querySelector('.chevron').focus()`);
+  await click('.chevron');
+  assert.equal(await shown(), true);
+  assert.equal(await browser.run(`document.querySelector('.chevron').getAttribute('aria-expanded')`), 'true');
+  await browser.run(`document.querySelector('.menu a').focus()`);
+  await browser.press('Escape', 27);
+  assert.equal(await shown(), false);
+  assert.equal(await browser.run(`document.activeElement.className`), 'chevron');
+});
+
+test('the Evidence menu opens under the mouse and stays inside the window', async () => {
+  for (const width of [820, 1024, 1440]) {
+    await go('index.html', { width, height: 900 });
+    const [x, y] = await browser.run(`(({ x, y, width, height }) => [x + width / 2, y + height / 2])(document.querySelector('.has-menu > a').getBoundingClientRect())`);
+    await browser.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
+    await browser.until(`document.querySelector('.has-menu').classList.contains('open')`, 3000);
+    const { left, right } = await browser.run(`(({ left, right }) => ({ left, right }))(document.querySelector('.sheet').getBoundingClientRect())`);
+    assert.ok(left >= 0 && right <= width, `${left} to ${right} in ${width}`);
+    await browser.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 5, y: 700 });
+    await browser.until(`!document.querySelector('.has-menu').classList.contains('open')`, 3000);
+  }
+});
+
+test('Copy puts the exact command on the clipboard and says so', async () => {
+  await go('protect.html');
+  await browser.run(`Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (text) => { window.copied = text; } } })`);
+  await click('.copy');
+  await browser.until(`document.querySelector('.copy').textContent === 'Copied'`, 3000);
+  assert.equal(await browser.run(`window.copied === document.querySelector('.copybox pre').textContent`), true);
+  assert.match(await browser.run('window.copied'), /^NET=1 scripts\/noderun\.sh/);
+});
+
+test('a gate lights up when the pointer comes near, and only that one', async () => {
+  await go('index.html');
+  const lit = () => browser.run(`document.querySelectorAll('.lines .on').length`);
+  assert.equal(await lit(), 0);
+  const [x, y] = await browser.run(`(() => { document.documentElement.style.scrollBehavior = 'auto'; document.querySelector('.dark').scrollIntoView(); const spot = [...document.querySelectorAll('.dark .lines rect')].map((node) => node.getBoundingClientRect()).find(({ x, y }) => x > 20 && x < innerWidth - 40 && y > 90 && y < 800); return [spot.x + 9, spot.y + 9]; })()`);
+  await browser.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
+  await browser.until(`document.querySelectorAll('.dark .lines .on').length === 1`, 3000);
 });
 
 test('choosing a call shows what was recorded for it', async () => {

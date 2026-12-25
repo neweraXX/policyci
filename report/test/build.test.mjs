@@ -116,6 +116,22 @@ test('the first page is built only while the recorded story still says blocked, 
   }
 });
 
+test('the recorded story is told in the order it happened', async () => {
+  const { home } = await build();
+  const story = textOf(home.slice(home.indexOf('id="happened"'), home.indexOf('</ol>', home.indexOf('id="happened"'))).replace(/^/, '<main '));
+  assert.match(story, /24 December 2026, in this order .*was blocked.*preview warned.*not a transaction.*owner signed.*bot was paid/);
+  const { steps } = await load('signature.json');
+  const places = steps.slice(2).map(({ hash }) => home.indexOf(hash, home.indexOf('id="happened"')));
+  assert.deepEqual(places, places.toSorted((a, b) => a - b));
+});
+
+test('every section in the menu exists on the evidence page', async () => {
+  const { home, html } = await build();
+  const ids = [...home.matchAll(/<li><a href="evidence\.html#(\w+)"/g)].map(([, id]) => id);
+  assert.equal(ids.length, 6);
+  for (const id of ids) assert.ok(html.includes(`<section id="${id}"`), id);
+});
+
 test('the example changes in the repository are the ones the page previews', async () => {
   const demo = JSON.parse((await build()).home.match(/id="demo">(.*?)<\/script>/)[1]);
   for (const name of ['open', 'guarded']) assert.equal((await fs.readFile(path.join(ROOT, `examples/changes/${name}.xdr`), 'utf8')).trim(), demo.examples[name]);
@@ -226,9 +242,10 @@ test('text colours reach 4.5:1 on their backgrounds', async () => {
     return 0.2126 * r + 0.7152 * g + 0.0722 * b;
   };
   const pairs = [
-    ...['canvas', 'surface', 'danger-soft', 'guard-soft', 'ok-soft'].flatMap((ground) => [['text', ground], ['muted', ground], ['link', ground]]),
-    ['danger', 'danger-soft'], ['danger', 'surface'], ['guard', 'guard-soft'], ['guard', '#dfe4fa'], ['ok-text', 'ok-soft'], ['ok-text', 'surface'],
-    ...['strong', 'brand', 'brand-down', 'danger', 'guard', 'ok-text', '#5c616c', '#161a36'].map((ground) => ['#ffffff', ground]), ['#d9ddf3', 'strong'],
+    ...['canvas', 'soft', 'surface', 'danger-soft', 'accent-soft'].flatMap((ground) => [['text', ground], ['muted', ground]]),
+    ['danger', 'surface'], ['danger', 'soft'], ['danger', 'danger-soft'], ['accent-text', 'surface'], ['accent-text', 'soft'], ['accent-text', 'accent-soft'],
+    ...['accent', 'accent-down', 'danger-dot'].map((ground) => ['strong', ground]), ['accent', 'strong'], ['accent', '#181818'],
+    ...['strong', '#181818'].flatMap((ground) => [['#ffffff', ground], ['#b8b8b8', ground], ['#a8a8a8', ground]]),
   ];
   for (const [fg, bg] of pairs) {
     const [hi, lo] = [luminance(colour(fg)), luminance(colour(bg))].sort((a, b) => b - a);

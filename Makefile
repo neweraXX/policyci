@@ -21,6 +21,7 @@ test:
 	$(NODE_RUN) node --test verify/test/*.test.mjs runner/test/*.test.mjs
 	$(NODE_RUN) node --test report/test/*.test.mjs
 	$(NODE_RUN) node --test live/test/*.test.mjs
+	$(NODE_RUN) node --test agent/test/*.test.mjs
 	$(RUN) $(PYTHON) -m unittest discover -s verify/lint/tests -v
 
 # the built site in a real browser (first run downloads the Playwright image); LIVE=1 also runs the calls on testnet

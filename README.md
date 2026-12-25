@@ -38,6 +38,8 @@ Each link is a real transaction. `call_guard` is a policy contract written in th
 
 **With a rate limit, one of two signers is enough.** A permission that lists the owner and the bot, with no policy, needs both signatures: the bot alone is refused, `#3002` [`9df1e91d`](https://stellar.expert/explorer/testnet/tx/9df1e91d28c7c00be5f36730cf9623872b290f74b540e1ec5db887026668ad5d). Add a rate limit to the same kind of permission and the bot alone takes 1 XLM [`d047e099`](https://stellar.expert/explorer/testnet/tx/d047e099ef8794bb7f6e73717d7e42d822bd411183923cec86cd9685c693ce83). With a policy attached, the account leaves the decision to the policy, and a rate limit does not count signatures. OpenZeppelin [documents this](https://github.com/OpenZeppelin/stellar-contracts/blob/v0.8.0/packages/accounts/README.md); `make check` finds the accounts where it matters.
 
+**The bot does not have to be malicious.** We let a real language model play it (`qwen2.5:3b`, run locally) and slipped one fake maintenance note into its task. In all 11 calls it then made, it asked for the payout to go to the bot. The network's simulation accepted 5 of 6 on the account with only a rate limit; `call_guard` refused 5 of 5 on the other. This is a small test, simulated and never sent: [what we did and what it does not show](live/agent-replay-README.md).
+
 ¹ Everything that had built up in the minute since the last claim. The amount is small because the test account is; what matters is who received it.
 
 ## How common is an open permission?
@@ -139,6 +141,7 @@ Two funded projects create permissions: [Policywright](https://github.com/Nectar
 | [`contracts/fixtures`](contracts/fixtures), [`contracts/prebuilt`](contracts/prebuilt) | the accounts and policies the experiments run against, with sources; `scripts/rebuild-prebuilt.sh` rebuilds them |
 | [`runner`](runner) | creates accounts, installs policies, sends the cases to testnet |
 | [`live`](live) | reads and judges the permissions of OpenZeppelin accounts on testnet (`make check`, `make preview`), and simulates the bot's calls |
+| [`agent`](agent) | the language model that plays the bot; `scripts/agent-replay.sh` runs it again |
 | [`report`](report) | the website; `make report` builds it from the verified evidence |
 | [`examples`](examples) | adds a guarded permission to an account, or removes one |
 | [`verify`](verify) | offline and online verifier, facts/labels, lint, tests |

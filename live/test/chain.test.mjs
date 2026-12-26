@@ -138,11 +138,13 @@ test('a Retry-After header is honored instead of the default pause', async () =>
 });
 
 test('a rate-limited RPC that never recovers is given up on after three tries, not retried forever', async () => {
+  let calls = 0;
   const always429 = {
     ...server({ rules }),
-    getLedgerEntries: async () => { const error = new Error('Request failed with status code 429'); error.response = { status: 429 }; throw error; },
+    getLedgerEntries: async () => { calls += 1; const error = new Error('Request failed with status code 429'); error.response = { status: 429 }; throw error; },
   };
   await assert.rejects(readAccount(always429, sdk, ACCOUNT), /429/);
+  assert.equal(calls, 3);
 });
 
 const install = (settings) => xdr.ScVal.scvMap(settings.map(([policy, value]) => new xdr.ScMapEntry({ key: address(policy), val: value })));
@@ -185,4 +187,19 @@ test('the ledgers are the oldest and the newest that answered', async () => {
   let ledger = 90;
   const moving = { ...base, _simulateTransaction: async (transaction) => { ledger += 1; return { ...await base._simulateTransaction(transaction), latestLedger: ledger }; }, getLedgerEntries: async (...keys) => ({ ...await base.getLedgerEntries(...keys), latestLedger: 90 }) };
   assert.deepEqual((await readAccount(moving, sdk, ACCOUNT)).ledgers, { from: 90, to: ledger });
+});
+
+test('a network that fails while the preview asks again rejects the preview, and nothing else', async () => {
+  const base = server({ rules, added: rule(4, { target: BLEND_POOL, policies: [STRANGER] }) });
+  let failing = false;
+  const cut = {
+    // Slower than all three tries, so that the repeated questions fail while the new policy is still being read.
+    getLedgerEntries: async (...keys) => { if (failing) await new Promise((resolve) => { setTimeout(resolve, 2500); }); return base.getLedgerEntries(...keys); },
+    _simulateTransaction: async (transaction) => {
+      if (failing) throw new Error('connection lost');
+      failing = transaction.operations[0].func.invokeContract().functionName().toString() === 'add_context_rule';
+      return base._simulateTransaction(transaction);
+    },
+  };
+  await assert.rejects(readAfter(cut, sdk, add(null, [[STRANGER, u32(1)]])), /connection lost/);
 });

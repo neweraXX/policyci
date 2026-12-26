@@ -209,12 +209,10 @@ export async function readAfter(server, sdk, { account, fn, args }) {
   const { missing, ...state } = await readOnce(chain, account);
   const before = { ...state, ledgers: { ...chain.ledgers }, missing: [...missing] };
   const result = await chain.change(account, fn, args);
-  // Ask everything again: an edited signer, policy or expiry leaves the number of permissions as it was.
-  const unchanged = chain.unchanged();
   const adds = fn === 'add_context_rule';
   const id = Number(adds ? result.id : sdk.scValToNative(args[0]));
   let rule = before.rules.find((item) => item.id === id);
-  if (adds) {
+  const readAdded = async () => {
     if (id !== before.nextId) missing.push(`the new permission would be number ${id}, not ${before.nextId} as expected`);
     if (id >= MAX_IDS) missing.push(`only the first ${MAX_IDS} permission ids are read`);
     const parameters = sdk.scValToNative(args[4]);
@@ -225,8 +223,12 @@ export async function readAfter(server, sdk, { account, fn, args }) {
         return { kind, settings: INSTALLED_SETTINGS[kind]?.(parameters[contract]) ?? null };
       },
     });
-  }
-  if (!await unchanged) {
+  };
+  // Ask everything again: an edited signer, policy or expiry leaves the number of permissions as it was. Every answer of
+  // the first reading came before the change and every one of these after it, so equal answers all held
+  // at that moment, as long as no RPC node answers from an older ledger than the ones before it.
+  const [unchanged] = await Promise.all([chain.unchanged(), adds && readAdded()]);
+  if (!unchanged) {
     before.missing.push('the account changed while the change was being previewed');
     missing.push('the account changed while the change was being previewed');
   }
@@ -235,5 +237,5 @@ export async function readAfter(server, sdk, { account, fn, args }) {
     if (kind === 'unknown') missing.push(`what the policy ${contract} does when it is ${adds ? 'installed' : 'removed'} is not known, so other permissions may change too`);
   }
   const rules = adds ? [...before.rules, rule] : before.rules.filter((item) => item.id !== id);
-  return { before, id, after: { ...before, count: before.count + (adds ? 1 : -1), rules, ledgers: { ...chain.ledgers }, missing: [...new Set(missing)] } };
+  return { before, id, after: { ...before, count: before.count + (adds ? 1 : -1), rules, ledgers: { ...chain.ledgers, from: before.ledgers.from }, missing: [...new Set(missing)] } };
 }

@@ -24,7 +24,6 @@ function start() {
   const change = CHANGES[id];
   signed.dataset.gate = change.icon;
   signed.querySelector('.does').textContent = change.note;
-  document.getElementById('happened').hidden = id !== 'open';
   run(async (isCurrent) => {
     show('now', busy);
     show('signed', busy);
@@ -43,4 +42,4 @@ function start() {
 }
 
 form.addEventListener('change', start);
-form.addEventListener('submit', (event) => { event.preventDefault(); start(); });
+form.addEventListener('submit', (event) => { event.preventDefault(); if (!run.busy()) start(); });

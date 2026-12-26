@@ -42,10 +42,12 @@ const run = runner(form.querySelector('.go'), 'Running…');
 
 form.addEventListener('change', () => {
   shown += 1;
+  run.cancel();
   for (const name of names) showRecorded(name, chosen());
 });
 form.addEventListener('submit', (event) => {
   event.preventDefault();
+  if (run.busy()) return;
   shown += 1;
   const mine = shown;
   const server = new sdk.rpc.Server('https://soroban-testnet.stellar.org');

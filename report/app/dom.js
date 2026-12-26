@@ -19,19 +19,29 @@ export const reason = ({ message, response }) => {
   return message;
 };
 
-/** Runs one task at a time: the button is off meanwhile, and a newer run makes an older answer void. */
+/**
+ * Runs one task at a time, and a newer run or `cancel` makes an older answer void. While it runs, the button says so
+ * with `aria-disabled` and keeps the keyboard focus, which `disabled` would drop. So callers must ask `busy` themselves.
+ */
 export function runner(button, busyText) {
   const idle = button.textContent;
   let latest = 0;
-  return async (task) => {
+  const rest = () => {
+    button.removeAttribute('aria-disabled');
+    button.textContent = idle;
+    button.style.minWidth = '';
+  };
+  const run = async (task) => {
     latest += 1;
     const mine = latest;
-    button.disabled = true;
+    if (!run.busy()) button.style.minWidth = `${button.offsetWidth}px`;
+    button.setAttribute('aria-disabled', 'true');
     button.textContent = busyText;
-    try { await task(() => mine === latest); } finally {
-      if (mine === latest) { button.disabled = false; button.textContent = idle; }
-    }
+    try { await task(() => mine === latest); } finally { if (mine === latest) rest(); }
   };
+  run.busy = () => button.getAttribute('aria-disabled') === 'true';
+  run.cancel = () => { latest += 1; rest(); };
+  return run;
 }
 
 /** The page's data, and the public key of our demo bot as the permissions list it. */

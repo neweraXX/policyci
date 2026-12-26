@@ -68,7 +68,7 @@ ${story}
 <section class="ask" id="check">
 <div class="ask-left"><h2>Try it on your own</h2>
 <p>Paste a smart account to see what its keys may do. Or paste an unsigned transaction that adds or removes a permission, to see what would change. No wallet, no signature from you, and nothing is sent.</p>
-<form id="ask"><label for="subject">Account address, or transaction (base64 XDR)</label><textarea id="subject" name="subject" rows="3" placeholder="C… or AAAA…" spellcheck="false" autocomplete="off"></textarea><button class="go">Check</button></form>
+<form id="ask"><label for="subject">Account address, or transaction (base64 XDR)</label><textarea id="subject" name="subject" rows="3" placeholder="C… or AAAA…" spellcheck="false" autocomplete="off" aria-describedby="subject-error"></textarea><p class="field-error" id="subject-error" hidden></p><button class="go">Check</button></form>
 <p class="try">Or look at one of ours</p>
 <div class="samples">${SAMPLES.map(([name, title]) => `<button type="button" data-account="${demo.accounts[name].account}" aria-pressed="false">${title}</button>`).join('')}<button type="button" data-example="open" aria-pressed="false">An unsigned change</button></div></div>
 <div class="report" id="report" aria-live="polite"><p>The answer appears here: every key on the account, what it may call, and what looks wrong.</p></div>

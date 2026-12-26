@@ -8,18 +8,26 @@ import { demo, demoKey, el, reason, runner } from './dom.js';
 const sdk = window.StellarSdk;
 const form = document.getElementById('ask');
 const report = document.getElementById('report');
+const field = form.elements.subject;
+const fieldError = document.getElementById('subject-error');
 const samples = [...document.querySelectorAll('[data-account]')];
 const example = document.querySelector('[data-example]');
 
 const share = (account, key) => history.replaceState(null, '', `?account=${account}${key ? `&key=${key}` : ''}`);
 const say = (title, text) => report.replaceChildren(el('h3', {}, title), el('p', {}, text));
+// Drawing the answer again removes the button that was just pressed. Its key gets the focus back, unless the reader has moved on.
+function refocus(key) {
+  if (document.activeElement !== document.body) return;
+  const block = [...report.querySelectorAll('.key')].find((node) => node.querySelector('code').title === key);
+  block?.querySelector('.pick').focus({ preventScroll: true });
+}
 const counted = (number) => `${number} problem${number === 1 ? '' : 's'}`;
 
 function showAccount(state, key = null) {
   const result = audit(state, { key });
   const { permissions: { read, total }, ledgers } = result;
   const scope = `${short(state.account)}: read ${read} of ${total} permissions at ledger ${ledgers.to.toLocaleString('en-US')}.`;
-  const choose = (choice) => { share(state.account, choice); showAccount(state, choice); };
+  const choose = (choice) => { share(state.account, choice); showAccount(state, choice); refocus(choice ?? key); };
   report.replaceChildren(...answer(result, key, choose, el('p', { class: 'scope' }, scope)));
 }
 
@@ -32,9 +40,30 @@ function showChange({ account, adds, id, then, appears, goes }, key, choose) {
   ));
 }
 
+/** What is wrong with the text itself, and what to paste instead. Null when it is worth asking the network. */
+function problemWith(subject) {
+  if (!subject) return ['Nothing to check yet', 'Paste an account address or an unsigned transaction, or pick one of ours below.'];
+  if (sdk.StrKey.isValidEd25519PublicKey(subject)) return ['That is a key, not a contract address', 'Paste the address of the smart account it signs for. It starts with C.'];
+  if (/^[A-Z2-7]{1,60}$/.test(subject) && !sdk.StrKey.isValidContract(subject)) return ['That is not a contract address', 'A smart account address starts with C and has 56 characters. Check that you copied all of it.'];
+  return null;
+}
+
+function markField(text) {
+  fieldError.textContent = text;
+  fieldError.hidden = !text;
+  if (text) field.setAttribute('aria-invalid', 'true'); else field.removeAttribute('aria-invalid');
+}
+
 function showFailure(error) {
-  if (error instanceof NotAnAccount) return say('Not a smart account we can read', 'No OpenZeppelin smart account answers at this address on testnet.');
-  if (error instanceof NotAChange) return say('Nothing to preview', `${error.message[0].toUpperCase()}${error.message.slice(1)}.`);
+  if (error instanceof NotAnAccount) {
+    markField('No OpenZeppelin smart account answers at this address on testnet. Check the address, or that the account is not on mainnet.');
+    return say('Not a smart account we can read', 'No OpenZeppelin smart account answers at this address on testnet.');
+  }
+  if (error instanceof NotAChange) {
+    const text = `${error.message[0].toUpperCase()}${error.message.slice(1)}.`;
+    markField(`${text} Paste an address that starts with C, or a transaction in base64 XDR that adds or removes one permission.`);
+    return say('Nothing to preview', text);
+  }
   if (error instanceof ContractError) return say('The account would refuse this change', `The network answered with ${error.message}.`);
   return say('Could not check', `Because ${reason(error)}. Try again in a moment.`);
 }
@@ -43,7 +72,7 @@ async function read(server, subject, key, link) {
   if (!sdk.StrKey.isValidContract(subject)) {
     history.replaceState(null, '', location.pathname); // a transaction is too long to share as a link
     const change = await preview(server, sdk, subject, { key });
-    return () => showChange(change, key, (choice) => check(subject, { key: choice }));
+    return () => showChange(change, key, (choice) => check(subject, { key: choice, pressed: choice ?? key }));
   }
   if (link) share(subject, key);
   const state = await readAccount(server, sdk, subject);
@@ -52,24 +81,31 @@ async function read(server, subject, key, link) {
 }
 
 const run = runner(form.querySelector('button'), 'Checking…');
-function check(subject, { key = null, link = true } = {}) {
-  form.elements.subject.value = subject;
+function check(subject, { key = null, link = true, pressed = null } = {}) {
+  field.value = subject;
+  markField('');
   for (const sample of samples) sample.setAttribute('aria-pressed', String(sample.dataset.account === subject));
   example.setAttribute('aria-pressed', String(demo.examples.open === subject));
+  const problem = problemWith(subject);
+  if (problem) {
+    run.cancel();
+    markField(problem.join('. '));
+    say(...problem);
+    return;
+  }
   run(async (isCurrent) => {
-    if (/^[A-Z2-7]{1,60}$/.test(subject) && !sdk.StrKey.isValidContract(subject)) {
-      say('That is not a contract address', 'A smart account address starts with C and has 56 characters.');
-      return;
-    }
     report.replaceChildren(el('p', {}, 'Reading every permission from testnet…'));
     try {
       const showIt = await read(new sdk.rpc.Server('https://soroban-testnet.stellar.org'), subject, key, link);
-      if (isCurrent()) showIt();
+      if (!isCurrent()) return;
+      showIt();
+      if (pressed) refocus(pressed);
     } catch (error) { if (isCurrent()) showFailure(error); }
   });
 }
 
-form.addEventListener('submit', (event) => { event.preventDefault(); check(form.elements.subject.value.trim()); });
+form.addEventListener('submit', (event) => { event.preventDefault(); if (!run.busy()) check(field.value.trim()); });
+field.addEventListener('input', () => markField(''));
 for (const sample of samples) sample.addEventListener('click', () => check(sample.dataset.account, { key: demoKey }));
 example.addEventListener('click', () => check(demo.examples.open, { key: demoKey }));
 
@@ -82,7 +118,7 @@ if (shared.get('account')) {
   const seen = new IntersectionObserver(([entry]) => {
     if (!entry.isIntersecting) return;
     seen.disconnect();
-    if (!form.elements.subject.value) check(samples[0].dataset.account, { key: demoKey, link: false });
+    if (!field.value) check(samples[0].dataset.account, { key: demoKey, link: false });
   });
   seen.observe(report);
 }

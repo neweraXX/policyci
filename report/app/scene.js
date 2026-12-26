@@ -4,6 +4,8 @@ import { GATE_SAYS, moneySays } from './outcomes.js';
 export function show(name, { state, title, detail, chip = '', live = false }, ...source) {
   const scene = document.getElementById(name);
   const set = (selector, text) => { scene.querySelector(selector).textContent = text; };
+  // The short texts for waiting and for failing must not pull up everything below.
+  if (state === 'busy') scene.style.minHeight = `${scene.getBoundingClientRect().height}px`;
   scene.dataset.state = 'still';
   void scene.offsetWidth; // restarts the animation when the same state comes back
   scene.dataset.state = state;
@@ -13,4 +15,5 @@ export function show(name, { state, title, detail, chip = '', live = false }, ..
   set('.verdict', title);
   set('.detail', detail);
   scene.querySelector('.source').replaceChildren(...source);
+  if (state !== 'busy' && state !== 'other') scene.style.minHeight = '';
 }

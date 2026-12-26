@@ -65,7 +65,7 @@ test('the header button lands on the check, not under the header', async () => {
 
 test('the Evidence menu opens from the keyboard, and Escape closes it and gives the focus back', async () => {
   await go('index.html');
-  const shown = () => browser.run(`getComputedStyle(document.querySelector('.menu')).display !== 'none'`);
+  const shown = () => browser.run(`getComputedStyle(document.querySelector('.menu')).visibility === 'visible'`);
   assert.equal(await shown(), false);
   await browser.run(`document.querySelector('.chevron').focus()`);
   await click('.chevron');
@@ -73,7 +73,7 @@ test('the Evidence menu opens from the keyboard, and Escape closes it and gives 
   assert.equal(await browser.run(`document.querySelector('.chevron').getAttribute('aria-expanded')`), 'true');
   await browser.run(`document.querySelector('.menu a').focus()`);
   await browser.press('Escape', 27);
-  assert.equal(await shown(), false);
+  await browser.until(`getComputedStyle(document.querySelector('.menu')).visibility === 'hidden'`, 2000);
   assert.equal(await browser.run(`document.activeElement.className`), 'chevron');
 });
 
@@ -140,9 +140,64 @@ test('when testnet cannot be reached, the recorded result stays and the failure 
   await browser.until(`document.querySelectorAll('.failed').length === 2`);
   assert.deepEqual(await states(), RECORDED.T3);
   assert.match(await textOf('#open .source'), /^Recorded[\s\S]*Could not simulate it: the test network could not be reached/);
-  assert.equal(await browser.run(`document.querySelector('#try .go').disabled`), false);
+  assert.equal(await browser.run(`document.querySelector('#try .go').getAttribute('aria-disabled')`), null);
   await browser.send('Network.setBlockedURLs', { urls: [] });
 });
+
+// Answers every request only when the test says so, so that "while it runs" can be looked at.
+const HELD_TESTNET = `(() => {
+  let sdk;
+  window.asked = 0;
+  Object.defineProperty(window, 'StellarSdk', { configurable: true, get: () => sdk, set: (value) => {
+    sdk = value;
+    const held = () => { window.asked += 1; return new Promise((_, reject) => { (window.waiting ??= []).push(() => reject(new Error('Failed to fetch'))); }); };
+    value.rpc.Server.prototype.getLedgerEntries = held;
+    value.rpc.Server.prototype._simulateTransaction = held;
+  } });
+})()`;
+const withHeldTestnet = async (work) => {
+  const { identifier } = await browser.send('Page.addScriptToEvaluateOnNewDocument', { source: HELD_TESTNET });
+  try { await work(); } finally { await browser.send('Page.removeScriptToEvaluateOnNewDocument', { identifier }); }
+};
+
+for (const width of [390, 1440]) test(`at ${width}px a running check moves nothing, keeps the focus and runs once`, () => withHeldTestnet(async () => {
+  await go('index.html', { width, height: 900 });
+  const places = () => browser.run(`['h1', '#signed', '#happened', '#check'].map((selector) => Math.round(document.querySelector(selector).getBoundingClientRect().top + scrollY)).concat(document.querySelector('#sign .go').offsetWidth)`);
+  await browser.run('document.fonts.ready.then(() => 0)');
+  const before = await places();
+  await browser.run(`document.querySelector('#sign .go').focus()`);
+  await click('#sign .go');
+  const asked = await browser.run('window.asked');
+  assert.ok(asked > 0);
+  assert.deepEqual(await places(), before);
+  await click('#sign .go');
+  assert.equal(await browser.run('window.asked'), asked, 'a second press must not ask again');
+  assert.equal(await browser.run(`document.activeElement === document.querySelector('#sign .go')`), true);
+  await click('#sign input[value=guarded]');
+  assert.deepEqual(await places(), before, 'choosing the other change');
+  await browser.until(`(() => { for (const fail of window.waiting.splice(0)) fail(); return document.querySelector('#signed').dataset.state === 'other'; })()`);
+  assert.deepEqual(await places(), before, 'after the network failed');
+}));
+
+test('choosing another call while one is running gives the button back at once', () => withHeldTestnet(async () => {
+  await go('evidence.html');
+  await click('#try .go');
+  assert.equal(await browser.run(`document.querySelector('#try .go').ariaDisabled`), 'true');
+  await choose('T1');
+  assert.deepEqual([await browser.run(`document.querySelector('#try .go').ariaDisabled`), await textOf('#try .go'), await states()], [null, 'Simulate on testnet', RECORDED.T1]);
+}));
+
+test('a wrong entry is explained next to the field, kept, and forgiven on the next key', () => withHeldTestnet(async () => {
+  for (const [entry, reason] of [['', /Paste an account address/], ['GCV6E3YL2YLPCB7DWL6JNE7KASLGHN3PVXIE3OIXUIAWCKKZDP4WANQJ', /key, not a contract address/], ['CNONSENSE', /starts with C and has 56/], ['hello there', /not a transaction[\s\S]*starts with C/]]) {
+    await go('index.html');
+    await browser.run(`(() => { const form = document.querySelector('#ask'); form.elements.subject.value = ${JSON.stringify(entry)}; form.requestSubmit(); })()`);
+    await browser.until(`!document.querySelector('#subject-error').hidden`, 3000);
+    assert.match(await textOf('#subject-error'), reason);
+    assert.deepEqual(await browser.run(`(({ value, ariaInvalid }) => [value, ariaInvalid])(document.querySelector('#subject'))`), [entry, 'true']);
+    await browser.run(`document.querySelector('#subject').dispatchEvent(new Event('input', { bubbles: true }))`);
+    assert.deepEqual(await browser.run(`[document.querySelector('#subject-error').hidden, document.querySelector('#subject').getAttribute('aria-invalid')]`), [true, null]);
+  }
+}));
 
 test('an address that is not a contract is refused without asking the network', async () => {
   await go('index.html?account=CNONSENSE');
@@ -208,6 +263,39 @@ test('a permission name with markup in it is shown as text, and full control is 
   await click('.pick');
   assert.match(await textOf('#report'), /This key can do too much[\s\S]*lets this key do anything/);
   assert.match(await browser.run('location.search'), /&key=(07){32}$/);
+  assert.equal(await browser.run(`document.activeElement.className`), 'pick', 'the keyboard stays where it was');
+  await browser.send('Page.removeScriptToEvaluateOnNewDocument', { identifier });
+});
+
+// Two keys on one permission, and a server that waits when it is told to.
+const TWO_KEYS = FAKE_TESTNET.replace("xdr.ScVal.scvVec([signer])", "xdr.ScVal.scvVec([signer, xdr.ScVal.scvVec([symbol('Delegated'), nativeToScVal(value.StrKey.encodeEd25519PublicKey(new Uint8Array(32).fill(8)), { type: 'address' })])])");
+test('with two keys, the focus goes back to the key whose button was pressed', async () => {
+  const { identifier } = await browser.send('Page.addScriptToEvaluateOnNewDocument', { source: TWO_KEYS });
+  await go('index.html?account=CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF');
+  await browser.until(`document.querySelectorAll('.key').length === 2`);
+  const press = () => browser.run(`document.activeElement.click()`);
+  const focused = () => browser.run(`[document.activeElement.className, document.activeElement.closest('.key')?.querySelector('code').title, document.activeElement.textContent]`);
+  await browser.run(`document.querySelectorAll('.pick')[1].focus()`);
+  await press();
+  assert.deepEqual(await focused(), ['pick', '08'.repeat(32), 'Show all keys']);
+  await press();
+  assert.deepEqual(await focused(), ['pick', '08'.repeat(32), 'This is the bot’s key']);
+  await browser.send('Page.removeScriptToEvaluateOnNewDocument', { identifier });
+});
+
+const NO_ACCOUNT = `(() => {
+  let sdk;
+  Object.defineProperty(window, 'StellarSdk', { configurable: true, get: () => sdk, set: (value) => {
+    sdk = value;
+    value.rpc.Server.prototype.getLedgerEntries = async () => ({ latestLedger: 50, entries: [] });
+    value.rpc.Server.prototype._simulateTransaction = async () => ({ latestLedger: 50, error: 'HostError: Error(Storage, MissingValue)' });
+  } });
+})()`;
+test('a real address without a smart account is explained next to the field too', async () => {
+  const { identifier } = await browser.send('Page.addScriptToEvaluateOnNewDocument', { source: NO_ACCOUNT });
+  await go('index.html?account=CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF');
+  await browser.until(`!document.querySelector('#subject-error').hidden`);
+  assert.match(await textOf('#subject-error'), /No OpenZeppelin smart account answers/);
   await browser.send('Page.removeScriptToEvaluateOnNewDocument', { identifier });
 });
 
@@ -226,7 +314,7 @@ test('testnet: our open account has a problem and our guarded one has none', { s
   await go('index.html');
   for (const [index, answer] of [/^This key can do too much/, /^No problem found by these checks\n/].entries()) {
     await browser.run(`document.querySelectorAll('[data-account]')[${index}].click()`);
-    await browser.until(`document.querySelectorAll('[data-account]')[${index}].getAttribute('aria-pressed') === 'true' && document.querySelector('.key') && !document.querySelector('#ask .go').disabled`, 40_000);
+    await browser.until(`document.querySelectorAll('[data-account]')[${index}].getAttribute('aria-pressed') === 'true' && document.querySelector('.key') && !document.querySelector('#ask .go').ariaDisabled`, 40_000);
     assert.match(await textOf('#report'), answer);
   }
 });
@@ -234,7 +322,7 @@ test('testnet: our open account has a problem and our guarded one has none', { s
 test('testnet: previewing a signature shows the way around our guard before it exists', { skip: !LIVE && 'set LIVE=1 to use the network' }, async () => {
   await go('index.html');
   const both = () => browser.run(`['now', 'signed'].map((id) => document.getElementById(id).dataset.state)`);
-  const done = `!document.querySelector('#sign .go').disabled && document.querySelectorAll('#sign ~ .scenes .live').length === 2`;
+  const done = `!document.querySelector('#sign .go').ariaDisabled && document.querySelectorAll('#sign ~ .scenes .live').length === 2`;
   await click('#sign .go');
   await browser.until(done, 40_000);
   assert.deepEqual(await both(), ['blocked', 'taken']);
@@ -245,12 +333,31 @@ test('testnet: previewing a signature shows the way around our guard before it e
   assert.match(await textOf('#signed .source'), /no new problems$/);
 });
 
+for (const width of [390, 1440]) test(`testnet: at ${width}px a finished check leaves everything where it was`, { skip: !LIVE && 'set LIVE=1 to use the network' }, async () => {
+  await go('index.html', { width, height: 900 });
+  await browser.run('document.fonts.ready.then(() => 0)');
+  const place = () => browser.run(`document.querySelector('#happened').getBoundingClientRect().top + scrollY`);
+  const before = await place();
+  for (const change of ['open', 'guarded']) {
+    await click(`#sign input[value=${change}]`);
+    if (change === 'open') await click('#sign .go');
+    await browser.until(`!document.querySelector('#sign .go').ariaDisabled && document.querySelectorAll('.hero .live').length === 2`, 40_000);
+    assert.ok(Math.abs(await place() - before) <= 2.1, `${change}: ${before} became ${await place()}`);
+  }
+});
+
 test('testnet: a pasted transaction is previewed on its account, and other text is refused', { skip: !LIVE && 'set LIVE=1 to use the network' }, async () => {
   await go('index.html');
   const paste = (text) => browser.run(`(() => { const form = document.querySelector('#ask'); form.elements.subject.value = ${JSON.stringify(text)}; form.requestSubmit(); })()`);
   await paste(await browser.run(`JSON.parse(document.getElementById('demo').textContent).examples.open`));
   await browser.until(`/Permission 2 would be added/.test(document.querySelector('#report').innerText)`, 40_000);
   assert.match(await textOf('#report'), /creates 1 problem/);
+  // Pick a key, then walk away while the answer is on its way: it must not take the focus back.
+  await browser.run(`document.querySelector('#report .pick').focus()`);
+  await browser.run(`document.activeElement.click()`);
+  await browser.run(`document.querySelector('#subject').focus()`);
+  await browser.until(`!document.querySelector('#ask .go').ariaDisabled && document.querySelector('#report .key')`, 40_000);
+  assert.equal(await browser.run(`document.activeElement.id`), 'subject');
   await paste('not a transaction');
   await browser.until(`/Nothing to preview/.test(document.querySelector('#report').innerText)`);
 });

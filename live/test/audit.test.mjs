@@ -112,10 +112,10 @@ test('one key listed twice counts as one person', () => {
 });
 
 test('an expired permission is listed but not reported', () => {
-  const result = check([rule(1, [rate], { validUntil: 100 })]);
+  const result = check([rule(1, [rate], { validUntil: 99 })]);
   assert.deepEqual(result.findings, []);
   assert.equal(result.keys[0].permissions[0].expired, true);
-  assert.deepEqual(found([rule(1, [rate], { validUntil: 101 })]), [['any-function', 1]], 'valid through its last ledger');
+  assert.deepEqual(found([rule(1, [rate], { validUntil: 100 })]), [['any-function', 1]], 'valid through its last ledger, and reported when it ran out during the reading (100 to 101)');
 });
 
 test('what cannot be judged is said, never passed over', () => {

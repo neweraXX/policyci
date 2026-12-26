@@ -72,7 +72,10 @@ async function main() {
   return result.findings.length ? EXIT.PROBLEM : EXIT.CLEAN;
 }
 
-try { process.exitCode = await main(); } catch (error) {
+// A request that was given up on may still hold its connection open, and a CI job would wait for it. So leave, once all is printed.
+const leave = (code) => process.stdout.write('', () => process.stderr.write('', () => process.exit(code)));
+
+try { leave(await main()); } catch (error) {
   console.error(plain(error.message));
-  process.exitCode = error instanceof NotAnAccount || error instanceof UsageError || error instanceof NotAChange || error instanceof ContractError ? EXIT.INCOMPLETE : EXIT.NETWORK;
+  leave(error instanceof NotAnAccount || error instanceof UsageError || error instanceof NotAChange || error instanceof ContractError ? EXIT.INCOMPLETE : EXIT.NETWORK);
 }

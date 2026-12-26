@@ -82,7 +82,8 @@ function permission(rule, state, key) {
     may: scope.may, scope, needed, held, alone: held >= needed, signers: rule.signers.length,
     uncounted: rule.policies.length > 0 && !policy(rule, 'threshold'),
     limit: frequency ? `up to ${frequency.max_calls} calls ${Number(frequency.window_secs) === 3600 ? 'an hour' : `every ${frequency.window_secs} seconds`}` : null,
-    expired: rule.validUntil !== null && rule.validUntil < state.ledgers.to,
+    // Expired before the first answer. One that ran out during the reading may have been renewed, so it still counts.
+    expired: rule.validUntil !== null && rule.validUntil < state.ledgers.from,
   };
 }
 

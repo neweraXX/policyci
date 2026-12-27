@@ -148,15 +148,23 @@ function delegations(state) {
 
 // Without a signer a permission belongs to no key. The policies known here refuse a call nobody signed; an unknown one may not.
 function signerless(state) {
-  return state.rules.filter((rule) => !rule.signers.length && rule.policies.some(({ kind }) => kind === 'unknown'))
-    .map((rule) => `permission ${rule.id} lists no signer: a policy unknown to these checks decides who may use it, perhaps anyone`);
+  return state.rules.filter((rule) => !rule.signers.length).map((rule) => ({
+    id: rule.id, name: rule.name, on: rule.contract && contractName(rule.contract), open: rule.policies.some(({ kind }) => kind === 'unknown'),
+  }));
 }
+
+function openToOthers(state) {
+  return signerless(state).filter(({ open }) => open)
+    .map(({ id }) => `permission ${id} lists no signer: a policy unknown to these checks decides who may use it, perhaps anyone`);
+}
+
+const whyUnjudged = ({ kind, unjudged }) => unjudged ?? (kind === 'unknown' ? 'these checks cannot judge that' : null);
 
 function unknowns(keys, state) {
   const unjudged = keys.flatMap((key) => key.permissions).filter((item) => !item.expired)
-    .filter((item) => item.scope.unjudged || item.scope.kind === 'unknown')
-    .map((item) => `permission ${item.id}: it may ${item.may}; ${item.scope.unjudged ?? 'these checks cannot judge that'}`);
-  return [...new Set([...state.missing, ...signerless(state), ...delegations(state), ...unjudged])];
+    .filter((item) => whyUnjudged(item.scope))
+    .map((item) => `permission ${item.id}: it may ${item.may}; ${whyUnjudged(item.scope)}`);
+  return [...new Set([...state.missing, ...openToOthers(state), ...delegations(state), ...unjudged])];
 }
 
 // Keys that share a permission share its problem: say it once and name them.
@@ -176,9 +184,9 @@ export function audit(state, { key = null } = {}) {
   return {
     account: state.account, ledgers: state.ledgers, permissions: { read: state.rules.length, total: state.count },
     keys: keys.map(({ key: publicKey, permissions }) => ({
-      key: publicKey, permissions: permissions.map(({ scope, uncounted, ...item }) => ({ ...item, reach: scope.kind })),
+      key: publicKey, permissions: permissions.map(({ scope, uncounted, ...item }) => ({ ...item, reach: scope.kind, unjudged: whyUnjudged(scope) })),
     })),
-    findings, unknown: unknowns(keys, state),
+    signerless: signerless(state), findings, unknown: unknowns(keys, state),
   };
 }
 

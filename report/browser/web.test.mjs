@@ -213,6 +213,7 @@ const fake429 = (errorJs) => `(() => {
   Object.defineProperty(window, 'StellarSdk', { configurable: true, get: () => sdk, set: (value) => {
     sdk = value;
     value.rpc.Server.prototype.getLedgerEntries = async () => { throw ${errorJs}; };
+    value.rpc.Server.prototype._simulateTransaction = value.rpc.Server.prototype.getLedgerEntries;
   } });
 })()`;
 const FAKE_429_STATUS = fake429("Object.assign(new Error('Network Error'), { response: { status: 429 } })");
@@ -259,9 +260,9 @@ test('a permission name with markup in it is shown as text, and full control is 
   await browser.until(`document.querySelector('.key')`);
   assert.ok((await textOf('.key')).includes(HOSTILE));
   assert.equal(await browser.run(`document.querySelectorAll('#report img').length + Number(Boolean(window.hacked))`), 0);
-  assert.match(await textOf('#report'), /incomplete[\s\S]*Which key is the bot’s\?/);
+  assert.match(await textOf('#report'), /Not everything could be judged[\s\S]*incomplete[\s\S]*Which key is the bot’s\?/);
   await click('.pick');
-  assert.match(await textOf('#report'), /This key can do too much[\s\S]*lets this key do anything/);
+  assert.match(await textOf('#report'), /This key can do anything on this account[\s\S]*May do anything/);
   assert.match(await browser.run('location.search'), /&key=(07){32}$/);
   assert.equal(await browser.run(`document.activeElement.className`), 'pick', 'the keyboard stays where it was');
   await browser.send('Page.removeScriptToEvaluateOnNewDocument', { identifier });
@@ -269,6 +270,26 @@ test('a permission name with markup in it is shown as text, and full control is 
 
 // Two keys on one permission, and a server that waits when it is told to.
 const TWO_KEYS = FAKE_TESTNET.replace("xdr.ScVal.scvVec([signer])", "xdr.ScVal.scvVec([signer, xdr.ScVal.scvVec([symbol('Delegated'), nativeToScVal(value.StrKey.encodeEd25519PublicKey(new Uint8Array(32).fill(8)), { type: 'address' })])])");
+test('a refused entry sends the networks back to waiting, and a late answer changes nothing', () => withHeldTestnet(async () => {
+  await go('index.html?account=CNONSENSE');
+  const submit = (text) => browser.run(`(() => { const form = document.querySelector('#ask'); form.elements.subject.value = '${text}'; form.requestSubmit(); })()`);
+  await submit('CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF');
+  assert.deepEqual(await networks(), { testnet: 'asking', mainnet: 'asking' });
+  await browser.run(`document.querySelector('#ask .go').removeAttribute('aria-disabled')`);
+  await submit('CNONSENSE');
+  assert.deepEqual(await networks(), { testnet: 'idle', mainnet: 'idle' });
+  await browser.run(`new Promise((done) => { let turns = 0; const next = () => { for (const fail of (window.waiting ?? []).splice(0)) fail(); turns += 1; if (turns < 40) setTimeout(next, 100); else done(); }; next(); })`);
+  assert.deepEqual(await networks(), { testnet: 'idle', mainnet: 'idle' });
+  assert.match(await textOf('#report'), /That is not a contract address/);
+}));
+
+const LONG_NAME = FAKE_TESTNET.replace(JSON.stringify(HOSTILE), JSON.stringify('w'.repeat(200)));
+test('a very long permission name stays inside a phone', () => withScript(LONG_NAME, async () => {
+  await go(SOMEONE, { width: 390, height: 844 });
+  await browser.until(`document.querySelector('.key')`);
+  assert.ok(await browser.run('document.documentElement.scrollWidth <= innerWidth'));
+}));
+
 test('with two keys, the focus goes back to the key whose button was pressed', async () => {
   const { identifier } = await browser.send('Page.addScriptToEvaluateOnNewDocument', { source: TWO_KEYS });
   await go('index.html?account=CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF');
@@ -320,15 +341,17 @@ const withScript = async (source, work) => {
   const { identifier } = await browser.send('Page.addScriptToEvaluateOnNewDocument', { source });
   try { await work(); } finally { await browser.send('Page.removeScriptToEvaluateOnNewDocument', { identifier }); }
 };
+const networks = () => browser.run(`Object.fromEntries([...document.querySelectorAll('[data-net]')].map((node) => [node.dataset.net, node.dataset.state]))`);
 const SOMEONE = 'index.html?account=CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF';
 
 for (const [name, elsewhere] of [['has no such account', EMPTY], ['is down', LOST]]) {
   test(`an account on mainnet is found and named so, when testnet ${name}`, () => withScript(oneNetwork('mainnet.sorobanrpc.com', elsewhere), async () => {
     await go(SOMEONE);
     await browser.until(`document.querySelector('.key')`, 20_000);
-    assert.match(await textOf('#report .scope'), /^CCEBVDYM…4HGF, on mainnet: read 1 of 1 permissions/);
+    assert.match(await textOf('#report .where'), /^Mainnet\s+CCEBVDYM…4HGF\s+1 of 1 permissions read/);
+    assert.deepEqual(await networks(), { testnet: 'idle', mainnet: 'found' });
     await click('.pick');
-    assert.match(await textOf('#report .scope'), /on mainnet/);
+    assert.match(await textOf('#report .where'), /^Mainnet/);
   }));
 }
 
@@ -337,6 +360,7 @@ test('when mainnet is silent and testnet has no such account, the page does not 
   await browser.until(`/Could not check/.test(document.querySelector('#report').innerText)`, 20_000);
   assert.match(await textOf('#report'), /Could not read mainnet, because the network could not be reached\. There is no such account on testnet\. Try again/);
   assert.equal(await browser.run(`document.querySelector('#subject-error').hidden`), true);
+  assert.deepEqual(await networks(), { testnet: 'none', mainnet: 'silent' });
 }));
 
 test('our own examples are asked of testnet only', () => withScript(oneNetwork('soroban-testnet.stellar.org', LOST), async () => {
@@ -352,6 +376,7 @@ test('a network that was not asked is never said to have no such account', () =>
   await browser.until(`/Could not check/.test(document.querySelector('#report').innerText)`, 20_000);
   assert.match(await textOf('#report'), /Could not read testnet, because/);
   assert.doesNotMatch(await textOf('#report'), /mainnet|no such account/);
+  assert.deepEqual(await networks(), { testnet: 'silent', mainnet: 'skipped' });
 }));
 
 test('testnet still answers the five calls the way it did when they were recorded', { skip: !LIVE && 'set LIVE=1 to use the network' }, async () => {
@@ -367,7 +392,7 @@ test('testnet still answers the five calls the way it did when they were recorde
 
 test('testnet: our open account has a problem and our guarded one has none', { skip: !LIVE && 'set LIVE=1 to use the network' }, async () => {
   await go('index.html');
-  for (const [index, answer] of [/^This key can do too much/, /^No problem found by these checks\n/].entries()) {
+  for (const [index, answer] of [/This key can call every function of the Blend pool/, /No problem found by these checks\n(?![\s\S]*incomplete)/].entries()) {
     await browser.run(`document.querySelectorAll('[data-account]')[${index}].click()`);
     await browser.until(`document.querySelectorAll('[data-account]')[${index}].getAttribute('aria-pressed') === 'true' && document.querySelector('.key') && !document.querySelector('#ask .go').ariaDisabled`, 40_000);
     assert.match(await textOf('#report'), answer);
@@ -406,7 +431,8 @@ test('testnet: a pasted transaction is previewed on its account, and other text 
   const paste = (text) => browser.run(`(() => { const form = document.querySelector('#ask'); form.elements.subject.value = ${JSON.stringify(text)}; form.requestSubmit(); })()`);
   await paste(await browser.run(`JSON.parse(document.getElementById('demo').textContent).examples.open`));
   await browser.until(`/Permission 2 would be added/.test(document.querySelector('#report').innerText)`, 40_000);
-  assert.match(await textOf('#report'), /creates 1 problem/);
+  assert.ok(await browser.run(`((steps) => steps.length === 3 && steps.every((node) => node.offsetWidth > 130 && node.offsetHeight < 130))([...document.querySelectorAll('.path li')])`), 'a step of the picture is squeezed');
+  assert.match(await textOf('#report'), /^Testnet[\s\S]*Signing this creates 1 problem[\s\S]*quick fix[\s\S]*New/);
   // Pick a key, then walk away while the answer is on its way: it must not take the focus back.
   await browser.run(`document.querySelector('#report .pick').focus()`);
   await browser.run(`document.activeElement.click()`);

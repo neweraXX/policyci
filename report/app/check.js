@@ -5,6 +5,7 @@ import { NETWORKS, NotAsked, onNetworks } from '../live/networks.mjs';
 import { NotAChange, preview } from '../live/preview.mjs';
 import { answer, short } from './answer.js';
 import { demo, demoKey, el, reason, runner } from './dom.js';
+import { effect } from './summary.js';
 
 const sdk = window.StellarSdk;
 const form = document.getElementById('ask');
@@ -22,23 +23,36 @@ function refocus(key) {
   const block = [...report.querySelectorAll('.key')].find((node) => node.querySelector('code').title === key);
   block?.querySelector('.pick').focus({ preventScroll: true });
 }
-const counted = (number) => `${number} problem${number === 1 ? '' : 's'}`;
+
+// Which networks were asked, and what each one said. A network that was not heard is never said to have no such account.
+const nets = document.getElementById('nets');
+const SAYS = { idle: '', asking: 'looking…', found: 'found here', none: 'not here', silent: 'no answer', skipped: 'not needed' };
+function showNetworks(states = {}) {
+  for (const node of nets.querySelectorAll('[data-net]')) {
+    const state = states[node.dataset.net] ?? 'idle';
+    node.dataset.state = state;
+    node.querySelector('small').textContent = SAYS[state];
+  }
+}
+const all = (names, state) => Object.fromEntries(names.map((name) => [name, state]));
+const asked = (states) => showNetworks({ ...all(Object.keys(NETWORKS), 'skipped'), ...states });
 
 function showAccount(state, network, key = null) {
   const result = audit(state, { key });
-  const { permissions: { read, total }, ledgers } = result;
-  const scope = `${short(state.account)}, on ${network}: read ${read} of ${total} permissions at ledger ${ledgers.to.toLocaleString('en-US')}.`;
+  const { permissions: { read, total } } = result;
   const choose = (choice) => { share(state.account, choice); showAccount(state, network, choice); refocus(choice ?? key); };
-  report.replaceChildren(...answer(result, key, choose, el('p', { class: 'scope' }, scope)));
+  const mine = result.keys[0]?.permissions.length;
+  const scope = `${read} of ${total} permissions read${key ? `, this key is on ${mine}` : ''}`;
+  report.replaceChildren(...answer(result, { key, choose, network, scope }));
 }
 
-function showChange({ account, adds, id, then, appears, goes }, network, key, choose) {
+function showChange(change, network, key, choose) {
+  const { account, adds, id, then } = change;
   const what = `Permission ${id} would be ${adds ? 'added to' : 'removed from'} ${short(account)} on ${network}. Only the change was simulated, not the fee, expiry or signatures of the transaction, and nothing was sent.`;
-  const effect = [appears.length && `creates ${counted(appears.length)}`, goes.length && `solves ${counted(goes.length)}`].filter(Boolean).join(' and ');
-  report.replaceChildren(...answer(
-    then, key, choose, el('p', { class: 'scope' }, what),
-    el('p', { class: 'effect' }, effect ? `Signing this ${effect}.` : 'Signing this creates no new problem that these checks can find.'),
-  ));
+  report.replaceChildren(
+    ...answer(then, { key, choose, network, scope: 'if you sign', effect: effect(change), added: adds ? id : null }),
+    el('p', { class: 'caveat' }, what),
+  );
 }
 
 /** What is wrong with the text itself, and what to paste instead. Null when it is worth asking the network. */
@@ -56,6 +70,9 @@ function markField(text) {
 }
 
 function showFailure(error, networks) {
+  if (error instanceof NotAnAccount) asked(all(networks, 'none'));
+  else if (error instanceof NotAsked) asked({ ...all(error.without, 'none'), ...all(error.networks, 'silent') });
+  else showNetworks();
   if (error instanceof NotAnAccount) {
     const text = `No OpenZeppelin smart account answers at this address on ${networks.join(' or ')}.`;
     markField(`${text} Check that you copied the account, not a token or another contract.`);
@@ -79,12 +96,12 @@ async function read(subject, { key, link, networks }) {
   if (!sdk.StrKey.isValidContract(subject)) {
     history.replaceState(null, '', location.pathname); // a transaction is too long to share as a link
     const { network, value: change } = await ask((server) => preview(server, sdk, subject, { key }));
-    return () => showChange(change, network, key, (choice) => check(subject, { key: choice, pressed: choice ?? key, networks: [network] }));
+    return { network, showIt: () => showChange(change, network, key, (choice) => check(subject, { key: choice, pressed: choice ?? key, networks: [network] })) };
   }
   if (link) share(subject, key);
   const { network, value: state } = await ask((server) => readAccount(server, sdk, subject));
   const known = state.rules.some(({ signers }) => signers.some(({ publicKey }) => publicKey === key));
-  return () => showAccount(state, network, known ? key : null);
+  return { network, showIt: () => showAccount(state, network, known ? key : null) };
 }
 
 const run = runner(form.querySelector('button'), 'Checking…');
@@ -96,16 +113,19 @@ function check(subject, { key = null, link = true, pressed = null, networks = Ob
   const problem = problemWith(subject);
   if (problem) {
     run.cancel();
+    showNetworks();
     markField(problem.join('. '));
     say(...problem);
     return;
   }
   run(async (isCurrent) => {
     report.replaceChildren(el('p', {}, `Reading every permission from ${networks.join(' and ')}…`));
+    asked(all(networks, 'asking'));
     try {
-      const showIt = await read(subject, { key, link, networks });
+      const { network, showIt } = await read(subject, { key, link, networks });
       if (!isCurrent()) return;
       showIt();
+      asked({ ...all(networks, 'idle'), [network]: 'found' });
       if (pressed) refocus(pressed);
     } catch (error) { if (isCurrent()) showFailure(error, networks); }
   });

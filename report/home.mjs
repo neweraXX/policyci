@@ -1,4 +1,5 @@
 // The first page: what one signature changes, how often it happens, and a check of any account or change.
+import { NETWORKS } from '../live/networks.mjs';
 import { CHANGES, NOW } from './app/outcomes.js';
 import { demoData, exampleChanges, icon, scene, scriptsFor } from './scenes.mjs';
 import { dot, glyph, indexCells, lines, page, REPO, txLink } from './shell.mjs';
@@ -68,7 +69,7 @@ ${story}
 <section class="ask" id="check">
 <div class="ask-left"><h2>Try it on your own</h2>
 <p>Paste a smart account, on testnet or mainnet, to see what its keys may do. Or paste an unsigned transaction that adds or removes a permission, to see what would change. No wallet, no signature from you, and nothing is sent.</p>
-<form id="ask"><label for="subject">Account address, or transaction (base64 XDR)</label><textarea id="subject" name="subject" rows="3" placeholder="C… or AAAA…" spellcheck="false" autocomplete="off" aria-describedby="subject-error"></textarea><p class="field-error" id="subject-error" hidden></p><button class="go">Check</button></form>
+<form id="ask"><label for="subject">Account address, or transaction (base64 XDR)</label><textarea id="subject" name="subject" rows="3" placeholder="C… or AAAA…" spellcheck="false" autocomplete="off" aria-describedby="subject-error"></textarea><p class="field-error" id="subject-error" hidden></p><div class="nets" id="nets"><p>No need to choose a network. We look on both.</p><ul>${Object.keys(NETWORKS).map((name) => `<li data-net="${name}" data-state="idle"><i></i>${name[0].toUpperCase()}${name.slice(1)}<small></small></li>`).join('')}</ul></div><button class="go">Check</button></form>
 <p class="try">Or look at one of ours</p>
 <div class="samples">${SAMPLES.map(([name, title]) => `<button type="button" data-account="${demo.accounts[name].account}" aria-pressed="false">${title}</button>`).join('')}<button type="button" data-example="open" aria-pressed="false">An unsigned change</button></div></div>
 <div class="report" id="report" aria-live="polite"><p>The answer appears here: every key on the account, what it may call, and what looks wrong.</p></div>

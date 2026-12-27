@@ -141,6 +141,12 @@ test('two keys that share a permission give one finding that names both', () => 
   for (const { keys } of findings) assert.equal(keys.length, 2);
 });
 
+test('the answer says for each permission why it was not judged, and names the ones without a signer', () => {
+  const result = check([rule(1, [rate]), rule(2, [stranger]), rule(3, [stranger], { signers: [] }), rule(4, [rate], { signers: [] })]);
+  assert.deepEqual(result.keys[0].permissions.map(({ unjudged }) => unjudged), [null, 'these checks cannot judge that']);
+  assert.deepEqual(result.signerless.map(({ id, open }) => [id, open]), [[3, true], [4, false]]);
+});
+
 test('a permission without a signer is never passed over when its policy is unknown', () => {
   const open = rule(2, [stranger], { signers: [] });
   for (const options of [{}, { key: BOT.publicKey }]) assert.match(check([rule(1, [guard(claim)]), open], options).unknown.join('\n'), /permission 2 lists no signer/);

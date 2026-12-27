@@ -1,6 +1,6 @@
 # policyci
 
-**Know what a bot's key can do on a Stellar smart account, before you sign.** policyci checks the permissions of [OpenZeppelin smart accounts](https://github.com/OpenZeppelin/stellar-contracts) on testnet: what each key may do now, and what it could do after a permission change nobody has signed yet. It is for developers who give a bot or agent limited access to an account, and for reviewers who are asked to approve such a change.
+**Know what a bot's key can do on a Stellar smart account, before you sign.** policyci checks the permissions of [OpenZeppelin smart accounts](https://github.com/OpenZeppelin/stellar-contracts), on testnet or mainnet: what each key may do now, and what it could do after a permission change nobody has signed yet. It is for developers who give a bot or agent limited access to an account, and for reviewers who are asked to approve such a change.
 
 **Try it in the browser: [neweraxx.github.io/policyci](https://neweraxx.github.io/policyci/).** No wallet, no signature from you, and nothing is sent.
 
@@ -10,7 +10,7 @@ A bot's key has one permission, and it is guarded: money may only go to the acco
 
 ```console
 $ make preview TX=examples/changes/open.xdr KEY=GCV6E3YL2YLPCB7DWL6JNE7KASLGHN3PVXIE3OIXUIAWCKKZDP4WANQJ
-This change on testnet would add permission 2 to CCJZLX5G2VJXPREITPYT3BB5SZQX6QSWCADNL3MIUTWLFHWPAL6CWWDE.
+This change would add permission 2 to CCJZLX5G2VJXPREITPYT3BB5SZQX6QSWCADNL3MIUTWLFHWPAL6CWWDE.
 + new problem: Permission 1 is guarded, but this key may use permission 2 instead and call every function of the Blend pool, including withdrawals to anyone.
 ```
 
@@ -74,7 +74,7 @@ Try it on the accounts above: `CBVRYF323PPZJDI32E5BMWHPEWJN3WSV5DIL7SBJO7IV2VRNK
 
 To replace a bot's open permission with a guarded one, follow [Protect](https://neweraxx.github.io/policyci/protect.html); the script is [`examples/bot-permission.mjs`](examples/bot-permission.mjs).
 
-It reads every permission of an OpenZeppelin smart account on testnet, says what each key may do, and fails when it finds a problem: a key that can call a whole contract, a way around a guard, a guard that pins too little, or a "two signers" permission that one signer can use alone. It signs and sends nothing. The web page runs the same code. It recognises the account builds that Stellar's own [smart-account-kit](https://github.com/stellar/smart-account-kit) deploys, each rebuilt here from source byte for byte. [What it checks, and what it cannot](docs/CHECK.md).
+It reads every permission of an OpenZeppelin smart account on testnet, says what each key may do, and fails when it finds a problem: a key that can call a whole contract, a way around a guard, a guard that pins too little, or a "two signers" permission that one signer can use alone. It signs and sends nothing. The web page runs the same code, and finds out by itself whether an account is on testnet or mainnet. It recognises the account builds that Stellar's own [smart-account-kit](https://github.com/stellar/smart-account-kit) deploys, each rebuilt here from source byte for byte. [What it checks, and what it cannot](docs/CHECK.md).
 
 ### Before you sign a change
 
@@ -117,7 +117,7 @@ The expected label of every cell was committed before the run; each cell names t
 - A rule guards only calls made through that rule. If the same signer also has an unguarded rule, the guard is bypassed. We also measured this in the older set: blocked under P1 [`56ed2aa6`](https://stellar.expert/explorer/testnet/tx/56ed2aa661ab54c7e0f5b497547137642ba4dae0e4f84534cc3d13807e3adf33), paid 1 XLM under P0 [`1c8c96a2`](https://stellar.expert/explorer/testnet/tx/1c8c96a25ee5961c0a1e3debb428b92441671fc605067c3efdeed07fb7360329).
 - In the two earlier Blend matrices all permissions sat on one test account, claims returned 0 rewards, and the bot could not hold the reward token. The separate accounts fix all three.
 - Cost: the guard used about 14-15% more CPU per call, read from the transactions themselves (median of 3 for one claim and one withdrawal).
-- Testnet only. No outside developer has reviewed or used this yet.
+- `call_guard` and every recorded transaction are on testnet only. Mainnet accounts can be read, not changed. No outside developer has reviewed or used this yet.
 - `make demo` proves only that the saved evidence is consistent. `make verify-online` confirms each transaction's status, hash, ledger and call on the network, and its events while the RPC still keeps them (about a week). Balances before and after a call are our own readings; the amount stolen must also match the transfers in the transaction.
 
 ## What is new, and what is not

@@ -1,6 +1,8 @@
 # `make check`
 
-`make check ACCOUNT=C… [KEY=…] [JSON=1]` reads an OpenZeppelin smart account on Stellar testnet and says what each key may do. It simulates read calls and reads ledger entries. It never signs or sends anything.
+`make check ACCOUNT=C… [KEY=…] [JSON=1]` reads an OpenZeppelin smart account on Stellar testnet and says what each key may do. For a mainnet account, call the script with a mainnet server: `NET=1 scripts/noderun.sh node live/cli.mjs check C… --rpc https://mainnet.sorobanrpc.com`. It simulates read calls and reads ledger entries. It never signs or sends anything.
+
+The [web page](https://neweraxx.github.io/policyci/#check) asks both networks at once and says which one the account is on. A contract address is hashed from the network too, so one address cannot be a contract on both. If one server does not answer and the other has no such account, the page says it could not check, not that there is no account. What you paste goes to both public servers, `soroban-testnet.stellar.org` and `mainnet.sorobanrpc.com`; our own examples only go to the first.
 
 ## What it reports
 
@@ -19,7 +21,7 @@ Without `KEY`, a key that may do anything is listed but not reported, because it
 
 The network simulates the call, so a change the account refuses at that moment is an error, and the new permission gets the number it would really have. The settings of its policies come from the arguments of the call. The rest is the same check as above, on the account with the change applied. The exit codes are the same too.
 
-The answer holds for the account as it was when it was read. If someone changes the account before the transaction is sent, preview it again. Only the call is read. XDR does not say which network a transaction is for, and this always asks testnet. The sequence number, fee, expiry and signatures are not checked, so a change that previews well can still fail to go through.
+The answer holds for the account as it was when it was read. If someone changes the account before the transaction is sent, preview it again. Only the call is read. XDR does not say which network a transaction is for, and the command asks testnet unless `--rpc` names another server. The sequence number, fee, expiry and signatures are not checked, so a change that previews well can still fail to go through.
 
 An account calls a policy when it is installed or removed. What an unknown policy does then is not known, so such a change is always incomplete, code 2. And as with `make check`, a key with full control is only reported when you name it with `KEY`.
 

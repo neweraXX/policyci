@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as sdk from '@stellar/stellar-sdk';
 import { NotAnAccount, readAccount, readAfter } from '../chain.mjs';
-import { BLEND_POOL } from '../known.mjs';
+import { BLEND_POOL, XLM } from '../known.mjs';
 
 const { xdr, nativeToScVal } = sdk;
 const contract = (n) => sdk.StrKey.encodeContract(Buffer.alloc(32, n));
@@ -97,6 +97,11 @@ test('a delegated G account is recognised as the same key as its external form',
 test('an address that is not an account is refused', async () => {
   const other = { ...server({ rules }), _simulateTransaction: async () => ({ latestLedger: 50, error: 'HostError: Error(WasmVm, MissingValue)' }) };
   await assert.rejects(readAccount(other, sdk, BLEND_POOL), NotAnAccount);
+});
+
+test('a token is not an account, and the raw error is not shown', async () => {
+  const token = { getLedgerEntries: async () => ({ latestLedger: 50, entries: [] }), _simulateTransaction: async () => ({ latestLedger: 50, error: 'HostError: Error(Value, InvalidInput)\n\nEvent log' }) };
+  await assert.rejects(readAccount(token, sdk, XLM), NotAnAccount);
 });
 
 test('a rate-limited RPC (429) is retried, with a pause, instead of failing on the first answer', async () => {

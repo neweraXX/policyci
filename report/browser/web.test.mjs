@@ -130,7 +130,7 @@ test('when testnet cannot be reached, the recorded result stays and the failure 
   await browser.send('Network.setBlockedURLs', { urls: ['*soroban-testnet.stellar.org*'] });
   await click('#sign .go');
   await browser.until(`document.querySelectorAll('.scene[data-state=other]').length === 2`);
-  assert.match(await textOf('#signed'), /Could not preview it[\s\S]*the test network could not be reached/);
+  assert.match(await textOf('#signed'), /Could not preview it[\s\S]*the network could not be reached/);
   await click('[data-account]');
   await browser.until(`/Could not check/.test(document.querySelector('#report').innerText)`);
   await browser.send('Network.setBlockedURLs', { urls: [] });
@@ -139,7 +139,7 @@ test('when testnet cannot be reached, the recorded result stays and the failure 
   await click('#try .go');
   await browser.until(`document.querySelectorAll('.failed').length === 2`);
   assert.deepEqual(await states(), RECORDED.T3);
-  assert.match(await textOf('#open .source'), /^Recorded[\s\S]*Could not simulate it: the test network could not be reached/);
+  assert.match(await textOf('#open .source'), /^Recorded[\s\S]*Could not simulate it: the network could not be reached/);
   assert.equal(await browser.run(`document.querySelector('#try .go').getAttribute('aria-disabled')`), null);
   await browser.send('Network.setBlockedURLs', { urls: [] });
 });
@@ -223,7 +223,7 @@ for (const [name, script] of [['a response.status of 429, with a message that do
     const { identifier } = await browser.send('Page.addScriptToEvaluateOnNewDocument', { source: script });
     await go('index.html?account=CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF');
     await browser.until(`/Could not check/.test(document.querySelector('#report').innerText)`);
-    assert.match(await textOf('#report'), /Could not check[\s\S]*the test network is busy right now/);
+    assert.match(await textOf('#report'), /Could not check[\s\S]*the network is busy right now/);
     await browser.send('Page.removeScriptToEvaluateOnNewDocument', { identifier });
   });
 }
@@ -299,6 +299,61 @@ test('a real address without a smart account is explained next to the field too'
   await browser.send('Page.removeScriptToEvaluateOnNewDocument', { identifier });
 });
 
+// Answers from the fake account above on one network, and as told on the other. Every address asked is noted.
+const oneNetwork = (host, elsewhere) => `${FAKE_TESTNET.replace('} });\n})()', `
+    const { prototype } = value.rpc.Server;
+    window.hosts = [];
+    for (const name of ['getLedgerEntries', '_simulateTransaction']) {
+      const answer = prototype[name];
+      prototype[name] = async function ask(...args) {
+        const { hostname } = new URL(String(this.serverURL));
+        window.hosts.push(hostname);
+        if (hostname === '${host}') return answer.apply(this, args);
+        ${elsewhere}
+      };
+    }
+  } });
+})()`)}`;
+const EMPTY = `if (name === 'getLedgerEntries') return { latestLedger: 50, entries: [] }; return { latestLedger: 50, error: 'HostError: Error(Storage, MissingValue)' };`;
+const LOST = `throw new Error('Failed to fetch');`;
+const withScript = async (source, work) => {
+  const { identifier } = await browser.send('Page.addScriptToEvaluateOnNewDocument', { source });
+  try { await work(); } finally { await browser.send('Page.removeScriptToEvaluateOnNewDocument', { identifier }); }
+};
+const SOMEONE = 'index.html?account=CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF';
+
+for (const [name, elsewhere] of [['has no such account', EMPTY], ['is down', LOST]]) {
+  test(`an account on mainnet is found and named so, when testnet ${name}`, () => withScript(oneNetwork('mainnet.sorobanrpc.com', elsewhere), async () => {
+    await go(SOMEONE);
+    await browser.until(`document.querySelector('.key')`, 20_000);
+    assert.match(await textOf('#report .scope'), /^CCEBVDYM…4HGF, on mainnet: read 1 of 1 permissions/);
+    await click('.pick');
+    assert.match(await textOf('#report .scope'), /on mainnet/);
+  }));
+}
+
+test('when mainnet is silent and testnet has no such account, the page does not say there is none', () => withScript(oneNetwork('nobody', `if (hostname === 'mainnet.sorobanrpc.com') { ${LOST} } ${EMPTY}`), async () => {
+  await go(SOMEONE);
+  await browser.until(`/Could not check/.test(document.querySelector('#report').innerText)`, 20_000);
+  assert.match(await textOf('#report'), /Could not read mainnet, because the network could not be reached\. There is no such account on testnet\. Try again/);
+  assert.equal(await browser.run(`document.querySelector('#subject-error').hidden`), true);
+}));
+
+test('our own examples are asked of testnet only', () => withScript(oneNetwork('soroban-testnet.stellar.org', LOST), async () => {
+  await go('index.html');
+  await click('[data-account]');
+  await browser.until(`document.querySelector('.key')`, 20_000);
+  assert.deepEqual(await browser.run('[...new Set(window.hosts)]'), ['soroban-testnet.stellar.org']);
+}));
+
+test('a network that was not asked is never said to have no such account', () => withScript(oneNetwork('nobody', LOST), async () => {
+  await go('index.html');
+  await click('[data-account]');
+  await browser.until(`/Could not check/.test(document.querySelector('#report').innerText)`, 20_000);
+  assert.match(await textOf('#report'), /Could not read testnet, because/);
+  assert.doesNotMatch(await textOf('#report'), /mainnet|no such account/);
+}));
+
 test('testnet still answers the five calls the way it did when they were recorded', { skip: !LIVE && 'set LIVE=1 to use the network' }, async () => {
   await go('evidence.html');
   for (const [id, expected] of Object.entries(RECORDED)) {
@@ -361,3 +416,37 @@ test('testnet: a pasted transaction is previewed on its account, and other text 
   await paste('not a transaction');
   await browser.until(`/Nothing to preview/.test(document.querySelector('#report').innerText)`);
 });
+
+// Testnet plays mainnet here, and the real testnet address answers "no such account".
+const SWAPPED = `(() => {
+  let sdk;
+  window.hosts = [];
+  Object.defineProperty(window, 'StellarSdk', { configurable: true, get: () => sdk, set: (value) => {
+    sdk = value;
+    const { prototype } = value.rpc.Server;
+    const testnet = new value.rpc.Server('https://soroban-testnet.stellar.org');
+    for (const name of ['getLedgerEntries', '_simulateTransaction']) {
+      const answer = prototype[name];
+      prototype[name] = async function ask(...args) {
+        const { hostname } = new URL(String(this.serverURL));
+        window.hosts.push(hostname);
+        if (hostname === 'mainnet.sorobanrpc.com' && !window.gone) return answer.apply(testnet, args);
+        ${EMPTY}
+      };
+    }
+  } });
+})()`;
+test('testnet as mainnet: a change is previewed where its account is, and picking a key asks there only', { skip: !LIVE && 'set LIVE=1 to use the network' }, () => withScript(SWAPPED, async () => {
+  await go('index.html?account=CNONSENSE'); // so that no example runs by itself
+  await browser.run(`(() => { const form = document.querySelector('#ask'); form.elements.subject.value = JSON.parse(document.getElementById('demo').textContent).examples.open; form.requestSubmit(); })()`);
+  await browser.until(`/would be added to .* on mainnet\\./.test(document.querySelector('#report').innerText)`, 40_000);
+  await browser.run('window.hosts.length = 0');
+  await click('#report .pick');
+  await browser.until(`!document.querySelector('#ask .go').ariaDisabled && /Show all keys/.test(document.querySelector('#report').innerText)`, 40_000);
+  assert.deepEqual(await browser.run('[...new Set(window.hosts)]'), ['mainnet.sorobanrpc.com']);
+  // The account goes away before another key is picked: only mainnet was asked, so only mainnet is named.
+  await browser.run(`window.gone = true`);
+  await click('#report .pick');
+  await browser.until(`!document.querySelector('#subject-error').hidden`, 40_000);
+  assert.match(await textOf('#subject-error'), /answers at this address on mainnet\./);
+}));

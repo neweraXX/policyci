@@ -61,13 +61,13 @@ export function homePage({ separate, signature, field, plan, demo }) {
   const body = `<div class="hero"><div class="hero-text"><h1>Know what your bot’s key can do. Before you sign.</h1>
 <p class="lead">For anyone who lets a bot act on a Stellar smart account. policyci reads a permission change nobody has signed yet and says whether the bot could take the money.</p>
 <div class="buttons"><a class="go" href="#check">Check an account${glyph('arrow')}</a><a class="ghost" href="evidence.html">Be the bot${glyph('arrow')}</a></div>
-<p class="small">For OpenZeppelin accounts, on testnet. No wallet needed.</p></div>
+<p class="small">For OpenZeppelin accounts, on testnet and mainnet. No wallet needed.</p></div>
 ${duel}</div>
 ${story}
 
 <section class="ask" id="check">
 <div class="ask-left"><h2>Try it on your own</h2>
-<p>Paste a smart account to see what its keys may do. Or paste an unsigned transaction that adds or removes a permission, to see what would change. No wallet, no signature from you, and nothing is sent.</p>
+<p>Paste a smart account, on testnet or mainnet, to see what its keys may do. Or paste an unsigned transaction that adds or removes a permission, to see what would change. No wallet, no signature from you, and nothing is sent.</p>
 <form id="ask"><label for="subject">Account address, or transaction (base64 XDR)</label><textarea id="subject" name="subject" rows="3" placeholder="C… or AAAA…" spellcheck="false" autocomplete="off" aria-describedby="subject-error"></textarea><p class="field-error" id="subject-error" hidden></p><button class="go">Check</button></form>
 <p class="try">Or look at one of ours</p>
 <div class="samples">${SAMPLES.map(([name, title]) => `<button type="button" data-account="${demo.accounts[name].account}" aria-pressed="false">${title}</button>`).join('')}<button type="button" data-example="open" aria-pressed="false">An unsigned change</button></div></div>
@@ -107,7 +107,7 @@ ${squares(field.answered, flagged)}
   return page({
     file: 'index.html', title: 'policyci: know what your bot’s key can do, before you sign', body,
     blocked: indexCells(separate).get('guarded/T3'),
-    description: 'Paste an OpenZeppelin smart account on Stellar testnet, or a permission change nobody has signed yet, and see what each key can do. One unguarded permission let a bot take 1 XLM past its guard.',
+    description: 'Paste an OpenZeppelin smart account on Stellar testnet or mainnet, or a permission change nobody has signed yet, and see what each key can do. One unguarded permission let a bot take 1 XLM past its guard.',
     scripts: scriptsFor(data, 'home.js'),
   });
 }

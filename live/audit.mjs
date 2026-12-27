@@ -1,5 +1,5 @@
 // Turns what `readAccount` found into what each key may do, and what looks wrong. Pure: no network, no SDK.
-import { BLEND_POOL, contractName, XLM } from './known.mjs';
+import { BLEND_POOL, contractName, TOKENS } from './known.mjs';
 
 const NO_REQUESTS = 0xffffffff; // call_guard's "this function takes no request list"
 const WITHDRAW = 3;
@@ -39,7 +39,7 @@ function guardedScope(rule) {
 function transferScope(rule) {
   const limit = policy(rule, 'spending_limit')?.settings;
   const recipients = policy(rule, 'recipient_guard')?.settings;
-  const units = (value) => (rule.contract === XLM ? `${Number(value) / 1e7} XLM` : `${value} units`);
+  const units = (value) => (TOKENS[rule.contract] ? `${Number(value) / 1e7} ${TOKENS[rule.contract]}` : `${value} units`);
   const amount = limit ? `up to ${units(limit.spending_limit)} every ${limit.period_ledgers} ledgers` : 'any amount';
   const to = recipients ? `to ${recipients.length} listed address${recipients.length === 1 ? '' : 'es'} only` : 'to anyone';
   return { kind: 'narrow', may: `transfer ${amount}, ${to}`, unjudged: 'whether that amount and those recipients are right is for you to decide' };

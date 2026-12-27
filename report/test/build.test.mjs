@@ -169,6 +169,7 @@ test('pages load nothing from elsewhere, allow no inline code, and never parse t
   const { outputDir, home, html, protect } = await build();
   for (const content of [home, html, protect]) {
     assert.match(content, /Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'/);
+    assert.match(content, /; connect-src https:\/\/soroban-testnet\.stellar\.org https:\/\/mainnet\.sorobanrpc\.com;/);
     assert.doesNotMatch(content, / style="| on[a-z]+="|<style|(?:src|href)="(?:https?:)?\/\/(?!github\.com|stellar\.expert)/);
     for (const [, file] of content.matchAll(/(?:src|href)="([\w./-]+)(?:#\w+)?"/g)) await fs.access(path.join(outputDir, file));
   }

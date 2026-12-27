@@ -212,7 +212,7 @@ make verify-online  # re-reads them from Horizon and Soroban RPC</code></pre>
 <section id="limits">
 <h2>Limits and credit</h2>
 <ul>
-<li><code>call_guard</code> is unaudited, and this is testnet only. No outside developer has reviewed or used it yet.</li>
+<li><code>call_guard</code> is unaudited, and it is on testnet only, like every transaction here. No outside developer has reviewed or used it yet.</li>
 <li>It does not check amounts, or the token inside a request.</li>
 <li>A smart account can hold several permissions, and the caller picks one. If the bot’s key also has an unguarded permission, as in the last row of “Harder calls”, the guard can be bypassed.</li>
 <li>In the first Blend table we recorded no balance of the reward token for the bot, because its wallet was not set up to hold it. “Claim rewards to the bot” therefore shows no measured theft, and that call also paid 0.</li>

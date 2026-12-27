@@ -1,6 +1,7 @@
 // "Try it on your own": an account is checked as it is; an unsigned permission change is previewed on its account.
 import { audit } from '../live/audit.mjs';
 import { ContractError, NotAnAccount, readAccount } from '../live/chain.mjs';
+import { NETWORKS, NotAsked, onNetworks } from '../live/networks.mjs';
 import { NotAChange, preview } from '../live/preview.mjs';
 import { answer, short } from './answer.js';
 import { demo, demoKey, el, reason, runner } from './dom.js';
@@ -23,16 +24,16 @@ function refocus(key) {
 }
 const counted = (number) => `${number} problem${number === 1 ? '' : 's'}`;
 
-function showAccount(state, key = null) {
+function showAccount(state, network, key = null) {
   const result = audit(state, { key });
   const { permissions: { read, total }, ledgers } = result;
-  const scope = `${short(state.account)}: read ${read} of ${total} permissions at ledger ${ledgers.to.toLocaleString('en-US')}.`;
-  const choose = (choice) => { share(state.account, choice); showAccount(state, choice); refocus(choice ?? key); };
+  const scope = `${short(state.account)}, on ${network}: read ${read} of ${total} permissions at ledger ${ledgers.to.toLocaleString('en-US')}.`;
+  const choose = (choice) => { share(state.account, choice); showAccount(state, network, choice); refocus(choice ?? key); };
   report.replaceChildren(...answer(result, key, choose, el('p', { class: 'scope' }, scope)));
 }
 
-function showChange({ account, adds, id, then, appears, goes }, key, choose) {
-  const what = `Permission ${id} would be ${adds ? 'added to' : 'removed from'} ${short(account)}. Only the change was simulated, not the fee, expiry or signatures of the transaction, and nothing was sent.`;
+function showChange({ account, adds, id, then, appears, goes }, network, key, choose) {
+  const what = `Permission ${id} would be ${adds ? 'added to' : 'removed from'} ${short(account)} on ${network}. Only the change was simulated, not the fee, expiry or signatures of the transaction, and nothing was sent.`;
   const effect = [appears.length && `creates ${counted(appears.length)}`, goes.length && `solves ${counted(goes.length)}`].filter(Boolean).join(' and ');
   report.replaceChildren(...answer(
     then, key, choose, el('p', { class: 'scope' }, what),
@@ -54,10 +55,11 @@ function markField(text) {
   if (text) field.setAttribute('aria-invalid', 'true'); else field.removeAttribute('aria-invalid');
 }
 
-function showFailure(error) {
+function showFailure(error, networks) {
   if (error instanceof NotAnAccount) {
-    markField('No OpenZeppelin smart account answers at this address on testnet. Check the address, or that the account is not on mainnet.');
-    return say('Not a smart account we can read', 'No OpenZeppelin smart account answers at this address on testnet.');
+    const text = `No OpenZeppelin smart account answers at this address on ${networks.join(' or ')}.`;
+    markField(`${text} Check that you copied the account, not a token or another contract.`);
+    return say('Not a smart account we can read', text);
   }
   if (error instanceof NotAChange) {
     const text = `${error.message[0].toUpperCase()}${error.message.slice(1)}.`;
@@ -65,23 +67,28 @@ function showFailure(error) {
     return say('Nothing to preview', text);
   }
   if (error instanceof ContractError) return say('The account would refuse this change', `The network answered with ${error.message}.`);
+  if (error instanceof NotAsked) {
+    const elsewhere = error.without.length ? ` There is no such account on ${error.without.join(' or ')}.` : '';
+    return say('Could not check', `Could not read ${error.networks.join(' or ')}, because ${reason(error.cause)}.${elsewhere} Try again in a moment.`);
+  }
   return say('Could not check', `Because ${reason(error)}. Try again in a moment.`);
 }
 
-async function read(server, subject, key, link) {
+async function read(subject, { key, link, networks }) {
+  const ask = (question) => onNetworks((url) => question(new sdk.rpc.Server(url)), networks);
   if (!sdk.StrKey.isValidContract(subject)) {
     history.replaceState(null, '', location.pathname); // a transaction is too long to share as a link
-    const change = await preview(server, sdk, subject, { key });
-    return () => showChange(change, key, (choice) => check(subject, { key: choice, pressed: choice ?? key }));
+    const { network, value: change } = await ask((server) => preview(server, sdk, subject, { key }));
+    return () => showChange(change, network, key, (choice) => check(subject, { key: choice, pressed: choice ?? key, networks: [network] }));
   }
   if (link) share(subject, key);
-  const state = await readAccount(server, sdk, subject);
+  const { network, value: state } = await ask((server) => readAccount(server, sdk, subject));
   const known = state.rules.some(({ signers }) => signers.some(({ publicKey }) => publicKey === key));
-  return () => showAccount(state, known ? key : null);
+  return () => showAccount(state, network, known ? key : null);
 }
 
 const run = runner(form.querySelector('button'), 'Checking…');
-function check(subject, { key = null, link = true, pressed = null } = {}) {
+function check(subject, { key = null, link = true, pressed = null, networks = Object.keys(NETWORKS) } = {}) {
   field.value = subject;
   markField('');
   for (const sample of samples) sample.setAttribute('aria-pressed', String(sample.dataset.account === subject));
@@ -94,20 +101,21 @@ function check(subject, { key = null, link = true, pressed = null } = {}) {
     return;
   }
   run(async (isCurrent) => {
-    report.replaceChildren(el('p', {}, 'Reading every permission from testnet…'));
+    report.replaceChildren(el('p', {}, `Reading every permission from ${networks.join(' and ')}…`));
     try {
-      const showIt = await read(new sdk.rpc.Server('https://soroban-testnet.stellar.org'), subject, key, link);
+      const showIt = await read(subject, { key, link, networks });
       if (!isCurrent()) return;
       showIt();
       if (pressed) refocus(pressed);
-    } catch (error) { if (isCurrent()) showFailure(error); }
+    } catch (error) { if (isCurrent()) showFailure(error, networks); }
   });
 }
 
 form.addEventListener('submit', (event) => { event.preventDefault(); if (!run.busy()) check(field.value.trim()); });
 field.addEventListener('input', () => markField(''));
-for (const sample of samples) sample.addEventListener('click', () => check(sample.dataset.account, { key: demoKey }));
-example.addEventListener('click', () => check(demo.examples.open, { key: demoKey }));
+const OURS = { key: demoKey, networks: ['testnet'] };
+for (const sample of samples) sample.addEventListener('click', () => check(sample.dataset.account, OURS));
+example.addEventListener('click', () => check(demo.examples.open, OURS));
 
 // A shared link checks its account; otherwise our first example runs when it comes into view.
 const shared = new URLSearchParams(location.search);
@@ -118,7 +126,7 @@ if (shared.get('account')) {
   const seen = new IntersectionObserver(([entry]) => {
     if (!entry.isIntersecting) return;
     seen.disconnect();
-    if (!field.value) check(samples[0].dataset.account, { key: demoKey, link: false });
+    if (!field.value) check(samples[0].dataset.account, { ...OURS, link: false });
   });
   seen.observe(report);
 }

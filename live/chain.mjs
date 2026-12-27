@@ -137,10 +137,13 @@ function signerReader({ StrKey }) {
   };
 }
 
+// What the network says when there is no contract, no such function, or (InvalidInput) a token, which runs no code of its own.
+const NO_ANSWER = /MissingValue|non-existent|not a contract|InvokeHostFunction|Error\(Value, InvalidInput\)/i;
+
 async function firstLook(chain, account) {
   try { return await chain.size(account); } catch (error) {
-    if (/MissingValue|non-existent|not a contract|InvokeHostFunction/i.test(error.message) || error instanceof ContractError) {
-      throw new NotAnAccount('no OpenZeppelin smart account answers at this address on testnet');
+    if (NO_ANSWER.test(error.message) || error instanceof ContractError) {
+      throw new NotAnAccount('no OpenZeppelin smart account answers at this address');
     }
     throw error;
   }

@@ -14,8 +14,8 @@ export const txLink = (hash) => el('a', { class: 'tx', href: `https://stellar.ex
  * status code too, so a non-axios error that happens to say the same thing is read the same way.
  */
 export const reason = ({ message, response }) => {
-  if (response?.status === 429 || /status code 429|too many requests/i.test(message)) return 'the test network is busy right now';
-  if (/failed to fetch|load failed|networkerror|network error/i.test(message)) return 'the test network could not be reached';
+  if (response?.status === 429 || /status code 429|too many requests/i.test(message)) return 'the network is busy right now';
+  if (/failed to fetch|load failed|networkerror|network error/i.test(message)) return 'the network could not be reached';
   return message;
 };
 

@@ -1,10 +1,12 @@
 // What every page shares: escaping, links to the evidence, and the frame.
+import { NETWORKS } from '../live/networks.mjs';
+
 export const REPO = 'https://github.com/neweraXX/policyci';
 export const ISSUE = 'https://github.com/OpenZeppelin/stellar-contracts/issues/1016';
 const TX = 'https://stellar.expert/explorer/testnet/tx/';
 const PAGES = [['index.html', 'Home'], ['evidence.html', 'Evidence'], ['protect.html', 'Protect']];
-// Scripts and styles only from this site; the only other address is the testnet RPC.
-const POLICY = "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src https://soroban-testnet.stellar.org; base-uri 'none'; form-action 'none'";
+// Scripts and styles only from this site; the only other addresses are the RPC servers in live/networks.mjs.
+const POLICY = `default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src ${Object.values(NETWORKS).join(' ')}; base-uri 'none'; form-action 'none'`;
 
 export function escapeHtml(value) {
   const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -95,7 +97,7 @@ ${body}
 <div class="foot-links"><div><b>Pages</b><a href="index.html">Home</a><a href="evidence.html">Evidence</a><a href="protect.html">Protect</a></div>
 <div><b>Evidence</b>${SECTIONS.slice(0, 5).map(([id, , name]) => `<a href="evidence.html#${id}">${name}</a>`).join('')}</div>
 <div><b>Source</b><a href="${REPO}">GitHub</a><a href="${REPO}/blob/main/docs/CHECK.md">What the check covers</a><a href="${ISSUE}">The OpenZeppelin issue</a></div></div></div>
-<div class="wide foot-end"><span class="wordmark" aria-hidden="true">policyci</span><p>An open-source tool for OpenZeppelin smart accounts. Stellar testnet only. <code>call_guard</code> is unaudited. A clean result means these checks found nothing, not that an account is safe.</p></div></footer>
+<div class="wide foot-end"><span class="wordmark" aria-hidden="true">policyci</span><p>An open-source tool for OpenZeppelin smart accounts. It reads Stellar testnet and mainnet. <code>call_guard</code> is unaudited and on testnet only. A clean result means these checks found nothing, not that an account is safe.</p></div></footer>
 </body>
 </html>
 `;

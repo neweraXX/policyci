@@ -20,7 +20,7 @@
 ## Not done
 
 - An agent that holds the key and sends its own transactions; the model's calls are only simulated.
-- No mainnet or production deployment is in scope.
+- No mainnet or production deployment is in scope. The page and the command can read mainnet accounts.
 
 ## Known gaps
 

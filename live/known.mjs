@@ -1,4 +1,4 @@
-// Code and contracts these checks understand, by WASM hash and testnet address. Works in Node and the browser.
+// Code and contracts these checks understand, by WASM hash and address. Works in Node and the browser.
 export const KNOWN_WASM = Object.freeze({
   '4997012a4008c22034feece77ced1b40cda7cb6be240c8f42916a5998a4380bf': 'account',
   faf86412ba0e0dea64f9c5b5d10eb1cd39ac5560a25b3322d97fce0fb00685c1: 'account',
@@ -33,4 +33,11 @@ export const KNOWN_WASM = Object.freeze({
 export const BLEND_POOL = 'CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF';
 export const XLM = 'CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC';
 
-export const contractName = (address) => ({ [BLEND_POOL]: 'the Blend pool', [XLM]: 'XLM' }[address] ?? address);
+// Tokens with seven decimals, so their amounts can be written out. An address belongs to one network only.
+export const TOKENS = Object.freeze({
+  [XLM]: 'XLM',
+  CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA: 'XLM', // mainnet
+  CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75: 'USDC', // mainnet, issued by Circle
+});
+
+export const contractName = (address) => (address === BLEND_POOL ? 'the Blend pool' : TOKENS[address] ?? address);

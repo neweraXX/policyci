@@ -213,6 +213,7 @@ const fake429 = (errorJs) => `(() => {
   Object.defineProperty(window, 'StellarSdk', { configurable: true, get: () => sdk, set: (value) => {
     sdk = value;
     value.rpc.Server.prototype.getLedgerEntries = async () => { throw ${errorJs}; };
+    value.rpc.Server.prototype._simulateTransaction = value.rpc.Server.prototype.getLedgerEntries;
   } });
 })()`;
 const FAKE_429_STATUS = fake429("Object.assign(new Error('Network Error'), { response: { status: 429 } })");
